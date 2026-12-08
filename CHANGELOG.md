@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1 · 2026-12-08
+
+- Added a narrated 30-second README walkthrough of a real match. It shows the model’s pick, the published pairing and the two chromosome locations.
+
 ## 2.2.0 · 2026-12-08
 
 - Added a narrated example showing how the atlas locates a human vision-related region on a bonobo chromosome. The standalone atlas includes the film, chapter controls and captions.

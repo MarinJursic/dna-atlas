@@ -26,7 +26,7 @@ npm run export
 
 ## Screenshots and film
 
-Run `npm run browser-test -- --capture` to refresh the screenshots. Run `npm run showcase` with FFmpeg on PATH to capture the 12-second silent film and the animated WebP used in the README. Set FFMPEG to choose an alternate FFmpeg executable with libx264 and libwebp_anim. Set BROWSER_PATH to select a Chromium binary for either command.
+Run `npm run browser-test -- --capture` to refresh the screenshots. Run `npm run showcase` with FFmpeg on PATH to capture the original 12-second silent film and its animated WebP. Set FFMPEG to choose an alternate FFmpeg executable with libx264 and libwebp_anim. Set BROWSER_PATH to select a Chromium binary for either command.
 
 The recording script opens the working viewer, enters its text-free focus view, and operates the same controls as the interactive app. It shows a reverse interval on chromosome 4 and the two swapped bonobo partners on chromosome 10. Frames advance at 24 fps. The preview uses the same frames at 12 fps.
 
@@ -37,3 +37,15 @@ The recording script opens the working viewer, enters its text-free focus view, 
 - [Original source metadata](../data/sources.json) · [Bonobo source metadata](../data/transfer-sources.json)
 
 The [Sight story](SIGHT.md) documents how to reproduce the gene projection, narrated film, captions and illustrated still. The offline exporter embeds the completed film.
+
+
+## README walkthrough
+
+The 30-second tutorial records the actual RPE65 example. The cursor opens its bonobo match, clicks **Model**, switches to **Published** and opens **Details**. The recording checks the selected query, published orientation, rank and equal target coordinates. The narration uses the same [Piper voice and setup as the sight film](SIGHT.md). Rebuild it with the commands below.
+
+~~~sh
+work/voice-env/bin/python scripts/narrate_sight.py --walkthrough work/sight-voice/en_US-ljspeech-high.onnx
+node scripts/record-walkthrough.mjs
+~~~
+
+The outputs are an H.264 MP4 with narration and switchable English subtitles, a silent animated WebP and a WebVTT caption file. Set FFMPEG or BROWSER_PATH to select a local encoder or Chromium executable.

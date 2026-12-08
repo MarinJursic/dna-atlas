@@ -1,20 +1,18 @@
 # Human–Ape Chromosome Atlas
 
-Pick a human chromosome region and see which ape region the model pairs it with. Switch from **Model** to **Published** to compare the two. A twist in the published ribbon shows where a region runs in reverse.
+Pick a stretch of human DNA and see which region in a bonobo, chimpanzee or gorilla the model thinks matches it. The model compares the size, order and position of regions from existing genome maps. Switch to **Published** to check its choice, then open **Details** for the two locations.
 
-[![Silent recording of chromosome ribbons changing as a region is selected, enlarged and compared with its published partner](outputs/Atlas-preview.webp)](outputs/Atlas-showcase.mp4)
+[![Watch the atlas in use. The walkthrough follows a human region to its bonobo match, switches to the published map and opens the coordinates.](outputs/Atlas-walkthrough.webp)](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.1/Atlas-walkthrough.mp4)
 
-[Open the 12-second video](outputs/Atlas-showcase.mp4) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
+[Download the 30-second narrated walkthrough](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.1/Atlas-walkthrough.mp4) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
 
-## What does a match tell us about sight?
+## Why would someone use it?
 
-Step into a dark room and your eyes take time to adjust. A protein called RPE65 helps cells at the back of your eye recycle a material needed to sense light again. Its gene sits on human chromosome 1. Where should a researcher look for the matching stretch in a bonobo?
+Imagine studying **RPE65**, a human gene involved in seeing in dim light. You know its location in the human genome. Where should you look in a bonobo?
 
-[![Seeing in dim light. An eye cutaway beside a diagram of the matching human and bonobo regions.](outputs/Sight-explained.png)](outputs/Sight-explainer.mp4)
+The model has five bonobo regions to choose from. Its first choice agrees with the published map. A simple length comparison also gets this example right. The ribbon twists because the two stretches run in opposite directions. The two chromosome addresses give a researcher a starting point for comparing the DNA. Measuring eyesight requires a separate experiment.
 
-The model picked the published bonobo region from five candidates. The alignment then lets us trace the human gene’s location into that region, in reverse. This gives a researcher a place to compare. How well either species sees is a separate question.
-
-[Watch the 42-second narrated film](outputs/Sight-explainer.mp4) · [Open the illustrated still](outputs/Sight-explained.png) · [Gene function and coordinate sources](docs/SIGHT.md)
+[See how RPE65 helps the eye](https://medlineplus.gov/genetics/gene/rpe65/) · [Watch the illustrated explanation](outputs/Sight-explainer.mp4) · [Check the coordinates and sources](docs/SIGHT.md)
 
 ## What did the model find?
 

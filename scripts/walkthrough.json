@@ -1,0 +1,6 @@
+[
+  {"scene":"question","text":"This human gene helps your eyes adjust to dim light. Where should a scientist look for the matching stretch in a bonobo?"},
+  {"scene":"model","text":"Open the match. The model compares five bonobo regions by size, order, and position."},
+  {"scene":"published","text":"The orange ribbon shows its pick. Click Published to check it. Here the same region runs in reverse."},
+  {"scene":"details","text":"Open Details for the two chromosome addresses. That gives the scientist a place to start comparing the DNA."}
+]

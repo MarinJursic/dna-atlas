@@ -6,12 +6,15 @@ from pathlib import Path
 from piper import PiperVoice, SynthesisConfig
 
 root = Path(__file__).resolve().parents[1]
-out = root / "work" / "sight-voice"
-out.mkdir(parents=True, exist_ok=True)
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("voice", type=Path, help="path to en_US-ljspeech-high.onnx")
-voice = PiperVoice.load(parser.parse_args().voice)
-story = json.loads((root / "src/sight/story.json").read_text())
+parser.add_argument("--walkthrough", action="store_true", help="narrate the README walkthrough")
+args = parser.parse_args()
+out = root / "work" / ("walkthrough-voice" if args.walkthrough else "sight-voice")
+out.mkdir(parents=True, exist_ok=True)
+voice = PiperVoice.load(args.voice)
+script = "scripts/walkthrough.json" if args.walkthrough else "src/sight/story.json"
+story = json.loads((root / script).read_text())
 audio = bytearray()
 rate = voice.config.sample_rate
 timestamps = []
