@@ -139,6 +139,80 @@ try {
         scale * (horizontal * Math.sin(lean) + vertical * Math.cos(lean)),
     ];
   }
+  async function checkLoaderAndMotion() {
+    const preview = await browser.newContext({
+      viewport: { width: 1280, height: 800 },
+      reducedMotion: "no-preference",
+    });
+    try {
+      const instrument = await preview.newPage();
+      // Hold one real catalog so the meter can be checked between completed tasks.
+      let resume;
+      const gate = new Promise((resolve) => {
+        resume = resolve;
+      });
+      await instrument.route("**/data/strand-windows.json", async (route) => {
+        await gate;
+        await route.continue();
+      });
+      await instrument.goto(url);
+      await instrument.waitForFunction(
+        () => document.querySelector(".load-number")?.textContent === "78",
+      );
+      assert.equal(
+        await instrument.getByRole("progressbar").getAttribute("aria-valuenow"),
+        "78",
+      );
+      assert.ok(await instrument.locator("main").isHidden());
+      if (capture || process.argv.includes("--capture-loader")) {
+        await instrument.evaluate(() => document.fonts.ready);
+        await instrument.screenshot({
+          path: path.join(root, "outputs/Atlas-loader.png"),
+        });
+      }
+      resume();
+      await instrument.waitForSelector("#atlas-loader.load-leaving");
+      assert.equal(
+        await instrument.locator("#main").getAttribute("aria-busy"),
+        null,
+      );
+      await instrument.locator("#atlas-loader").waitFor({ state: "detached" });
+      await instrument.click("#strand-open");
+      const picker = instrument.locator("#strand-picker");
+      assert.ok(await picker.isVisible());
+      await picker.evaluate((el) =>
+        Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))),
+      );
+      await instrument.keyboard.press("Escape");
+      await picker.waitFor({ state: "hidden" });
+      assert.equal(
+        await instrument.evaluate(() => document.activeElement?.id),
+        "strand-open",
+      );
+      await instrument.click("#strand-open");
+      await instrument.click("#strand-atlas-link");
+      await instrument.locator("#mode-published").waitFor();
+      assert.equal(await instrument.locator("#atlas-loader").count(), 0);
+      // A broken dataset offers a working retry. Reduced motion skips the curtain lift.
+      await instrument.unroute("**/data/strand-windows.json");
+      await instrument.route("**/data/strand-windows.json", (route) =>
+        route.abort(),
+      );
+      await instrument.goto(url);
+      await instrument.getByRole("link", { name: "Try again" }).waitFor();
+      await instrument.unroute("**/data/strand-windows.json");
+      await instrument.emulateMedia({ reducedMotion: "reduce" });
+      await instrument.setViewportSize({ width: 390, height: 844 });
+      await instrument.getByRole("link", { name: "Try again" }).click();
+      await instrument.locator("#strand-open").waitFor();
+      assert.equal(await instrument.locator("#atlas-loader").count(), 0);
+      await instrument.click("#strand-open");
+      assert.equal(await picker.evaluate((el) => el.getAnimations().length), 0);
+    } finally {
+      await preview.close();
+    }
+  }
+  await checkLoaderAndMotion();
   async function checkRungPicking() {
     const catalog = JSON.parse(
       await fs.readFile(path.join(root, "data/strand-windows.json")),

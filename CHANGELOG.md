@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.6.0 · 2026-12-08
+
+- A paper loading screen tracks the catalogs and first view. Its copper dial gives way to the strands when they are ready.
+- The picker slides open and closed. The address card follows nearby rungs, and keyboard and button rotations ease into position. Direct drags redraw once per animation frame.
+- The offline editions share the loading screen. Reduced motion skips the animated reveal and movement between views.
+
 ## 2.5.0 · 2026-12-08
 
 - Hover or tap a specific rung to see both assembly addresses and the line between them. The viewer follows the visible surface as the strands turn.

@@ -14,7 +14,7 @@ Hover over a rung to see its human and ape chromosome addresses. Tap to hold the
 
 Drag vertically to browse, drag sideways to rotate, or use the spin button. The menu holds 293 regions, each with 121 aligned positions. The muted colors illustrate A–T and C–G base pairs. The addresses come from the published alignments, which contain coordinates only.
 
-[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.5.0/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.5.0/Linked-strands.mp4)
+[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.6.0/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.6.0/Linked-strands.mp4)
 
 ## What is it for?
 

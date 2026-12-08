@@ -20,3 +20,5 @@ Rebuild the strand windows with python3 scripts/strand_windows.py. Keep movement
 The root opens the full-screen strand viewer. Keep its idle view to the two schematic helices and the picker. Vertical motion browses alignment coordinates. Horizontal rotation must preserve the selected position. Keep the offline entry point and public site in sync.
 
 Pick the visible rung or backbone under the pointer and show both linked addresses. Keep the four base colors explicitly illustrative. The coordinate catalogs contain no base identities. Spin starts on request and steps under reduced motion.
+
+Keep the first-load percentage tied to completed work. Both offline exports reuse the same curtain. Keep pointer motion direct, and honor reduced motion for controls, the curtain and route changes.

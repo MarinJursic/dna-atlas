@@ -74,9 +74,12 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     animation = 0,
     lastTime = 0,
     points;
+  let lastCardX = 0,
+    lastCardY = 0;
   function showInfo() {
     const probe = getInfo(),
       card = el("#strand-info");
+    const cardWasHidden = card.hidden;
     card.hidden = !probe;
     targets.forEach((b, i) =>
       b.setAttribute("aria-pressed", String(pin?.side === i)),
@@ -103,13 +106,23 @@ export function mountStrands(view, windows, records, initial, onSelect) {
         ? h - card.offsetHeight - 132
         : 14
       : y - card.offsetHeight / 2;
-    card.style.left =
-      bounded(
-        compact ? (w - card.offsetWidth) / 2 : left,
-        10,
-        w - card.offsetWidth - 10,
-      ) + "px";
-    card.style.top = bounded(top, 10, h - card.offsetHeight - 10) + "px";
+    const px = bounded(
+      compact ? (w - card.offsetWidth) / 2 : left,
+      10,
+      w - card.offsetWidth - 10,
+    );
+    const py = bounded(top, 10, h - card.offsetHeight - 10);
+    // Keep an inspected pair attached to its helix when switching sides or windows.
+    card.classList.toggle(
+      "following",
+      card.dataset.side === String(probe.side) &&
+        !cardWasHidden &&
+        Math.abs(px - lastCardX) + Math.abs(py - lastCardY) < 80,
+    );
+    card.dataset.side = String(probe.side);
+    card.style.transform = `translate3d(${px}px,${py}px,0)`;
+    lastCardX = px;
+    lastCardY = py;
   }
   function draw() {
     points = scene.render(
@@ -151,7 +164,37 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     draw();
     showInfo();
   }
+  let turnFrame = 0,
+    turnGoal = null,
+    dragFrame = 0,
+    spinElapsed = 0;
+  function cancelTurn() {
+    cancelAnimationFrame(turnFrame);
+    turnGoal = null;
+  }
+  function turnBy(delta) {
+    const goal = (turnGoal ?? angle) + delta;
+    cancelTurn();
+    if (motion.matches) {
+      angle = goal;
+      paint();
+      return;
+    }
+    turnGoal = goal;
+    const from = angle,
+      start = performance.now();
+    function step(time) {
+      const t = bounded((time - start) / 210, 0, 1);
+      angle = from + (goal - from) * (1 - (1 - t) ** 3);
+      draw();
+      if (getInfo()) showInfo();
+      if (t < 1) turnFrame = requestAnimationFrame(step);
+      else turnGoal = null;
+    }
+    turnFrame = requestAnimationFrame(step);
+  }
   function setSpin(on) {
+    spinElapsed = 0;
     spinning = on;
     cancelAnimationFrame(animation);
     lastTime = 0;
@@ -169,17 +212,24 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   function rotateFrame(time) {
     if (!spinning) return;
     if (lastTime && !getInfo() && !document.hidden) {
-      angle = (angle + Math.min(time - lastTime, 50) * 0.00055) % (Math.PI * 2);
+      const dt = Math.min(time - lastTime, 50);
+      spinElapsed += dt;
+      const speed = 1 - (1 - Math.min(1, spinElapsed / 240)) ** 2;
+      angle = (angle + dt * speed * 0.00055) % (Math.PI * 2);
       draw();
     }
     lastTime = time;
     animation = requestAnimationFrame(rotateFrame);
   }
   function stopMotion() {
+    if (turnGoal !== null) angle = turnGoal;
+    cancelTurn();
     setSpin(false);
+    paint();
   }
   motion.addEventListener("change", stopMotion);
   el("#strand-spin").onclick = () => {
+    cancelTurn();
     pin = hover = null;
     if (motion.matches) angle += Math.PI / 6;
     setSpin(!motion.matches && !spinning);
@@ -192,6 +242,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   }
   const shortId = (b) => b.id.slice(-4);
   function choose(b, update = true) {
+    cancelTurn();
     record = b;
     offset = limit / 2;
     pin = null;
@@ -248,6 +299,12 @@ export function mountStrands(view, windows, records, initial, onSelect) {
       " aligned positions in a gap-free stretch. Addresses count from 1. The colors illustrate A–T and C–G pairs. The published data contain coordinates only.";
     if (update) onSelect?.(b);
     paint();
+    if (update && !motion.matches) {
+      stage.animate([{ opacity: 0.6 }, { opacity: 1 }], {
+        duration: 200,
+        easing: "ease-out",
+      });
+    }
   }
   setOptions(
     el("#strand-species"),
@@ -288,8 +345,9 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   };
   el("#strand-reset").onclick = () => {
     offset = limit / 2;
-    angle = 0.25;
+    cancelTurn();
     paint();
+    turnBy(Math.atan2(Math.sin(0.25 - angle), Math.cos(0.25 - angle)));
   };
   slider.oninput = () => {
     offset = Number(slider.value);
@@ -299,8 +357,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     .slice(0, 2)
     .entries())
     b.onclick = () => {
-      angle += ((i ? 1 : -1) * Math.PI) / 8;
-      paint();
+      turnBy(((i ? 1 : -1) * Math.PI) / 8);
     };
   for (const [side, b] of targets.entries()) {
     b.onfocus = () => {
@@ -318,9 +375,13 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     b.onkeydown = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
       const sign = side && record.strand === "-" ? -1 : 1;
-      if (e.key === "ArrowLeft") angle -= Math.PI / 12;
-      else if (e.key === "ArrowRight") angle += Math.PI / 12;
-      else if (e.key === "ArrowUp")
+      if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        setSpin(false);
+        turnBy(((e.key === "ArrowLeft" ? -1 : 1) * Math.PI) / 12);
+        return;
+      }
+      if (e.key === "ArrowUp")
         offset = bounded(Math.round(offset) + sign, 0, limit);
       else if (e.key === "ArrowDown")
         offset = bounded(Math.round(offset) - sign, 0, limit);
@@ -332,7 +393,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
       } else return;
       e.preventDefault();
       setSpin(false);
-      if (e.key !== "Escape" && !["ArrowLeft", "ArrowRight"].includes(e.key)) {
+      if (e.key !== "Escape") {
         const probe = { side, index: Math.round(offset) };
         if (pin) pin = probe;
         else hover = probe;
@@ -342,6 +403,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   }
   stage.onpointerdown = (e) => {
     if (drag || !e.isPrimary || e.button !== 0) return;
+    cancelTurn();
     setSpin(false);
     const rect = stage.getBoundingClientRect();
     const hit = scene.pick(
@@ -380,6 +442,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
       pin = null;
       hover = null;
       stage.classList.add("dragging");
+      showInfo();
     }
     if (drag.axis === "rotate")
       angle = drag.angle + dx / Math.max(55, scene.dimensions().scale * 1.2);
@@ -391,10 +454,17 @@ export function mountStrands(view, windows, records, initial, onSelect) {
         0,
         limit,
       );
-    paint();
+    if (!dragFrame)
+      dragFrame = requestAnimationFrame(() => {
+        dragFrame = 0;
+        if (drag?.axis === "rotate") draw();
+        else paint();
+      });
   };
   function finish(e) {
     if (!drag || drag.id !== e.pointerId) return;
+    cancelAnimationFrame(dragFrame);
+    dragFrame = 0;
     const last = drag;
     drag = null;
     stage.classList.remove("dragging");
@@ -420,6 +490,8 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   const observe = new ResizeObserver(paint);
   observe.observe(stage);
   return () => {
+    cancelTurn();
+    cancelAnimationFrame(dragFrame);
     setSpin(false);
     motion.removeEventListener("change", stopMotion);
     observe.disconnect();

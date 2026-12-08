@@ -24,8 +24,10 @@ app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",
              "", (ROOT / "src/app.js").read_text(), count=1)
 match_code = (ROOT / 'src/matches.js').read_text().replace('export function ', 'function ')
 app = app.replace('import { mountMatches } from "./matches.js";', '')
+loading_code = (ROOT / 'src/loading.js').read_text().replace("export function ", "function ")
+app = app.replace('import { createAtlasLoader } from "./loading.js";', '')
 app = app.replace('import { mountStrands } from "./strands.js";', '')
-code += '\n' + match_code + '\n' + strand_code + '\n'
+code += '\n' + loading_code + '\n' + match_code + '\n' + strand_code + '\n'
 data = ''
 for key in ('atlas','results','study','predictions','transfer','sight','sight-chapters','strand-windows'):
     payload = (ROOT / f'data/{key}.json').read_text().replace('<', r'\u003c')
@@ -36,7 +38,8 @@ for media, mime in (("src/sight/eye.jpg", "image/jpeg"), ("outputs/Sight-explain
     data += f'<script type="text/plain" id="sight-media-{media}">data:{mime};base64,{payload}</script>\n'
 for license_file in sorted((ROOT / 'src/fonts').glob('*OFL.txt')):
     data += '<script type="text/plain" class="font-license">'+license_file.read_text()+'</script>\n'
-html = html.replace('<script type="module" src="src/app.js"></script>',
+app_tag = re.search(r'<script type="module" src="src/app.js"[^>]*></script>', html)[0]
+html = html.replace(app_tag,
                     data + '<script type="module">\n'+code+app+'</script>')
 out = ROOT / 'outputs/Comparative-Chromosome-Atlas.html'
 out.parent.mkdir(exist_ok=True)
@@ -49,8 +52,10 @@ records = {b["id"]: b for b in json.loads((ROOT / "data/transfer.json").read_tex
            if b["id"] in windows["starts"]}
 windows["starts"] = {key: windows["starts"][key] for key in records}
 sample = html[:html.index("<body ")].replace("<title>Comparative Chromosome Atlas</title>", "<title>Linked DNA strands</title>")
-sample += '<body data-page="strands"><main id="main"><div id="view"></div></main>'
-sample += '<script type="module">' + strand_code + '\nmountStrands(document.querySelector("#view"),'
-sample += json.dumps(windows) + ',' + json.dumps(records) + ',"TB0010");</script>'
+# Reuse the initial curtain markup from the public entry point.
+sample += html[html.index('<body '):html.index('  <a class="skip"')]
+sample += '<main id="main" aria-busy="true"><div id="view"></div></main>'
+sample += '<script type="module">' + loading_code + "\n" + strand_code + '\nconst loader=createAtlasLoader(); try { mountStrands(document.querySelector("#view"),'
+sample += json.dumps(windows) + ',' + json.dumps(records) + ',"TB0010"); loader.finish(); } catch(e) { loader.fail(); console.error(e); }</script>'
 sample += data[data.index('<script type="text/plain" class="font-license">'):] + '</body></html>'
 (ROOT / "outputs/Linked-DNA-strands.html").write_text(sample)

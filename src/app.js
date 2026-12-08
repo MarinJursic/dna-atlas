@@ -7,6 +7,7 @@ import {
   ribbonPath,
 } from "./geometry.js";
 
+import { createAtlasLoader } from "./loading.js";
 import { mountStrands } from "./strands.js";
 import { mountMatches } from "./matches.js";
 
@@ -703,6 +704,7 @@ function render() {
   if (page === "sources") drawSources();
   if (page === "sight") drawSight();
 }
+const loader = createAtlasLoader();
 async function loadData(name) {
   const embedded = document.getElementById("data-" + name);
   if (embedded) return JSON.parse(embedded.textContent);
@@ -711,7 +713,8 @@ async function loadData(name) {
   return response.json();
 }
 async function start() {
-  let transfer;
+  let transfer,
+    loaded = 0;
   [
     atlas,
     results,
@@ -721,16 +724,23 @@ async function start() {
     sight,
     sightChapters,
     strandWindows,
-  ] = await Promise.all([
-    loadData("atlas"),
-    loadData("results"),
-    loadData("study"),
-    loadData("predictions"),
-    loadData("transfer"),
-    loadData("sight"),
-    loadData("sight-chapters"),
-    loadData("strand-windows"),
-  ]);
+  ] = await Promise.all(
+    [
+      "atlas",
+      "results",
+      "study",
+      "predictions",
+      "transfer",
+      "sight",
+      "sight-chapters",
+      "strand-windows",
+    ].map(async (name) => {
+      const catalog = await loadData(name);
+      // One milestone per parsed catalog, followed by the first rendered view.
+      loader.progress((++loaded * 100) / 9);
+      return catalog;
+    }),
+  );
   transferById = Object.fromEntries(transfer.blocks.map((r) => [r.id, r]));
   byId = Object.fromEntries(atlas.blocks.map((r) => [r.id, r]));
   queryById = Object.fromEntries(results.queries.map((q) => [q.id, q]));
@@ -741,13 +751,18 @@ async function start() {
   $("#print").onclick = () => window.print();
   window.addEventListener("hashchange", () => {
     render();
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+      view.animate([{ opacity: 0.35 }, { opacity: 1 }], {
+        duration: 220,
+        easing: "ease-out",
+      });
     $("#main").focus({ preventScroll: true });
     window.scrollTo(0, 0);
   });
   render();
+  loader.finish();
 }
 start().catch((e) => {
-  view.textContent =
-    "The atlas data could not be loaded. Open the standalone atlas or start the local server.";
+  loader.fail();
   console.error(e);
 });
