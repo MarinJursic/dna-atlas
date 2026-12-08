@@ -18,7 +18,7 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: python scripts/evaluate.py && python scripts/verify_study.py
-      - run: npm run export && git diff --exit-code -- data/results.json outputs/Comparative-Chromosome-Atlas.html
+      - run: npm run export && git diff --exit-code -- data/results.json outputs/Comparative-Chromosome-Atlas.html outputs/Linked-DNA-strands.html
       - run: npx playwright-core install --with-deps chromium
       - name: Browser, accessibility and offline smoke tests
         run: BROWSER_PATH="$(node -p "require('playwright-core').chromium.executablePath()")" npm run browser-test

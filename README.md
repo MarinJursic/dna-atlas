@@ -8,6 +8,12 @@ Pick a stretch of human DNA. Where is its counterpart in a great ape?
 
 [Watch the 12-second loop](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4) · [English captions](outputs/Atlas-showcase.vtt) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
 
+## Drag the DNA strands
+
+Open the two-strand viewer and drag either helix. The copper line joins two addresses that the published map aligns. In the first example, moving forward by one position in human moves back by one in bonobo. Choose **Same direction** to try a different pair. Each rung represents one position in a gap-free stretch of 121 bases.
+
+[Download the interactive viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.3.0/Linked-DNA-strands.html) · [Watch the seven-second drag](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.3.0/Linked-strands.mp4)
+
 ## What is it for?
 
 A researcher may know where a region sits in the human genome and want its address in another species. The atlas ranks possible partners from an existing alignment map by their size, order and position. Open **Details** to read the two addresses or check where the model picked the wrong region.

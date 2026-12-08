@@ -1,5 +1,6 @@
 """Write a self-contained offline edition with local typefaces and data."""
 import base64
+import json
 import re
 from pathlib import Path
 
@@ -13,14 +14,18 @@ css = re.sub(r'url\((fonts/[^)]+)\)', font_data, css)
 html = html.replace('<link rel="stylesheet" href="src/style.css">', '<style>\n'+css+'</style>')
 match_css = (ROOT / 'src/matches.css').read_text()
 html = html.replace('<link rel="stylesheet" href="src/matches.css">', '<style>\n'+match_css+'</style>')
+strand_css = (ROOT / 'src/strands.css').read_text()
+html = html.replace('<link rel="stylesheet" href="src/strands.css">', '<style>\n'+strand_css+'</style>')
+strand_code = (ROOT / 'src/strands.js').read_text().replace('export function ', 'function ')
 code = (ROOT / 'src/geometry.js').read_text().replace('export function ', 'function ')
 app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",
              "", (ROOT / "src/app.js").read_text(), count=1)
 match_code = (ROOT / 'src/matches.js').read_text().replace('export function ', 'function ')
 app = app.replace('import { mountMatches } from "./matches.js";', '')
-code += '\n' + match_code + '\n'
+app = app.replace('import { mountStrands } from "./strands.js";', '')
+code += '\n' + match_code + '\n' + strand_code + '\n'
 data = ''
-for key in ('atlas','results','study','predictions','transfer','sight','sight-chapters'):
+for key in ('atlas','results','study','predictions','transfer','sight','sight-chapters','strand-windows'):
     payload = (ROOT / f'data/{key}.json').read_text().replace('<', r'\u003c')
     data += f'<script type="application/json" id="data-{key}">{payload}</script>\n'
 for media, mime in (("src/sight/eye.jpg", "image/jpeg"), ("outputs/Sight-explainer.mp4", "video/mp4"),
@@ -35,3 +40,15 @@ out = ROOT / 'outputs/Comparative-Chromosome-Atlas.html'
 out.parent.mkdir(exist_ok=True)
 out.write_text(html)
 print(out.name, out.stat().st_size, 'bytes')
+
+# A small, directly openable edition of the same view for sharing the two examples.
+windows = json.loads((ROOT / "data/strand-windows.json").read_text())
+records = {b["id"]: b for b in json.loads((ROOT / "data/transfer.json").read_text())["blocks"]
+           if b["id"] in ("TB0010", "TB0006")}
+windows["starts"] = {key: windows["starts"][key] for key in records}
+sample = html[:html.index("<body>")].replace("<title>Comparative Chromosome Atlas</title>", "<title>Linked DNA strands</title>")
+sample += '<body data-page="strands"><main id="main"><div id="view"></div></main>'
+sample += '<script type="module">' + strand_code + '\nmountStrands(document.querySelector("#view"),'
+sample += json.dumps(windows) + ',' + json.dumps(records) + ',"TB0010");</script>'
+sample += data[data.index('<script type="text/plain" class="font-license">'):] + '</body></html>'
+(ROOT / "outputs/Linked-DNA-strands.html").write_text(sample)

@@ -7,6 +7,7 @@ import {
   ribbonPath,
 } from "./geometry.js";
 
+import { mountStrands } from "./strands.js";
 import { mountMatches } from "./matches.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -47,6 +48,7 @@ let atlas,
   predictions,
   sight,
   sightChapters,
+  strandWindows,
   transferById,
   byId,
   queryById,
@@ -57,7 +59,7 @@ const status = (message) => {
   $("#status").textContent = message;
 };
 const currentPage = () =>
-  ["atlas", "experiment", "transfer", "sources", "sight"].includes(
+  ["atlas", "experiment", "transfer", "sources", "sight", "strands"].includes(
     location.hash.slice(1),
   )
     ? location.hash.slice(1)
@@ -662,6 +664,7 @@ function render() {
     {
       matches: "Region matches",
       sight: "Seeing in dim light",
+      strands: "Linked DNA strands",
       atlas: "Atlas",
       experiment: "Retrieval experiment",
       sources: "Data and methods",
@@ -676,6 +679,22 @@ function render() {
       study.methods.indexOf("fullJoint"),
       state.match,
     );
+  if (page === "strands") {
+    unmountMatches = mountStrands(
+      view,
+      strandWindows,
+      transferById,
+      state.match.selected || "TB0010",
+      (block) => {
+        Object.assign(state.match, {
+          selected: block.id,
+          species: block.species,
+          chrom: block.chr,
+          published: true,
+        });
+      },
+    );
+  }
   if (page === "atlas") drawAtlas();
   if (page === "experiment") drawExperiment();
   if (page === "transfer") drawTransfer();
@@ -691,16 +710,25 @@ async function loadData(name) {
 }
 async function start() {
   let transfer;
-  [atlas, results, study, predictions, transfer, sight, sightChapters] =
-    await Promise.all([
-      loadData("atlas"),
-      loadData("results"),
-      loadData("study"),
-      loadData("predictions"),
-      loadData("transfer"),
-      loadData("sight"),
-      loadData("sight-chapters"),
-    ]);
+  [
+    atlas,
+    results,
+    study,
+    predictions,
+    transfer,
+    sight,
+    sightChapters,
+    strandWindows,
+  ] = await Promise.all([
+    loadData("atlas"),
+    loadData("results"),
+    loadData("study"),
+    loadData("predictions"),
+    loadData("transfer"),
+    loadData("sight"),
+    loadData("sight-chapters"),
+    loadData("strand-windows"),
+  ]);
   transferById = Object.fromEntries(transfer.blocks.map((r) => [r.id, r]));
   byId = Object.fromEntries(atlas.blocks.map((r) => [r.id, r]));
   queryById = Object.fromEntries(results.queries.map((q) => [q.id, q]));

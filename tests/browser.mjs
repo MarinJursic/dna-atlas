@@ -113,6 +113,50 @@ try {
       "true",
     );
   }
+  async function checkStrands() {
+    const range = page.locator("#strand-offset");
+    const number = async (id) =>
+      Number((await page.locator(id).innerText()).replace(/[^0-9]/g, ""));
+    await page
+      .getByRole("button", { name: "Opposite directions", exact: true })
+      .click();
+    const h = await number("#strand-human-bp"),
+      a = await number("#strand-ape-bp");
+    await range.focus();
+    await page.keyboard.press("ArrowRight");
+    assert.equal(await number("#strand-human-bp"), h + 1);
+    assert.equal(await number("#strand-ape-bp"), a - 1);
+    const box = await page.locator(".strand-canvas").boundingBox();
+    async function drag(fraction) {
+      const x = box.x + fraction * box.width,
+        y = box.y + box.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x, y + 60, { steps: 5 });
+      await page.mouse.up();
+    }
+    await drag(0.25);
+    assert.ok((await number("#strand-human-bp")) < h);
+    const low = await number("#strand-human-bp");
+    await drag(0.75);
+    assert.ok((await number("#strand-human-bp")) > low);
+    await range.press("End");
+    assert.equal(await range.inputValue(), "120");
+    await page
+      .getByRole("button", { name: "Same direction", exact: true })
+      .click();
+    const other = await number("#strand-ape-bp");
+    await range.press("ArrowRight");
+    assert.equal(await number("#strand-ape-bp"), other + 1);
+    await range.press("Home");
+    assert.equal(await range.inputValue(), "0");
+    await audit();
+  }
+  await page.locator('nav a[href="#strands"]').click();
+  await checkStrands();
+  await page.locator('nav a[href="#matches"]').click();
+  await page.selectOption("#match-query", "TB0010");
+  await page.click("#mode-model");
   await audit();
   await screenshot("Atlas-desktop");
   assert.equal(await page.locator(".fiber").count(), 14);
@@ -403,6 +447,19 @@ try {
   assert.match(await page.locator(".study-qualifier").innerText(), /6.16/);
   await page.locator('nav a[href="#matches"]').click();
   await checkSight(true);
+  await page.locator('nav a[href="#strands"]').click();
+  await page.locator(".strand-note summary").click();
+  assert.match(await page.locator("#strand-proof").innerText(), /TB0003/);
+  await page.goto(
+    pathToFileURL(path.join(root, "outputs/Linked-DNA-strands.html")).href,
+  );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await checkStrands();
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
   assert.deepEqual(errors, []);
   console.log(
     "Passed desktop, compact, keyboard, accessibility, print, offline, retrieval and chart checks.",

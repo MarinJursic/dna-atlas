@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.3.0 · 2026-12-08
+
+- Added linked DNA strands. Drag either helix to follow exact aligned positions inside a short gap-free window. The full atlas supports all 293 held-out regions. The standalone viewer opens with two contrasting bonobo examples.
+- Added a seven-second recording of a drag across the reverse match.
+
 ## 2.2.2 · 2026-12-08
 
 - Restored the ribbon film to the README. A 12-second loop follows one human region to its bonobo match and shows the published reverse orientation. Optional captions explain how to read the two arcs.

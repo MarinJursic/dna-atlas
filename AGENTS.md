@@ -14,3 +14,5 @@ The home view shows actual transfer pairings. Keep annotations and numeric scale
 
 
 The Sight story annotates one frozen held-out result. Use python3 scripts/sight.py to rebuild its coordinate projection and docs/SIGHT.md to regenerate its media. Preserve the difference between the human gene annotation, its alignment projection and the model’s block choice.
+
+Rebuild the strand windows with python3 scripts/strand_windows.py. Keep movements within one published ungapped link. Both readouts show one-based assembly positions. The drag recording uses scripts/record-strands.mjs.

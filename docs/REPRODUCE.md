@@ -19,6 +19,7 @@ The verification script refits the models from the committed catalogs and compar
 ~~~sh
 python scripts/prepare.py
 python scripts/transfer.py
+python scripts/strand_windows.py
 python scripts/evaluate.py
 python scripts/study.py
 npm run export
@@ -49,3 +50,11 @@ node scripts/record-walkthrough.mjs
 ~~~
 
 The outputs are an H.264 MP4 with narration and switchable English subtitles, a silent animated WebP and a WebVTT caption file. Set FFMPEG or BROWSER_PATH to select a local encoder or Chromium executable.
+
+## Linked DNA strands
+
+Run `python3 scripts/strand_windows.py` to rebuild one 121-position window for each of the 293 held-out queries. The script reuses the checksummed UCSC chain files listed above. Within each query block it picks the window nearest the human midpoint that fits inside a single ungapped chain link. Ties go to the lower human start. Only start coordinates are retained. The model and its inputs are unchanged.
+
+The cached starts are zero-based. For zero-based offset *i*, the displayed human address is *start + i + 1*. The ape address is *start + i + 1* for a forward link and *start + 121 − i* for a reverse link. These are positions in a published alignment. Helix shapes are schematic and the source files contain no base letters.
+
+Run `npm run export` to build the full atlas and the small two-example viewer. From **Matches**, choose a region, then **Strands**. The first example follows that region's published partner, including when the model picked a different one. The compact edition opens on TB0010 and uses TB0006 for the forward comparison. The slider supports arrow keys, Home and End. Run `node scripts/record-strands.mjs` with FFmpeg on PATH to capture the seven-second drag, preview and two screenshots. The film uses the real pointer interaction.
