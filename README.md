@@ -1,116 +1,73 @@
 # Comparative Chromosome Atlas
 
-Trace corresponding chromosome regions across human, chimpanzee and gorilla. A linked ribbon map shows their location, order and orientation. The experiment asks whether an interval’s position, size and neighbors can identify its published partner among supplied candidate intervals.
+Explore published corresponding regions across human, chimpanzee and gorilla. Then test a concrete research question on eight unseen human chromosomes and a third ape species. **When exact interval length is already informative, how much does learned neighborhood geometry add?**
 
-[Offline atlas](outputs/Comparative-Chromosome-Atlas.html) · [Desktop](outputs/Atlas-desktop.png) · [Held-out comparison](outputs/Atlas-held-out-comparison.png) · [Mobile](outputs/Atlas-mobile.png)
+[Download the offline atlas](https://github.com/MarinJursic/comparative-chromosome-atlas/releases/download/v2.0.0/Comparative-Chromosome-Atlas.html) · [Frozen protocol](docs/PROTOCOL.md) · [Mathematical methods and results](docs/STUDY.md) · [Version history](CHANGELOG.md)
 
-![Chromosome 12 alignment spans in three assemblies](outputs/Atlas-desktop.png)
+![Working atlas showing the human chromosome 12 window, two ape tracks and a selected reverse-strand span](outputs/Atlas-desktop.png)
 
-## Open and explore
+## What the experiment found
 
-Download the standalone HTML and open it in a browser. It contains the fonts, interval data, evaluation and application. To run from source, use Node 22+ and run the following command.
+The learned one-to-one assignment recovered **89/91** published bonobo partners at rank one. Matching by exact length under the same constraint recovered **83/91**. Averaging the paired difference equally across eight chromosomes gave **+6.16 percentage points**. Three chromosomes improved and five tied. The exact two-sided chromosome sign-flip test gave **p = 0.25**. The direction is encouraging, with limited evidence for a general advantage.
 
-~~~sh
-npm start
-~~~
+| Transfer panel | Method | Top 1 | Top 3 | Mean reciprocal rank |
+| --- | --- | ---: | ---: | ---: |
+| Bonobo · 10-way Minigraph-Cactus | Learned joint | 89/91 | 91/91 | .989 |
+| | Exact length, joint | 83/91 | 91/91 | .956 |
+| | Learned, independent | 86/91 | 91/91 | .971 |
+| | Exact length, independent | 83/91 | 91/91 | .956 |
+| Chimpanzee + gorilla · 8-way Progressive Cactus | Learned joint | 180/202 | 201/202 | .937 |
+| | Exact length, joint | 171/202 | 197/202 | .910 |
+| | Learned, independent | 173/202 | 199/202 | .918 |
+| | Exact length, independent | 175/202 | 200/202 | .924 |
 
-Open [the local atlas](http://127.0.0.1:4173). The server binds to loopback. Set PORT to change the port.
+The historical binned model recovered 79/106 partners on chromosomes 7 and 12. A subsequently checked exact-length rule recovered 90/106. That loss motivated the [protocol committed before the new evaluation](https://github.com/MarinJursic/comparative-chromosome-atlas/commit/6f63a2aecea4e558f05c837437ad4429267ae4c0). The follow-up fits a constrained metric on 129 training pairs and evaluates every candidate in 22 fresh chromosome–species catalogs. Both sides come from existing alignments, which makes lengths unusually informative. The result concerns retrieval in a complete supplied catalog.
 
-- Pick a chromosome, then select a ribbon or use the block selector. Tab to the selected ribbon and use Left or Right to traverse visible blocks in human coordinate order.
-- Use + and − for linked zoom up to 8×. Zoom centers on the selected block. Pick another block in the selector to move the focal region. **Fit** restores the window.
-- Open **Compare held-out match** to inspect a block’s ranking. Filter the experiment to top-1 misses or reverse-strand misses. **Locate published block** returns to the map and expands to the study interval if needed.
-- **Print view** prints the current page. The map uses landscape and keeps the selected coordinates and source credit.
+## Explore the release
 
-## Release summary
+Download the HTML above and open it in a current browser. It includes the data, results, graphics and fonts. From a checkout, run `npm start` with Node 22+ and open the printed local URL.
 
-Comparative Chromosome Atlas maps published alignment spans across three primate assemblies. A trained coordinate-based ranker placed the published partner first for **79 of 106** held-out queries and in the first three for **99 of 106**. A nearest-relative-position baseline recovered **10** and **40**, respectively. The experiment measures retrieval within a curated alignment atlas.
+- **Atlas** links three independently scaled tracks. Select a ribbon, zoom the tracks together or use the keyboard and block selector to inspect coordinates and strand.
+- **Experiment** replays the original model and its exact-length control. Inspect the published partner beside the model’s candidate and locate the block on the map.
+- **Transfer** compares joint and independent predictions, filters similar-length candidates, exposes feature ablations and shows individual errors. The query inspector opens on a miss when one is available.
+- **Sources** explains the assemblies, coordinate conventions and attribution. Print any view or use the standalone edition offline.
 
-| Method | Top 1 | Top 3 |
-| --- | ---: | ---: |
-| Trained ranker | 79/106 (74.5%) | 99/106 (93.4%) |
-| Relative chromosome position | 10/106 (9.4%) | 40/106 (37.7%) |
-| Length band only | 42/106 (39.6%) | 89/106 (84.0%) |
-| Order only | 44/106 (41.5%) | 61/106 (57.5%) |
-
-## Data and provenance
-
-The [February 2024 UCSC CGL release](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/) accompanies [Yoo et al., *Complete sequencing of ape genomes*, Nature (2025)](https://doi.org/10.1038/s41586-025-08816-3). The study uses coordinate-only UCSC chain exports from the 8-way primary-assembly alignment 8-t2t-apes-2023v2 (Cactus v2.7.1). The source directory dates the exports to 8 April 2024.
-
-| Track | Assembly | Input |
-| --- | --- | --- |
-| Human (*Homo sapiens*) | CHM13 v2.0, hs1 | Human side of both chains |
-| Chimpanzee (*Pan troglodytes*) | GCA_028858775.2 | [hs1→chimp chain](https://cgl.gi.ucsc.edu/data/cactus/t2t-apes/8-t2t-apes-2023v2/chains/hs1_vs_GCA_028858775.2.chain.gz) |
-| Gorilla (*Gorilla gorilla*) | GCA_029281585.2 | [hs1→gorilla chain](https://cgl.gi.ucsc.edu/data/cactus/t2t-apes/8-t2t-apes-2023v2/chains/hs1_vs_GCA_029281585.2.chain.gz) |
-
-Inputs were acquired on 8 December 2026. [The source manifest](data/sources.json) contains URLs, byte counts and SHA-256 digests of the chains and GenBank assembly reports. The reports resolve each ape sequence accession to its cytogenetic chromosome number and human-homolog suffix. The dataset retains the target accession, original chain ID and ordinal of the segment within that chain.
-
-The [UCSC hs1 cytobands](https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hs1&g=cytoBand) are mapped from GRCh38 and provide approximate human band labels. The manifest pins each chromosome’s canonical band-coordinate digest because API responses include a retrieval timestamp. The window ideograms use the band stain values and a bracket for the chosen window. The inspector reports the band at the human midpoint. [Ensembl Compara](https://static.ensembl.org/info/genome/compara/index.html) supplies background on comparative annotation. The empirical pairings come from the UCSC release.
-
-### Processing
-
-1. Read the chains and assembly reports. Use the same-homolog chromosomes 3, 6, 7, 8, 11 and 12 on hs1.
-2. Walk every aligned link in the retained chains. Start a new span when the intervening gap reaches 10,000 bp on either assembly. A span starts at its first link and ends immediately after its last link. Preserve its 1-based segment ordinal in the original chain, including earlier segments outside the panel.
-3. Require both spans to cover at least 100,000 bp and the entire human span to fit in [30,000,000, 80,000,000). Remove ambiguous identical human endpoints, then ambiguous identical ape endpoints within each species and chromosome. The retained spans may overlap and can contain smaller internal gaps.
-4. For a minus-strand ape interval [s, e) on a chromosome of length L, store [L − e, L − s). All axes run forward. The ribbon connects opposite endpoints on reverse mappings. Its interior interpolates between endpoints. Use the original chain links for base-level correspondence.
-5. The three opening windows use chr7 [38, 58) Mb, chr8 [31, 64) Mb and chr12 [37, 68) Mb. Each map displays all retained spans wholly inside its human window. Each ape axis fits its own span extent. Tick labels belong to that track. Blank space can arise from filtering.
-
-## Experiment
-
-Each retained pair supplies one human query and one published ape partner. For each species and human chromosome, form a fixed catalog of **every distinct ape interval in the panel**. Deduplicate and sort each axis independently by midpoint and coordinates. Every query ranks the same full catalog for its group. The alternatives include real local neighbors, similar lengths and overlapping records. Candidate enumeration never consults the query’s positive index.
-
-| Human chromosome | Split | Chimpanzee | Gorilla |
-| --- | --- | ---: | ---: |
-| 3 | Train | 4 | 3 |
-| 6 | Train | 29 | 21 |
-| 8 | Train | 12 | 11 |
-| 11 | Train | 25 | 27 |
-| 7 | Test | 37 | 33 |
-| 12 | Test | 18 | 18 |
-| **Total** | **132 train / 106 test** | **125** | **113** |
-
-The six inputs are absolute distances in normalized chromosome midpoint and its reflection, normalized catalog order and its reflection, binned span length, and flanking binned lengths. Midpoint uses full chromosome length. Order uses the midpoint rank percentile in the catalog. Length uses floor(2 × log₂(span in bp)), giving half-octave bins. Flanking length compares the sorted bins of the neighboring intervals on either side in midpoint order. At a catalog edge the missing neighbor takes the current bin. IDs, chain membership, paired endpoint IDs, strand, overlap with the gold partner, reference scores and confidence values are excluded from features.
-
-The model is linear with one softmax over the catalog per query. Full-batch Adam minimizes mean listwise cross-entropy plus L2 regularization. It starts at zero weights and runs 300 steps with learning rate 0.045 and L2 coefficient 0.002. Feature scaling and training settings are fixed in [the executable experiment](scripts/evaluate.py). The holdout receives no fitting or hyperparameter search. Scores break ties by target coordinate order. The position baseline chooses the nearest normalized midpoint. The other controls isolate length and forward order.
-
-Metrics count one hit if the exact paired target lands at rank ≤ k, then pool hits across queries. Target accessions and human chromosomes are disjoint between training and test. Both species for a human chromosome stay together.
-
-| Held-out group | Catalog / queries | Ranker top 1 / top 3 | Position top 1 / top 3 |
-| --- | ---: | ---: | ---: |
-| Chr7 → chimpanzee | 37 | 27 / 34 | 7 / 26 |
-| Chr7 → gorilla | 33 | 28 / 31 | 1 / 6 |
-| Chr12 → chimpanzee | 18 | 12 / 17 | 1 / 4 |
-| Chr12 → gorilla | 18 | 12 / 17 | 1 / 4 |
-
-### Two misses worth inspecting
-
-- **C0045, chr7 → chimpanzee.** The reverse published partner at [68,124,428, 68,430,975) ranked fourth of 37. The winner C0046 lies at [62,172,428, 62,483,453). Their human intervals overlap almost entirely and both targets have similar lengths. Several chains can be plausible descriptions of the same neighborhood. No repeat annotation was used to assign a cause.
-- **G0110, chr12 → gorilla.** The reverse partner at [37,931,315, 40,444,005) ranked fourth of 18. The first-ranked candidate G0113 belongs to a forward chain at [81,265,358, 84,595,431). In all, the model recovered 35/52 reverse-strand queries and 44/54 forward-strand queries at rank one.
-
-The catalogs contain known alignment-derived intervals. Their paired origin helps explain why coarse length alone does well. The ranker assumes the target chromosome and candidate inventory are supplied. Accuracy measures agreement with the release’s pairings. Genome-wide discovery and independent validation of structural variants are outside the evaluation. Reverse mappings can reflect the assemblies’ coordinate orientation. Adjacent spans and the two comparisons of a human chromosome share structure. With two held-out chromosomes, percentages are descriptive and query-level binomial intervals would overstate independent support.
+[Orion case study](outputs/Orion-case-study.md) · [Transfer study screenshot](outputs/Atlas-transfer-study.png) · [Historical query inspector](outputs/Atlas-held-out-comparison.png) · [Mobile atlas](outputs/Atlas-mobile.png)
 
 ## Reproduce and verify
 
-Requirements are Python 3.9+, curl, Node 22+ and, for browser verification, Google Chrome or a Chromium executable. Production use and model fitting have no package dependencies.
+The offline viewer requires only a browser. Verification uses Node 22+, Python 3.9–3.12 with the pinned scientific packages, and Chrome or Chromium. Python 3.11 is used in CI. The commands below start from the committed coordinate catalogs and require no upstream alignment downloads.
 
 ~~~sh
+python3 -m venv work/venv
+. work/venv/bin/activate
+python -m pip install -r requirements-research.txt
 npm ci
-python3 scripts/prepare.py       # download pinned inputs to work/ and derive the panel
-python3 scripts/evaluate.py      # fit and score; writes data/results.json
-npm run export                  # standalone offline edition
-npm test                        # coordinate fixtures, empirical contracts, geometry
-npm run browser-test            # browser and automated accessibility checks
+npm test
+python scripts/evaluate.py        # reproduce historical study and exact-length control
+python scripts/verify_study.py    # refit all models and compare every saved prediction
+npm run export                   # one self-contained HTML
+npm run browser-test             # desktop, mobile, keyboard, offline, print and axe checks
 ~~~
 
-To rebuild screenshots use `npm run browser-test -- --capture`. It also creates a temporary landscape print proof under work/. For a custom Chromium set BROWSER_PATH to its executable. Run `git diff --exit-code -- data outputs/Comparative-Chromosome-Atlas.html` after rebuilding to check reproducibility. Raw chains and intermediates are excluded from Git. The app and ranker can run entirely from the cached derived JSON. Use --init-lock only when intentionally auditing a source revision.
+To recreate the derived catalogs and result files, run the following from the same environment. Source downloads go to ignored work/ and require curl. The input hashes are checked before processing. The optional screenshot command uses installed Chrome. Set BROWSER_PATH to select a Chromium binary.
 
-Browser checks exercise six viewport widths (320, 390, 535, 768, 1024 and 1440), coordinate selection, linked zoom, keyboard traversal, query filters, displayed metrics, cross-navigation, print rules and an offline file open with the network disabled. The fabricated chain in tests/test_analysis.py exercises orientation and exact gap boundaries. All visible records use the empirical panel.
+~~~sh
+python scripts/prepare.py
+python scripts/transfer.py
+python scripts/evaluate.py
+python scripts/study.py
+npm run export
+npm run browser-test -- --capture
+~~~
 
-## Design and rights
+| Evidence | Location |
+| --- | --- |
+| Per-query placements, predictions and forced-edge cost | [Predictions](data/predictions.json) · [field definitions](docs/STUDY.md#reading-the-artifacts) |
+| Fold losses, weights, full tables and chromosome effects | [Study results](data/study.json) |
+| Alignment accessions, strand and source chain/segment | [Atlas](data/atlas.json) · [transfer coordinates](data/transfer.json) |
+| Source URLs, revisions and checksums | [Historical inputs](data/sources.json) · [bonobo inputs](data/transfer-sources.json) |
+| Coordinate derivation and original study | [Atlas methods](docs/ATLAS.md) |
+| Code verification | [Mathematical oracles](tests/test_matching.py) · [workflow](.github/workflows/verify.yml) |
 
-- The [Gonski Data Lab](https://www.awwwards.com/sites/gonski-data-lab) reference led to using the live comparison as the main image.
-- [Qatar Museums Online Collection](https://www.awwwards.com/sites/online-collection) informed the window index and persistent record alongside the object being examined.
-- [Sci-Fi Bioinformatics Dashboard UI](https://dribbble.com/shots/27398378-Sci-Fi-Bioinformatics-Dashboard-UI) informed the hierarchy of plot, controls and detail. The atlas uses a paper ground, one rust accent and serif display type.
-- [JBrowse’s synteny examples](https://jbrowse.org/jb2/demos/) supplied the closer scientific interaction reference for independent tracks and selected correspondences. The Inspo map/diagram study informed the generous plotting area.
-- The [T2T-Primates release terms](https://github.com/marbl/Primates/blob/a43cfc2a402e0c8727803064fe942806f369c72d/README.md#data-reuse-and-license) dedicate project data to the public domain under CC0. UCSC distributes its NCBI-derived band annotations under its [download terms](https://hgdownload.soe.ucsc.edu/downloads.html). Assembly reports provide factual accessions and aliases.
-- Icons, mark, ribbons, interval scales, screenshots and interface are original project assets. The private project grants no separate public reuse license for its original application or artwork. Supplied font files carry their own SIL OFL 1.1 terms. [DM Sans](src/fonts/DM-Sans-OFL.txt) · [Instrument Serif](src/fonts/Instrument-Serif-OFL.txt).
-- Font inputs are Fontsource releases @fontsource-variable/dm-sans@5.2.8 and @fontsource/instrument-serif@5.2.8. Reacquire with npm pack for each package at that version. The app uses the Latin variable-weight normal DM Sans file and Latin 400 normal/italic Instrument Serif WOFF2 files from those packages. References contributed no copied imagery.
+Data derive from the T2T-Primates release associated with Yoo et al. (2025). The original alignment data are CC0. Font licenses, cytoband terms, interface credits and project rights are recorded separately. [UCSC alignment release](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/) · [Nature paper](https://doi.org/10.1038/s41586-025-08816-3) · [Attribution and rights](docs/ATTRIBUTION.md)

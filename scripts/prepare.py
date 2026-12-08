@@ -63,14 +63,14 @@ def forward_interval(start, end, size, strand):
     return (start, end) if strand == "+" else (size - end, size - start)
 
 
-def chain_runs(lines, aliases):
+def chain_runs(lines, aliases, chroms=CHROMS):
     """Combine contiguous chain links until a gap on either assembly reaches GAP."""
     active = False
     for line in lines:
         if line.startswith("chain "):
             _, _, human, hsize, hstrand, h, h_end, acc, asize, strand, a, a_end, chain = line.split()
             meta = aliases.get(acc)
-            active = bool(meta and meta[0] in CHROMS and human == f"chr{meta[0]}"
+            active = bool(meta and meta[0] in chroms and human == f"chr{meta[0]}"
                           and int(h) < WINDOW[1] and int(h_end) > WINDOW[0])
             if active:
                 assert hstrand == "+" and int(asize) == meta[2]
@@ -104,6 +104,16 @@ def chain_runs(lines, aliases):
                 h0, a0 = h, a
 
 
+def distinct_endpoints(rows):
+    # Ambiguous identical endpoint records cannot serve as one-positive queries.
+    for axis in ("h", "a"):
+        counts = defaultdict(int)
+        for row in rows:
+            counts[(row["chr"], tuple(row[axis]))] += 1
+        rows = [r for r in rows if counts[r["chr"], tuple(r[axis])] == 1]
+    return rows
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--init-lock", action="store_true", help="record first audited input revision")
@@ -127,12 +137,7 @@ def main():
         name = f"hs1_vs_{acc}.chain.gz"
         with gzip.open(source(f"{BASE}/{name}", name), "rt") as lines:
             rows = sorted(chain_runs(lines, aliases), key=lambda r: (r["chr"], r["h"], r["a"]))
-        # Ambiguous identical endpoint records cannot serve as one-positive queries.
-        for axis in ("h", "a"):
-            counts = defaultdict(int)
-            for row in rows:
-                counts[(row["chr"], tuple(row[axis]))] += 1
-            rows = [r for r in rows if counts[r["chr"], tuple(r[axis])] == 1]
+        rows = distinct_endpoints(rows)
         for n, row in enumerate(rows, 1):
             blocks.append(dict(id=f"{species[0].upper()}{n:04d}", species=species, **row))
 

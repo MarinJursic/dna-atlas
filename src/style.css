@@ -1157,3 +1157,117 @@ nav a:hover {
     height: 44px;
   }
 }
+.study-grid,
+.study-inspect {
+  display: grid;
+  grid-template-columns: minmax(0, 0.84fr) minmax(0, 1.16fr);
+  border: 1px solid var(--hair);
+  background: var(--white);
+}
+.study-panel,
+.study-inspect > div {
+  padding: clamp(18px, 2.4vw, 36px);
+  min-width: 0;
+}
+.study-panel + .study-panel {
+  border-left: 1px solid var(--hair);
+}
+.study-panel > p,
+.study-inspect p {
+  max-width: 60ch;
+  line-height: 1.55;
+}
+.effect {
+  font: normal clamp(48px, 5vw, 76px) / 1 var(--serif);
+  margin: 14px 0;
+  color: var(--rust);
+}
+.effect small {
+  font: normal 14px var(--sans);
+  color: var(--ink);
+}
+.effect-chart {
+  margin: 25px 0;
+}
+.effect-row {
+  display: grid;
+  grid-template-columns: 52px 1fr 44px;
+  align-items: center;
+  gap: 12px;
+  padding: 5px 0;
+  font: 12px var(--mono);
+}
+.effect-row b {
+  text-align: right;
+  font-weight: 500;
+}
+.effect-track {
+  height: 7px;
+  background: var(--faint);
+  border-left: 1px solid var(--muted);
+}
+.effect-track i {
+  display: block;
+  height: 100%;
+  background: var(--rust);
+}
+.study-controls {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 15px 0;
+}
+.study-controls label,
+.study-inspect label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.study-controls select,
+.study-inspect select {
+  min-height: 40px;
+  padding: 6px 9px;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--hair);
+  border-radius: 3px;
+  max-width: 100%;
+  font: inherit;
+}
+.study-inspect {
+  margin-top: 20px;
+  align-items: center;
+}
+.study-inspect label {
+  max-width: 270px;
+}
+.study-inspect .compare {
+  margin-top: 12px;
+}
+@media (max-width: 760px) {
+  .study-grid,
+  .study-inspect {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .study-panel + .study-panel {
+    border-left: 0;
+    border-top: 1px solid var(--hair);
+  }
+  .study-panel .table {
+    font-size: 12px;
+  }
+  .study-controls select,
+  .study-inspect select {
+    min-height: 44px;
+  }
+}
+@media print {
+  .study-grid,
+  .study-inspect {
+    break-inside: avoid;
+  }
+  .effect-track i {
+    print-color-adjust: exact;
+  }
+}

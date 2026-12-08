@@ -46,6 +46,7 @@ def queries(group):
         xs = [features(h, ape[t]) for t in targets]
         yield dict(id=r["id"], chrom=r["chr"], species=r["species"], strand=r["strand"],
                    candidates=[by_interval[t] for t in targets], x=xs,
+                   exact=[abs((r["h"][1]-r["h"][0]) - (b-a)) for a,b in targets],
                    y=targets.index(tuple(r["a"])))
 
 
@@ -77,7 +78,7 @@ def fit(train):
 
 def summarize(rows):
     return dict(n=len(rows), **{f"{method}{k}": sum(q[method+"Rank"] <= k for q in rows)
-                               for method in ("model", "baseline", "length", "order") for k in (1, 3)})
+                               for method in ("model", "baseline", "length", "order", "exact") for k in (1, 3)})
 
 
 def run(atlas):
@@ -92,6 +93,7 @@ def run(atlas):
     for q in test:
         # Tie break by interval midpoint and coordinates, never a pairing identifier.
         orderings = {
+            "exact": sorted(range(len(q["x"])), key=q["exact"].__getitem__),
             "model": sorted(range(len(q["x"])), key=lambda i: -dot(weights, q["x"][i])),
             "baseline": sorted(range(len(q["x"])), key=lambda i: q["x"][i][0]),
             "length": sorted(range(len(q["x"])), key=lambda i: q["x"][i][4]),

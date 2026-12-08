@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "To cite this software and its coordinate retrieval benchmark, use this record."
+title: Comparative Chromosome Atlas
+type: software
+authors:
+  - family-names: Jursic
+    given-names: Marin
+version: 2.0.0
+date-released: 2026-12-08
+repository-code: "https://github.com/MarinJursic/comparative-chromosome-atlas"
+keywords:
+  - comparative genomics
+  - metric learning
+  - bipartite matching
+  - scientific visualization
+abstract: "An interactive atlas and reproducible benchmark for recovering published human–ape interval correspondences from independent coordinate catalogs."

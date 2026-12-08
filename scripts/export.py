@@ -15,7 +15,7 @@ code = (ROOT / 'src/geometry.js').read_text().replace('export function ', 'funct
 app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",
              "", (ROOT / "src/app.js").read_text(), count=1)
 data = ''
-for key in ('atlas','results'):
+for key in ('atlas','results','study','predictions','transfer'):
     payload = (ROOT / f'data/{key}.json').read_text().replace('<', r'\u003c')
     data += f'<script type="application/json" id="data-{key}">{payload}</script>\n'
 for license_file in sorted((ROOT / 'src/fonts').glob('*OFL.txt')):

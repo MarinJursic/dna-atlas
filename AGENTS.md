@@ -7,3 +7,5 @@ Install browser test dependencies with npm ci. Run npm test and npm run browser-
 Preserve the paper palette, serif headings, rust selection and independent megabase axes. Keep units, assemblies, strand and the human anchor explicit. Preserve keyboard traversal, native selectors, print and reduced motion.
 
 Keep downloads in ignored work/. Ingest only public coordinate metadata. Hold out entire chromosomes, build candidates before scoring and keep pairing IDs, strand and alignment scores out of features. Update measured claims together with the pipeline.
+
+For the v2 benchmark, create and activate a Python environment, install requirements-research.txt, then run python scripts/transfer.py and python scripts/study.py. For no-download verification, run python scripts/verify_study.py against the committed catalogs. Keep the 6f63a2a protocol immutable. New evaluations should record their protocol before scoring. Keep the exact-length joint control alongside learned results. Refresh the offline edition and screenshots when the UI changes.

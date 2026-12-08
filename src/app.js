@@ -38,7 +38,14 @@ const state = {
   centers: null,
   filter: "all",
 };
-let atlas, results, byId, queryById, chartObserver;
+let atlas,
+  results,
+  study,
+  predictions,
+  transferById,
+  byId,
+  queryById,
+  chartObserver;
 const intro = (
   eyebrow,
   title,
@@ -49,7 +56,7 @@ const status = (message) => {
   $("#status").textContent = message;
 };
 const currentPage = () =>
-  ["experiment", "sources"].includes(location.hash.slice(1))
+  ["experiment", "transfer", "sources"].includes(location.hash.slice(1))
     ? location.hash.slice(1)
     : "atlas";
 
@@ -289,7 +296,7 @@ function renderDetail() {
 }
 function drawAtlas() {
   chartObserver?.disconnect();
-  const m = results.metric;
+  const m = study.panels.bonobo.all;
   view.innerHTML =
     intro(
       "Human & great ape genomes",
@@ -302,9 +309,9 @@ function drawAtlas() {
     <div class="plot" id="plot"></div><div class="legend"><span><i class="swatch"></i>Forward</span><span><i class="swatch rev"></i>Reverse</span><span><i class="swatch sel"></i>Selected</span><span class="units">Axes in Mb</span></div></section>
     <aside id="panel" class="panel" aria-label="Alignment block details"></aside></div>
     <div class="under"><span>${windowRows().length} paired blocks in this window. Coordinates use 0-based, half-open intervals.</span><a href="#sources">Track sources ↗</a><span class="print-source">Source: UCSC CGL · T2T Apes, February 2024 · Yoo et al. (2025)</span></div>
-    <div class="strip"><div><h2>Held-out retrieval</h2><p><a href="#experiment">Explore the experiment ↗</a></p></div>
-    <div class="stat"><b>${pct(m.model1, m.n)}</b><small>Ranker top 1<br>${m.model1} of ${m.n} queries</small></div>
-    <div class="stat"><b>${pct(m.baseline1, m.n)}</b><small>Position baseline top 1<br>${m.baseline1} of ${m.n} queries</small></div></div>`;
+    <div class="strip"><div><h2>Bonobo transfer</h2><p><a href="#transfer">Inspect the benchmark ↗</a></p></div>
+    <div class="stat"><b>${pct(m.methods.fullJoint.top1, m.n)}</b><small>Learned joint top 1<br>${m.methods.fullJoint.top1} of ${m.n} queries</small></div>
+    <div class="stat"><b>${pct(m.methods.exactJoint.top1, m.n)}</b><small>Exact-length joint top 1<br>${m.methods.exactJoint.top1} of ${m.n} queries</small></div></div>`;
   view
     .querySelectorAll("[data-chr]")
     .forEach((b) => (b.onclick = () => switchPlate(Number(b.dataset.chr))));
@@ -347,6 +354,7 @@ function drawExperiment() {
   const m = results.metric;
   const methods = [
     ["model", "Trained ranker"],
+    ["exact", "Exact length"],
     ["baseline", "Relative position"],
     ["length", "Length band only"],
     ["order", "Order only"],
@@ -357,7 +365,7 @@ function drawExperiment() {
       "Retrieval <i>experiment</i>",
       "Can block geometry recover a published partner? Each human interval competes against every supplied target interval on its ape chromosome.",
     ) +
-    `<div class="eval-grid"><section><div class="label">Whole-chromosome holdout</div><h2 class="section-title">Recovery by rank</h2>
+    `<div class="eval-grid"><section><div class="label">Historical holdout · v1</div><h2 class="section-title">Recovery by rank</h2>
     <p class="fine">${m.n} human-to-ape queries · chromosomes 7 and 12</p>
     <table class="table"><thead><tr><th>Method</th><th>Top 1</th><th>Top 3</th></tr></thead><tbody>${methods.map(([key, name]) => `<tr class="${key === "model" ? "model" : ""}"><td>${name}</td>${[1, 3].map((k) => `<td data-metric="${key}${k}">${pct(m[key + k], m.n)}<small>${m[key + k]} / ${m.n}</small></td>`).join("")}</tr>`).join("")}</tbody></table>
     <details class="summary-wrap" open><summary>Results by chromosome pair</summary><table class="table"><thead><tr><th>Human / ape</th><th>Support</th><th>Ranker 1 / 3</th><th>Baseline 1 / 3</th></tr></thead><tbody>${results.groups.map((g) => `<tr><td>Chr ${g.chrom} · ${species[g.species]}</td><td>${g.n}</td><td>${g.model1} / ${g.model3}</td><td>${g.baseline1} / ${g.baseline3}</td></tr>`).join("")}</tbody></table></details></section>
@@ -397,8 +405,8 @@ function showQuery() {
     <p class="fine">Human chr${ref.chr} · <span class="coordinate">${coordinate(ref.h)}</span> bp</p>
     <div class="compare">${card("Model top 1", pred)}${card("Published partner", ref)}</div>
     ${comparisonScale(pred.a, ref.a)}
-    <p class="query-note"><strong>${q.modelRank === 1 ? "Recovered at rank 1." : "Published partner at rank " + q.modelRank + "."}</strong> The position baseline ranked it ${q.baselineRank} of ${q.pool}. The published chain runs ${ref.strand === "-" ? "in reverse" : "forward"}.</p>
-    <details class="readout"><summary>Inspect the first three candidates</summary><table class="table"><thead><tr><th>Rank</th><th>Trained ranker</th><th>Position baseline</th></tr></thead><tbody>${q.modelTop.map((id, i) => `<tr><td>${i + 1}</td><td>${id}</td><td>${q.baselineTop[i]}</td></tr>`).join("")}</tbody></table><p>Baseline top interval · ${coordinate(base.a)} bp</p></details>
+    <p class="query-note"><strong>${q.modelRank === 1 ? "Recovered at rank 1." : "Published partner at rank " + q.modelRank + "."}</strong> Exact length ranked it ${q.exactRank}. The position baseline ranked it ${q.baselineRank} of ${q.pool}. The published chain runs ${ref.strand === "-" ? "in reverse" : "forward"}.</p>
+    <details class="readout"><summary>Inspect the first three candidates</summary><table class="table"><thead><tr><th>Rank</th><th>Trained ranker</th><th>Exact length</th></tr></thead><tbody>${q.modelTop.map((id, i) => `<tr><td>${i + 1}</td><td>${id}</td><td>${q.exactTop[i]}</td></tr>`).join("")}</tbody></table><p>Relative-position top interval · ${coordinate(base.a)} bp</p></details>
     <button class="soft-action query-link" id="locate">Locate published block <span>↗</span></button>`;
   const note = {
     C0045:
@@ -438,6 +446,139 @@ function showQuery() {
     location.hash = "atlas";
   };
 }
+const methodNames = {
+  fullJoint: "Learned geometry · joint",
+  exactJoint: "Exact length · joint",
+  fullLocal: "Learned geometry · local",
+  exact: "Exact length · local",
+  legacy: "Historical ranker · local",
+  position: "Relative position · local",
+  noContextJoint: "Omit neighborhood · joint",
+  noLengthJoint: "Omit lengths · joint",
+  noContextLocal: "Omit neighborhood · local",
+  noLengthLocal: "Omit lengths · local",
+};
+
+function drawTransfer() {
+  const panel = state.transferPanel || "bonobo";
+  const cohort = state.transferCohort || "all";
+  const summary = study.panels[panel][cohort];
+  const primary = study.primary;
+  const scoped = predictions.filter(
+    (q) =>
+      (panel === "bonobo") === (q.species === "bonobo") &&
+      (cohort === "all" || q.ambiguous),
+  );
+  const methods = Object.keys(methodNames);
+  const rows = (keys) =>
+    keys
+      .map((k) => {
+        const m = summary.methods[k];
+        return `<tr class="${k === "fullJoint" ? "model" : ""}"><td>${methodNames[k]}</td>
+      <td data-study-metric="${k}">${pct(m.top1, summary.n)}<small>${m.top1} / ${summary.n}</small></td>
+      <td>${m.top3} / ${summary.n}</td><td>${m.mrr.toFixed(3)}</td></tr>`;
+      })
+      .join("");
+  const heading =
+    '<thead><tr><th>Method</th><th>Top 1</th><th>Top 3</th><th><abbr title="Mean reciprocal rank">MRR</abbr></th></tr></thead>';
+  const choices = (items, selected) =>
+    items
+      .map(
+        ([v, n]) =>
+          `<option value="${v}" ${v === selected ? "selected" : ""}>${n}</option>`,
+      )
+      .join("");
+  const delta = (value) => (value > 0 ? "+" : "") + (100 * value).toFixed(1);
+  view.innerHTML =
+    intro(
+      "Frozen transfer benchmark",
+      "Matching <i>across chromosomes</i>",
+      "Can neighboring intervals help recover a published partner when exact span length already gives a strong answer?",
+    ) +
+    `<div class="study-grid"><section class="study-panel"><div class="label">Primary endpoint · bonobo</div>
+    <h2 class="effect">${delta(primary.delta)} <small>percentage points</small></h2>
+    <p>Mean change in top-one recovery across eight human chromosomes when learned geometry replaces exact length in a one-to-one assignment.</p>
+    <div class="effect-chart" aria-label="Change in recovery by human chromosome">${primary.effects
+      .map(
+        (e) =>
+          `<div class="effect-row"><span>Chr ${e.chrom}</span><div class="effect-track"><i style="width:${(100 * Math.abs(e.delta)) / 0.25}%"></i></div><b>${delta(e.delta)}</b></div>`,
+      )
+      .join("")}</div>
+    <p class="fine">Exact paired sign-flip p = ${primary.p.toFixed(2)}. ${primary.wins} queries gained a correct match and ${primary.losses} lost one. Five chromosomes tied. Evidence for an advantage across chromosomes is limited.</p></section>
+    <section class="study-panel"><div class="label">Transfer results</div><h2 class="section-title">Recovery by method</h2>
+    <div class="study-controls"><label>Alignment panel<select id="study-panel">${choices(
+      [
+        ["bonobo", "Bonobo · 10-way"],
+        ["originalSpecies", "Chimpanzee + gorilla · 8-way"],
+      ],
+      panel,
+    )}</select></label>
+    <label>Queries<select id="study-cohort">${choices(
+      [
+        ["all", "All queries"],
+        ["ambiguous", "Similar-length candidates"],
+      ],
+      cohort,
+    )}</select></label></div>
+    <p class="fine">${summary.n} queries · ${cohort === "all" ? "complete eligible catalogs" : "at least two candidates within 5% of the human span length"}</p>
+    <table class="table">${heading}<tbody>${rows(methods.slice(0, 6))}</tbody></table>
+    <details class="summary-wrap"><summary>Feature ablations</summary><table class="table">${heading}<tbody>${rows(methods.slice(6))}</tbody></table></details></section></div>
+    <section class="study-inspect"><div><div class="label">Query inspection</div><h2 class="section-title">Read an assignment</h2>
+    <p>A joint match assigns each target once. The excess cost measures how much the best whole-catalog assignment changes when the published edge is required.</p>
+    <label>Human query<select id="transfer-query">${choices(
+      scoped.map((q) => [
+        q.id,
+        `${q.id} · chr${q.chrom} · ${q.learned === q.id ? "recovered" : "miss"}`,
+      ]),
+      scoped.some((q) => q.id === state.transferQuery)
+        ? state.transferQuery
+        : (scoped.find((q) => q.learned !== q.id) || scoped[0]).id,
+    )}</select></label></div>
+    <div id="transfer-readout"></div></section>
+    <div class="method-row"><article><h3>Grouped training</h3><p>${study.training} pairs on four human chromosomes. Each regularization choice was evaluated on one training chromosome at a time. Transfer labels entered only the evaluation.</p></article>
+    <article><h3>Two alignment products</h3><p>Chimpanzee and gorilla use 8-way Progressive Cactus. Bonobo uses 10-way Minigraph-Cactus and a different species. Both products share the consortium and human reference.</p></article>
+    <article><h3>Catalog assumption</h3><p>Every query has exactly one published partner in the supplied target catalog. Missing partners, repeated endpoints and discovery from raw genomes fall outside this benchmark.</p></article></div>`;
+  function readQuery() {
+    const q = scoped.find((x) => x.id === $("#transfer-query").value);
+    const gold = transferById[q.id],
+      pick = transferById[q.learned];
+    $("#transfer-readout").innerHTML =
+      `<div class="label">Human chr${q.chrom} · ${coordinate(gold.h)} bp</div>
+    <div class="compare">${[
+      [pick, "Learned joint"],
+      [gold, "Published partner"],
+    ]
+      .map(
+        ([r, n]) =>
+          `<article><div class="label">${n}</div><h3>${r.id}</h3><div>${r.species === "bonobo" ? "Bonobo" : species[r.species]} · chr${r.apeChr} · ${r.strand === "-" ? "reverse" : "forward"}</div><div class="coordinate">${coordinate(r.a)} bp</div></article>`,
+      )
+      .join("")}</div>
+    <p class="fine">Published rank ${q.ranks[study.methods.indexOf("fullJoint")]} of ${q.pool} · excess cost ${q.goldRegret.toFixed(3)} · exact-length joint choice ${q.exact}</p>`;
+  }
+  for (const [id, key] of [
+    ["study-panel", "transferPanel"],
+    ["study-cohort", "transferCohort"],
+  ]) {
+    $("#" + id).onchange = (e) => {
+      state[key] = e.target.value;
+      drawTransfer();
+      $("#" + id).focus();
+      status(
+        "Showing " +
+          $("#study-panel").selectedOptions[0].text +
+          ", " +
+          $("#study-cohort").selectedOptions[0].text,
+      );
+    };
+  }
+  $("#transfer-query").onchange = (e) => {
+    state.transferQuery = e.target.value;
+    readQuery();
+    status("Inspecting " + state.transferQuery);
+  };
+  readQuery();
+}
+
 function drawSources() {
   view.innerHTML =
     intro(
@@ -456,7 +597,7 @@ function drawSources() {
     <article><div class="label">Panel construction</div><h2>From links to spans</h2><p>Within each chain, a gap of at least 10 kb on either genome starts a new span. Both spans must cover at least 100 kb. We keep same-homolog pairs wholly inside the human 30–80 Mb window on six chromosomes and remove identical ambiguous endpoints.</p>
     <p>The ${atlas.blocks.length} retained pairs include internal gaps. Overlap and blank space reflect this selection. Reverse orientation alone does not establish an evolutionary event.</p></article>
     <article><div class="label">Retrieval protocol</div><h2>Ranking geometry</h2><p>A listwise linear model learns six distance weights on four whole chromosomes. Candidate features use independent per-axis catalogs. Length uses half-octave bins. The experiment reports micro-averaged top-1 and top-3 recovery on two held-out chromosomes. IDs, strand and alignment scores stay outside the feature matrix.</p>
-    <p><a href="#experiment">Open the experiment ↗</a></p></article>
+    <p>The follow-up transfer benchmark fits continuous distances and evaluates joint assignment on eight new human chromosomes, including bonobo GCA_028858825.2 from the 10-way Minigraph-Cactus graph.</p><p><a href="#transfer">Inspect the transfer benchmark ↗</a></p></article>
     <article><div class="label">Attribution</div><h2>Data and type</h2><p>T2T-Primates releases its project data under CC0. UCSC supplies the NCBI-derived cytobands and the assembly reports. Instrument Serif and DM Sans are distributed under the SIL Open Font License. All figures are drawn from this panel.</p>
     <p><a href="https://github.com/marbl/Primates#data-reuse-and-license">T2T reuse terms ↗</a> · <a href="https://static.ensembl.org/info/genome/compara/index.html">Comparative genomics background ↗</a></p></article></div>`;
 }
@@ -472,9 +613,11 @@ function render() {
       atlas: "Atlas",
       experiment: "Retrieval experiment",
       sources: "Data and methods",
+      transfer: "Transfer benchmark",
     }[page] + " · Comparative Chromosome Atlas";
   if (page === "atlas") drawAtlas();
   if (page === "experiment") drawExperiment();
+  if (page === "transfer") drawTransfer();
   if (page === "sources") drawSources();
 }
 async function loadData(name) {
@@ -485,10 +628,15 @@ async function loadData(name) {
   return response.json();
 }
 async function start() {
-  [atlas, results] = await Promise.all([
+  let transfer;
+  [atlas, results, study, predictions, transfer] = await Promise.all([
     loadData("atlas"),
     loadData("results"),
+    loadData("study"),
+    loadData("predictions"),
+    loadData("transfer"),
   ]);
+  transferById = Object.fromEntries(transfer.blocks.map((r) => [r.id, r]));
   byId = Object.fromEntries(atlas.blocks.map((r) => [r.id, r]));
   queryById = Object.fromEntries(results.queries.map((q) => [q.id, q]));
   $(".skip").onclick = (event) => {

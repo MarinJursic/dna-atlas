@@ -14,6 +14,9 @@ if (capture) await fs.mkdir(path.join(root, "work"), { recursive: true });
 const result = JSON.parse(
   await fs.readFile(path.join(root, "data/results.json"), "utf8"),
 );
+const study = JSON.parse(
+  await fs.readFile(path.join(root, "data/study.json"), "utf8"),
+);
 const server = spawn(process.execPath, ["scripts/serve.mjs"], {
   cwd: root,
   env: { ...process.env, PORT: "0" },
@@ -100,6 +103,8 @@ try {
     "baseline3",
     "order1",
     "length1",
+    "exact1",
+    "exact3",
   ]) {
     const cell = await page.locator('[data-metric="' + key + '"]').innerText();
     assert.ok(
@@ -139,6 +144,39 @@ try {
   await page.click("#locate");
   assert.equal(await page.locator("#block-select").inputValue(), "C0034");
   assert.match(await page.locator("#map-sub").innerText(), /30–80/);
+  await page.locator('nav a[href="#transfer"]').click();
+  for (const [panel, cohort] of [
+    ["bonobo", "all"],
+    ["bonobo", "ambiguous"],
+    ["originalSpecies", "all"],
+    ["originalSpecies", "ambiguous"],
+  ]) {
+    await page.selectOption("#study-panel", panel);
+    await page.selectOption("#study-cohort", cohort);
+    const current = study.panels[panel][cohort];
+    for (const [method, m] of Object.entries(current.methods)) {
+      const cell = page.locator('[data-study-metric="' + method + '"]');
+      assert.ok(
+        (await cell.textContent()).includes(m.top1 + " / " + current.n),
+      );
+    }
+  }
+  await page.selectOption("#study-panel", "bonobo");
+  await page.selectOption("#study-cohort", "all");
+  await page.selectOption("#transfer-query", "TB0033");
+  assert.match(await page.locator("#transfer-readout").innerText(), /TB0034/);
+  assert.match(await page.locator("#transfer-readout").innerText(), /0.709/);
+  await page.locator("h1").click();
+  await audit();
+  await screenshot("Atlas-transfer-study", true);
+  await page.setViewportSize({ width: 320, height: 844 });
+  assert.ok(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth <= innerWidth,
+    ),
+  );
+  await audit();
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('nav a[href="#sources"]').click();
   await page.getByText("Three assemblies").waitFor();
   await audit();
@@ -188,6 +226,9 @@ try {
   await page.click("#compare-block");
   await page.waitForSelector("#query-panel");
   assert.equal(await page.locator("#query-select").inputValue(), "C0114");
+  await page.locator('nav a[href="#transfer"]').click();
+  await page.locator("#study-panel").waitFor();
+  assert.match(await page.locator(".effect").innerText(), /6.2/);
   assert.deepEqual(errors, []);
   console.log(
     "Passed desktop, compact, keyboard, accessibility, print, offline, retrieval and chart checks.",

@@ -1,0 +1,57 @@
+# Atlas construction and historical experiment
+
+## Data and provenance
+
+The [February 2024 UCSC CGL release](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/) accompanies [Yoo et al., *Complete sequencing of ape genomes*, Nature (2025)](https://doi.org/10.1038/s41586-025-08816-3). The study uses coordinate-only UCSC chain exports from the 8-way primary-assembly alignment 8-t2t-apes-2023v2 (Cactus v2.7.1). The source directory dates the exports to 8 April 2024.
+
+| Track | Assembly | Input |
+| --- | --- | --- |
+| Human (*Homo sapiens*) | CHM13 v2.0, hs1 | Human side of both chains |
+| Chimpanzee (*Pan troglodytes*) | GCA_028858775.2 | [hs1→chimp chain](https://cgl.gi.ucsc.edu/data/cactus/t2t-apes/8-t2t-apes-2023v2/chains/hs1_vs_GCA_028858775.2.chain.gz) |
+| Gorilla (*Gorilla gorilla*) | GCA_029281585.2 | [hs1→gorilla chain](https://cgl.gi.ucsc.edu/data/cactus/t2t-apes/8-t2t-apes-2023v2/chains/hs1_vs_GCA_029281585.2.chain.gz) |
+
+Inputs were acquired on 8 December 2026. [The source manifest](../data/sources.json) contains URLs, byte counts and SHA-256 digests of the chains and GenBank assembly reports. The reports resolve each ape sequence accession to its cytogenetic chromosome number and human-homolog suffix. The dataset retains the target accession, original chain ID and ordinal of the segment within that chain.
+
+The [UCSC hs1 cytobands](https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hs1&g=cytoBand) are mapped from GRCh38 and provide approximate human band labels. The manifest pins each chromosome’s canonical band-coordinate digest because API responses include a retrieval timestamp. The window ideograms use the band stain values and a bracket for the chosen window. The inspector reports the band at the human midpoint. [Ensembl Compara](https://static.ensembl.org/info/genome/compara/index.html) supplies background on comparative annotation. The empirical pairings come from the UCSC release.
+
+### Processing
+
+1. Read the chains and assembly reports. Use the same-homolog chromosomes 3, 6, 7, 8, 11 and 12 on hs1.
+2. Walk every aligned link in the retained chains. Start a new span when the intervening gap reaches 10,000 bp on either assembly. A span starts at its first link and ends immediately after its last link. Preserve its 1-based segment ordinal in the original chain, including earlier segments outside the panel.
+3. Require both spans to cover at least 100,000 bp and the entire human span to fit in [30,000,000, 80,000,000). Remove ambiguous identical human endpoints, then ambiguous identical ape endpoints within each species and chromosome. The retained spans may overlap and can contain smaller internal gaps.
+4. For a minus-strand ape interval [s, e) on a chromosome of length L, store [L − e, L − s). All axes run forward. The ribbon connects opposite endpoints on reverse mappings. Its interior interpolates between endpoints. Use the original chain links for base-level correspondence.
+5. The three opening windows use chr7 [38, 58) Mb, chr8 [31, 64) Mb and chr12 [37, 68) Mb. Each map displays all retained spans wholly inside its human window. Each ape axis fits its own span extent. Tick labels belong to that track. Blank space can arise from filtering.
+
+## Experiment
+
+Each retained pair supplies one human query and one published ape partner. For each species and human chromosome, form a fixed catalog of **every distinct ape interval in the panel**. Deduplicate and sort each axis independently by midpoint and coordinates. Every query ranks the same full catalog for its group. The alternatives include real local neighbors, similar lengths and overlapping records. Candidate enumeration never consults the query’s positive index.
+
+| Human chromosome | Split | Chimpanzee | Gorilla |
+| --- | --- | ---: | ---: |
+| 3 | Train | 4 | 3 |
+| 6 | Train | 29 | 21 |
+| 8 | Train | 12 | 11 |
+| 11 | Train | 25 | 27 |
+| 7 | Test | 37 | 33 |
+| 12 | Test | 18 | 18 |
+| **Total** | **132 train / 106 test** | **125** | **113** |
+
+The six inputs are absolute distances in normalized chromosome midpoint and its reflection, normalized catalog order and its reflection, binned span length, and flanking binned lengths. Midpoint uses full chromosome length. Order uses the midpoint rank percentile in the catalog. Length uses floor(2 × log₂(span in bp)), giving half-octave bins. Flanking length compares the sorted bins of the neighboring intervals on either side in midpoint order. At a catalog edge the missing neighbor takes the current bin. IDs, chain membership, paired endpoint IDs, strand, overlap with the gold partner, reference scores and confidence values are excluded from features.
+
+The model is linear with one softmax over the catalog per query. Full-batch Adam minimizes mean listwise cross-entropy plus L2 regularization. It starts at zero weights and runs 300 steps with learning rate 0.045 and L2 coefficient 0.002. Feature scaling and training settings are fixed in [the executable experiment](../scripts/evaluate.py). The holdout receives no fitting or hyperparameter search. Scores break ties by target coordinate order. The position baseline chooses the nearest normalized midpoint. The other controls isolate length and forward order.
+
+Metrics count one hit if the exact paired target lands at rank ≤ k, then pool hits across queries. Target accessions and human chromosomes are disjoint between training and test. Both species for a human chromosome stay together.
+
+| Held-out group | Catalog / queries | Ranker top 1 / top 3 | Position top 1 / top 3 |
+| --- | ---: | ---: | ---: |
+| Chr7 → chimpanzee | 37 | 27 / 34 | 7 / 26 |
+| Chr7 → gorilla | 33 | 28 / 31 | 1 / 6 |
+| Chr12 → chimpanzee | 18 | 12 / 17 | 1 / 4 |
+| Chr12 → gorilla | 18 | 12 / 17 | 1 / 4 |
+
+### Two misses worth inspecting
+
+- **C0045, chr7 → chimpanzee.** The reverse published partner at [68,124,428, 68,430,975) ranked fourth of 37. The winner C0046 lies at [62,172,428, 62,483,453). Their human intervals overlap almost entirely and both targets have similar lengths. Several chains can be plausible descriptions of the same neighborhood. No repeat annotation was used to assign a cause.
+- **G0110, chr12 → gorilla.** The reverse partner at [37,931,315, 40,444,005) ranked fourth of 18. The first-ranked candidate G0113 belongs to a forward chain at [81,265,358, 84,595,431). In all, the model recovered 35/52 reverse-strand queries and 44/54 forward-strand queries at rank one.
+
+The catalogs contain known alignment-derived intervals. Their paired origin helps explain why coarse length alone does well. The ranker assumes the target chromosome and candidate inventory are supplied. Accuracy measures agreement with the release’s pairings. Genome-wide discovery and independent validation of structural variants are outside the evaluation. Reverse mappings can reflect the assemblies’ coordinate orientation. Adjacent spans and the two comparisons of a human chromosome share structure. With two held-out chromosomes, percentages are descriptive and query-level binomial intervals would overstate independent support.
