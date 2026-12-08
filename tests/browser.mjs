@@ -1,0 +1,198 @@
+import assert from "node:assert/strict";
+import { spawn } from "node:child_process";
+import fs from "node:fs/promises";
+import { once } from "node:events";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+import path from "node:path";
+import { chromium } from "playwright-core";
+
+const require = createRequire(import.meta.url);
+const root = fileURLToPath(new URL("../", import.meta.url));
+const capture = process.argv.includes("--capture");
+if (capture) await fs.mkdir(path.join(root, "work"), { recursive: true });
+const result = JSON.parse(
+  await fs.readFile(path.join(root, "data/results.json"), "utf8"),
+);
+const server = spawn(process.execPath, ["scripts/serve.mjs"], {
+  cwd: root,
+  env: { ...process.env, PORT: "0" },
+  stdio: ["ignore", "pipe", "inherit"],
+});
+let browser;
+try {
+  const [chunk] = await once(server.stdout, "data");
+  const url = chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+  const options = process.env.BROWSER_PATH
+    ? { executablePath: process.env.BROWSER_PATH }
+    : { channel: "chrome" };
+  browser = await chromium.launch({ ...options, headless: true });
+  const ctx = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "reduce",
+  });
+  const page = await ctx.newPage(),
+    errors = [];
+  page.on("pageerror", (err) => errors.push(String(err)));
+  await page.goto(url);
+  await page.locator("#plot svg").waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  async function audit() {
+    await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
+    const violations = await page.evaluate(async () =>
+      (
+        await window.axe.run(document, {
+          runOnly: {
+            type: "tag",
+            values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"],
+          },
+        })
+      ).violations.map((v) => [v.id, v.nodes.map((n) => n.target)]),
+    );
+    assert.deepEqual(violations, []);
+  }
+  async function screenshot(name, fullPage = false) {
+    if (capture)
+      await page.screenshot({
+        path: path.join(root, "outputs", name + ".png"),
+        fullPage,
+        animations: "disabled",
+      });
+  }
+  await audit();
+  await screenshot("Atlas-desktop");
+  await page.locator('[data-chr="7"]').click();
+  const point = await page.locator('[data-block="C0038"]').evaluate((node) => {
+    const box = node.getBoundingClientRect();
+    for (let y = box.top + 2; y < box.bottom; y += 3) {
+      for (let x = box.left + 2; x < box.right; x += 3) {
+        if (node.contains(document.elementFromPoint(x, y))) return { x, y };
+      }
+    }
+    return null;
+  });
+  assert.ok(point);
+  await page.mouse.click(point.x, point.y);
+  assert.equal(await page.locator("#block-select").inputValue(), "C0038");
+  // Small ribbons are also available through a native selector.
+  await page.selectOption("#block-select", "C0045");
+  assert.match(
+    await page.locator("#panel").innerText(),
+    /68,124,428–68,430,975/,
+  );
+  const oldDomain = await page.locator("#map-sub").innerText();
+  await page.click("#zoom-in");
+  assert.equal(await page.locator("#zoom-level").innerText(), "2×");
+  assert.notEqual(await page.locator("#map-sub").innerText(), oldDomain);
+  await page.click("#fit");
+  assert.equal(await page.locator("#map-sub").innerText(), oldDomain);
+  await page.locator('.ribbon[tabindex="0"]').focus();
+  await page.keyboard.press("ArrowRight");
+  assert.notEqual(await page.locator("#block-select").inputValue(), "C0045");
+  await page.selectOption("#block-select", "C0045");
+  await page.click("#compare-block");
+  await page.waitForSelector("#query-select");
+  assert.equal(await page.locator("#query-select").inputValue(), "C0045");
+  for (const key of [
+    "model1",
+    "model3",
+    "baseline1",
+    "baseline3",
+    "order1",
+    "length1",
+  ]) {
+    const cell = await page.locator('[data-metric="' + key + '"]').innerText();
+    assert.ok(
+      cell.includes(
+        ((100 * result.metric[key]) / result.metric.n).toFixed(1) + "%",
+      ),
+    );
+    assert.ok(cell.includes(result.metric[key] + " / " + result.metric.n));
+  }
+  assert.match(
+    await page.locator(".compare article").first().innerText(),
+    /C0046/,
+  );
+  assert.match(
+    await page.locator(".compare article").last().innerText(),
+    /C0045/,
+  );
+  await page.selectOption("#query-filter", "reverse");
+  assert.equal(
+    await page.locator("#query-select option").count(),
+    result.queries.filter((q) => q.strand === "-" && q.modelRank > 1).length,
+  );
+  await page.selectOption("#query-select", "C0045");
+  await audit();
+  await page.locator("#query-panel h2").click();
+  await screenshot("Atlas-held-out-comparison", true);
+  await page.click("#locate");
+  await page.waitForSelector("#plot svg");
+  assert.equal(await page.locator("#block-select").inputValue(), "C0045");
+  assert.equal(
+    await page.locator('[aria-current="page"]').innerText(),
+    "Atlas",
+  );
+  await page.locator('nav a[href="#experiment"]').click();
+  await page.selectOption("#query-filter", "all");
+  await page.selectOption("#query-select", "C0034");
+  await page.click("#locate");
+  assert.equal(await page.locator("#block-select").inputValue(), "C0034");
+  assert.match(await page.locator("#map-sub").innerText(), /30–80/);
+  await page.locator('nav a[href="#sources"]').click();
+  await page.getByText("Three assemblies").waitFor();
+  await audit();
+  await page.locator('nav a[href="#atlas"]').click();
+  await page.locator('[data-chr="8"]').click();
+  for (const width of [1440, 1024, 768, 535, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.waitForFunction(
+      () =>
+        document.querySelector("#plot svg").viewBox.baseVal.width ===
+        Math.round(
+          document.querySelector("#plot").getBoundingClientRect().width,
+        ),
+    );
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= window.innerWidth,
+      ),
+      "horizontal overflow at " + width,
+    );
+    if (width === 390) {
+      await audit();
+      await screenshot("Atlas-mobile", true);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('[data-chr="12"]').click();
+  await page.emulateMedia({ media: "print" });
+  assert.equal(await page.locator("#plot svg").isVisible(), true);
+  assert.equal(await page.locator(".tools").isVisible(), false);
+  if (capture)
+    await page.pdf({
+      path: path.join(root, "work/print-check.pdf"),
+      preferCSSPageSize: true,
+      printBackground: true,
+    });
+  await page.emulateMedia({ media: "screen" });
+  // The standalone edition must work on disk with all remote requests blocked.
+  await ctx.setOffline(true);
+  await page.goto(
+    pathToFileURL(path.join(root, "outputs/Comparative-Chromosome-Atlas.html"))
+      .href,
+  );
+  await page.locator("#plot svg").waitFor();
+  await page.click("#zoom-in");
+  assert.equal(await page.locator("#zoom-level").innerText(), "2×");
+  await page.click("#compare-block");
+  await page.waitForSelector("#query-panel");
+  assert.equal(await page.locator("#query-select").inputValue(), "C0114");
+  assert.deepEqual(errors, []);
+  console.log(
+    "Passed desktop, compact, keyboard, accessibility, print, offline, retrieval and chart checks.",
+  );
+} finally {
+  await browser?.close();
+  server.kill();
+}

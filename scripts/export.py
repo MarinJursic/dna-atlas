@@ -1,0 +1,28 @@
+"""Write a self-contained offline edition with local typefaces and data."""
+import base64
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+html = (ROOT / 'index.html').read_text()
+css = (ROOT / 'src/style.css').read_text()
+def font_data(m):
+    data = (ROOT / 'src' / m[1]).read_bytes()
+    return 'url(data:font/woff2;base64,' + base64.b64encode(data).decode() + ')'
+css = re.sub(r'url\((fonts/[^)]+)\)', font_data, css)
+html = html.replace('<link rel="stylesheet" href="src/style.css">', '<style>\n'+css+'</style>')
+code = (ROOT / 'src/geometry.js').read_text().replace('export function ', 'function ')
+app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",
+             "", (ROOT / "src/app.js").read_text(), count=1)
+data = ''
+for key in ('atlas','results'):
+    payload = (ROOT / f'data/{key}.json').read_text().replace('<', r'\u003c')
+    data += f'<script type="application/json" id="data-{key}">{payload}</script>\n'
+for license_file in sorted((ROOT / 'src/fonts').glob('*OFL.txt')):
+    data += '<script type="text/plain" class="font-license">'+license_file.read_text()+'</script>\n'
+html = html.replace('<script type="module" src="src/app.js"></script>',
+                    data + '<script type="module">\n'+code+app+'</script>')
+out = ROOT / 'outputs/Comparative-Chromosome-Atlas.html'
+out.parent.mkdir(exist_ok=True)
+out.write_text(html)
+print(out.name, out.stat().st_size, 'bytes')

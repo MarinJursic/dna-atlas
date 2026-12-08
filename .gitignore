@@ -1,0 +1,9 @@
+work/
+.taste-skill/
+node_modules/
+__pycache__/
+.DS_Store
+*.pyc
+.env*
+*.chain.gz
+*.report

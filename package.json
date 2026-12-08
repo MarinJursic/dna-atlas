@@ -1,0 +1,16 @@
+{
+  "name": "comparative-chromosome-atlas",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "test": "python3 -m unittest discover -s tests -p 'test_*.py' && node --test tests/geometry.test.mjs",
+    "browser-test": "node tests/browser.mjs",
+    "export": "python3 scripts/export.py"
+  },
+  "devDependencies": {
+    "axe-core": "4.10.3",
+    "playwright-core": "1.58.2"
+  }
+}
