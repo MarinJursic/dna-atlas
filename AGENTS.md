@@ -18,3 +18,5 @@ The Sight story annotates one frozen held-out result. Use python3 scripts/sight.
 Rebuild the strand windows with python3 scripts/strand_windows.py. Keep movements within one published ungapped link. Both readouts show one-based assembly positions. The drag recording uses scripts/record-strands.mjs.
 
 The root opens the full-screen strand viewer. Keep its idle view to the two schematic helices and the picker. Vertical motion browses alignment coordinates. Horizontal rotation must preserve the selected position. Keep the offline entry point and public site in sync.
+
+Pick the visible rung or backbone under the pointer and show both linked addresses. Keep the four base colors explicitly illustrative. The coordinate catalogs contain no base identities. Spin starts on request and steps under reduced motion.

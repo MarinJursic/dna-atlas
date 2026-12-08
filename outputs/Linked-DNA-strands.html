@@ -2218,15 +2218,16 @@ body[data-page="strands"] footer {
   position: relative;
   isolation: isolate;
   width: 100%;
-  height: 100svh;
+  height: 100vh;
+  height: 100dvh;
   min-height: 290px;
   overflow: hidden;
   font-family: var(--sans);
   color: #18202a;
-  background-color: #f9faf8;
+  background-color: #f8f8f4;
   background-image:
-    linear-gradient(to right, #44546609 1px, transparent 1px),
-    linear-gradient(to bottom, #44546609 1px, transparent 1px);
+    linear-gradient(to right, #52514808 1px, transparent 1px),
+    linear-gradient(to bottom, #52514808 1px, transparent 1px);
   background-size: clamp(54px, 6.1vw, 90px) clamp(54px, 6.1vw, 90px);
 }
 .strand-stage,
@@ -2256,6 +2257,8 @@ body[data-page="strands"] footer {
 }
 .strand-object {
   position: absolute;
+  top: 0;
+  bottom: 0;
   touch-action: none;
   border: 0;
   background: transparent;
@@ -2270,18 +2273,52 @@ body[data-page="strands"] footer {
 .strand-info {
   position: absolute;
   pointer-events: none;
-  width: min(196px, calc(100% - 24px));
-  padding: 15px 18px;
-  background: rgba(255, 255, 255, 0.97);
-  border: 1px solid #dfe3e5;
-  box-shadow: 0 10px 32px #1c283313;
-  display: grid;
-  gap: 4px;
+  z-index: 1;
+  width: min(227px, calc(100% - 24px));
+  padding: 14px 16px;
+  color: #333731;
+  background: #fffffcf7;
+  border: 1px solid #d5d6cd;
+  box-shadow: 0 4px 18px #373c3110;
 }
 .strand-info[hidden] {
   display: none;
 }
-.strand-eyebrow,
+.strand-info-head,
+.strand-key,
+.strand-bases,
+.strand-bases > span {
+  display: flex;
+  align-items: center;
+}
+.strand-info-head,
+.strand-key {
+  justify-content: space-between;
+  color: #575e54;
+  font: 500 11px/1.35 var(--sans);
+}
+#strand-index {
+  font-family: var(--mono);
+  font-size: 10px;
+}
+.strand-location {
+  display: grid;
+  padding-top: 9px;
+  margin-top: 9px;
+  border-top: 1px solid #e1e2d9;
+}
+.strand-location > span {
+  font-size: 12px;
+}
+.strand-location strong {
+  font: 400 20px/1.4 var(--mono);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+}
+.strand-location small {
+  font: 400 10px/1.4 var(--mono);
+  color: #5a6258;
+}
 .strand-dock-copy > span,
 .strand-form label,
 .strand-move > span,
@@ -2292,37 +2329,80 @@ body[data-page="strands"] footer {
   text-transform: uppercase;
   color: #505967;
 }
-.strand-info strong {
-  font: 550 18px/1.3 var(--sans);
-  letter-spacing: -0.04em;
-}
-#strand-address,
 .strand-readouts output {
   font: 500 13px/1.5 var(--mono);
-  letter-spacing: -0.04em;
   color: #80462e;
-}
-.strand-info small {
-  color: #56606a;
-  font-size: 12px;
 }
 .strand-dock {
   position: absolute;
   bottom: max(24px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(380px, calc(100% - 32px));
+  width: min(384px, calc(100% - 32px));
+  border: 1px solid #caccc1;
+  background: #fffffcf7;
+  box-shadow: 0 8px 26px #30332811;
+}
+.strand-dock-main {
+  display: flex;
+  align-items: center;
+}
+.strand-key {
+  border-top: 1px solid #e0e1d8;
+  padding: 7px 15px;
+}
+.strand-bases {
+  gap: 12px;
+}
+.strand-bases > span {
+  gap: 4px;
+  font: 500 10px/1 var(--mono);
+  color: #41473f;
+}
+.strand-bases i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--pigment);
+  box-shadow: inset 0 0 0 1px #3334;
+}
+#strand-spin {
+  display: grid;
+  place-items: center;
+  height: 44px;
+  width: 46px;
+  margin-right: 7px;
+  flex: none;
+  border: 0;
+  border-left: 1px solid #dedfd5;
+  background: none;
+  color: #50574c;
+}
+#strand-spin:hover,
+#strand-spin[aria-pressed="true"] {
+  color: #864e35;
+  background: #f5f2e9;
+}
+#strand-spin svg {
+  width: 24px;
+  height: 24px;
+}
+.spin-stop,
+#strand-spin[aria-pressed="true"] .spin-start {
+  display: none;
+}
+#strand-spin[aria-pressed="true"] .spin-stop {
+  display: block;
 }
 #strand-open {
   display: flex;
   align-items: center;
   width: 100%;
-  min-height: 67px;
+  min-height: 59px;
   padding: 8px 11px 8px 16px;
   gap: 14px;
-  border: 1px solid #cdd2d7;
-  background: #fffffff5;
-  box-shadow: 0 7px 26px #1620300c;
+  border: 0;
+  background: transparent;
   text-align: left;
 }
 #strand-open:hover {
@@ -2340,7 +2420,7 @@ body[data-page="strands"] footer {
   gap: 4px;
 }
 .strand-dock-copy strong {
-  font: 520 18px/1.05 var(--sans);
+  font: 400 24px/1.05 var(--serif);
   letter-spacing: -0.045em;
 }
 .strand-dock-copy > span {
@@ -2348,11 +2428,10 @@ body[data-page="strands"] footer {
 }
 .strand-menu-icon {
   margin-left: auto;
-  background: #18202a;
-  color: white;
+  color: #545a50;
   display: grid;
   place-items: center;
-  width: 43px;
+  width: 30px;
   height: 43px;
 }
 .strand-menu-icon svg {
@@ -2504,7 +2583,7 @@ body[data-page="strands"] footer {
     bottom: max(16px, env(safe-area-inset-bottom));
   }
   .strand-menu-icon {
-    width: 42px;
+    width: 30px;
     height: 42px;
   }
 }
@@ -2524,7 +2603,15 @@ body[data-page="strands"] footer {
 const dnaPitch = 0.34;
 const dnaTurn = (Math.PI * 2) / 10.5;
 const dnaPhases = [0, Math.PI + 0.34];
-const dnaLean = -0.115;
+// IGV hue families in a muted finish. The repeating motif is illustrative.
+const sceneColors = ["#829983", "#829aaf", "#c2a069", "#bb897f"];
+const dnaPigments = sceneColors.map((hex) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)),
+);
+function dnaMaterial(index, half) {
+  const motif = index % 4;
+  return half === 0 ? motif : 3 - motif;
+}
 const dnaTilt = 0.16;
 function dnaDimensions(w, h) {
   const scale = Math.min(w * 0.135, h * 0.089, 110);
@@ -2532,9 +2619,19 @@ function dnaDimensions(w, h) {
   return {
     scale,
     centers: [w / 2 - gap, w / 2 + gap],
-    mid: h * 0.475,
+    mid: h * 0.5,
+    lean: -Math.min(0.115, (w / h) * 0.12),
     spacing: scale * dnaPitch * Math.cos(dnaTilt),
   };
+}
+function dnaVisible(offset, height, d, count) {
+  const radius = Math.ceil(
+    (height / 2 + d.scale) / (d.spacing * Math.cos(d.lean)),
+  );
+  return [
+    Math.max(0, Math.floor(offset - radius)),
+    Math.min(count - 1, Math.ceil(offset + radius)),
+  ];
 }
 function dnaMesh(count) {
   const verts = [],
@@ -2604,10 +2701,10 @@ function dnaMesh(count) {
     const axis = unit(b.map((v, k) => v - a[k])),
       up = [0, 1, 0],
       side = cross(axis, up);
-    for (const half of [
+    for (const [material, half] of [
       [0, 0.493],
       [0.507, 1],
-    ]) {
+    ].entries()) {
       for (const [j, t] of half.entries()) {
         ring(
           a.map((x, k) => x + (b[k] - x) * t),
@@ -2615,7 +2712,7 @@ function dnaMesh(count) {
           side,
           0.084,
           i,
-          1,
+          dnaMaterial(i, material) + 1,
           j,
         );
       }
@@ -2633,35 +2730,38 @@ function dnaMesh(count) {
 
 const dnaVertexShader = `
 attribute vec3 p,n; attribute float base,kind;
-uniform vec2 viewport,center; uniform float scale,offset,angle,selected,origin;
-varying vec3 normal; varying float depth, distanceFromRead,unitKind, mark, seam;
+uniform vec2 viewport,center; uniform float scale,offset,angle,selected,lean;
+varying vec3 normal; varying float depth,unitKind,mark;
 vec3 camera(vec3 v){
  float c=cos(angle),s=sin(angle); vec3 a=vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z);
  float cy=cos(.16),sy=sin(.16);vec3 b=vec3(a.x,cy*a.y-sy*a.z,sy*a.y+cy*a.z);
- float ct=cos(-.115),st=sin(-.115);return vec3(ct*b.x-st*b.y,st*b.x+ct*b.y,b.z);
+ float ct=cos(lean),st=sin(lean);return vec3(ct*b.x-st*b.y,st*b.x+ct*b.y,b.z);
 }
 void main(){
  vec3 v=camera(p-vec3(0.,offset*.34,0.));normal=camera(n);
  vec2 pt=center+scale*v.xy;gl_Position=vec4(pt.x/viewport.x*2.-1.,1.-pt.y/viewport.y*2.,-v.z*.15,1.);
- depth=v.z; distanceFromRead=base-offset; unitKind=kind;
- mark=abs(base-selected); seam=base-origin;
+ depth=v.z; unitKind=kind;
+ mark=abs(base-selected);
 }`;
 const dnaFragmentShader = `
 precision mediump float;
-varying vec3 normal; varying float depth,distanceFromRead,unitKind,mark,seam;
+varying vec3 normal; varying float depth,unitKind,mark;
+uniform vec3 pigments[4];
 void main(){
- if(abs(distanceFromRead)>11.05) discard;
  vec3 n=normalize(normal), light=normalize(vec3(-.48,-.68,1.));
  float l=max(dot(n,light),0.), rim=pow(1.-abs(n.z),2.);
  float gloss=pow(max(dot(n,normalize(vec3(-.26,-.36,1.))),0.),30.);
- vec3 clay=mix(vec3(.71,.74,.77),vec3(.85,.87,.88),unitKind);
- float accent=(1.-smoothstep(.15,.43,mark))*(.80+.20*unitKind);
- vec3 tint=mix(clay,vec3(.73,.38,.26),accent);
- float shade=.68+.28*l+.055*clamp(depth,-1.,1.)+.035*rim;
- vec3 color=tint*shade+vec3(.12*l+.065*gloss);
- if(unitKind>.5 && abs(seam)<.1) color*=.95;
- float fade=smoothstep(9.7,11.05,abs(distanceFromRead));
- gl_FragColor=vec4(color,1.-fade);
+ vec3 tint=vec3(.76,.77,.75);
+ if(unitKind>.5) {
+   if(unitKind<1.5) tint=pigments[0];
+   else if(unitKind<2.5) tint=pigments[1];
+   else if(unitKind<3.5) tint=pigments[2];
+   else tint=pigments[3];
+ } else {
+   tint=mix(tint,vec3(.65,.37,.26),1.-smoothstep(.17,.43,mark));
+ }
+ float shade=.68+.29*l+.045*clamp(depth,-1.,1.)+.035*rim;
+ gl_FragColor=vec4(tint*shade+vec3(.09*l+.07*gloss),1.);
 }`;
 
 function dnaGL(canvas, count) {
@@ -2706,15 +2806,13 @@ function dnaGL(canvas, count) {
     gl.vertexAttribPointer(a, size, gl.FLOAT, false, 32, offset * 4);
   }
   const u = Object.fromEntries(
-    [
-      "viewport",
-      "center",
-      "scale",
-      "offset",
-      "angle",
-      "selected",
-      "origin",
-    ].map((n) => [n, gl.getUniformLocation(program, n)]),
+    ["viewport", "center", "scale", "offset", "angle", "selected", "lean"].map(
+      (n) => [n, gl.getUniformLocation(program, n)],
+    ),
+  );
+  gl.uniform3fv(
+    gl.getUniformLocation(program, "pigments[0]"),
+    dnaPigments.flat().map((n) => n / 255),
   );
   gl.enable(gl.DEPTH_TEST);
   gl.clearColor(0, 0, 0, 0);
@@ -2724,14 +2822,13 @@ function dnaGL(canvas, count) {
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform2f(u.viewport, w, h);
       gl.uniform1f(u.scale, d.scale);
-      gl.uniform1f(u.origin, (count - 1) / 2);
+      gl.uniform1f(u.lean, d.lean);
       offsets.forEach((v, s) => {
         gl.uniform2f(u.center, d.centers[s], d.mid);
         gl.uniform1f(u.offset, v);
         gl.uniform1f(u.selected, selected[s]);
         gl.uniform1f(u.angle, angle + (s ? 0.55 : 0));
-        const lo = Math.max(0, Math.floor(v - 12)),
-          hi = Math.min(count - 1, Math.ceil(v + 12));
+        const [lo, hi] = dnaVisible(v, h, d, count);
         for (const start of [0, mesh.railLength]) {
           gl.drawElements(
             gl.TRIANGLES,
@@ -2778,13 +2875,76 @@ function makeStrandScene(stage, count) {
       (i - offset) * dnaPitch * Math.cos(dnaTilt) - depth * Math.sin(dnaTilt);
     return [
       d.centers[side] +
-        d.scale *
-          (horizontal * Math.cos(dnaLean) - vertical * Math.sin(dnaLean)),
+        d.scale * (horizontal * Math.cos(d.lean) - vertical * Math.sin(d.lean)),
       d.mid +
-        d.scale *
-          (horizontal * Math.sin(dnaLean) + vertical * Math.cos(dnaLean)),
-      depth,
+        d.scale * (horizontal * Math.sin(d.lean) + vertical * Math.cos(d.lean)),
+      (i - offset) * dnaPitch * Math.sin(dnaTilt) + depth * Math.cos(dnaTilt),
     ];
+  }
+  function rung(side, offset, index, angle) {
+    return dnaPhases.map((phase) => {
+      const t = index * dnaTurn + phase;
+      return project(side, offset, index, Math.cos(t), Math.sin(t), angle);
+    });
+  }
+  function pick(x, y, touch = false) {
+    if (!frame) return null;
+    // A helix can hide a rung. Compare front surfaces wherever two tubes overlap.
+    let best = null,
+      nearest = Infinity,
+      front = -Infinity;
+    function segment(a, b, radius, indexA, indexB, side) {
+      const dx = b[0] - a[0],
+        dy = b[1] - a[1];
+      const length2 = dx * dx + dy * dy;
+      const t = Math.max(
+        0,
+        Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (length2 || 1)),
+      );
+      const distance = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
+      const outside = Math.max(0, distance - radius);
+      if (outside > (touch ? 9 : 3) || outside > nearest) return;
+      const depth =
+        a[2] +
+        t * (b[2] - a[2]) +
+        Math.sqrt(Math.max(0, radius * radius - distance * distance)) / d.scale;
+      if (outside === nearest && depth <= front) return;
+      nearest = outside;
+      front = depth;
+      const index = Math.round(indexA + t * (indexB - indexA));
+      best = { side, index: side && frame.reverse ? count - 1 - index : index };
+    }
+    frame.offsets.forEach((offset, side) => {
+      const axisX = d.centers[side] - (y - d.mid) * Math.tan(d.lean);
+      if (Math.abs(x - axisX) > 1.24 * d.scale + 10) return;
+      const row = offset + (y - d.mid) / (d.spacing * Math.cos(d.lean));
+      const lo = Math.max(0, Math.floor(row) - 3),
+        hi = Math.min(count - 1, Math.ceil(row) + 3);
+      if (hi < lo) return;
+      let previous = rung(side, offset, lo, frame.angle);
+      for (let i = lo; i <= hi; i++) {
+        const ends = previous;
+        segment(ends[0], ends[1], d.scale * 0.084, i, i, side);
+        if (i === hi) break;
+        // Short arcs match the continuous backbone between successive base pairs.
+        for (let k = 1; k <= 4; k++) {
+          const u = i + k / 4,
+            next = rung(side, offset, u, frame.angle);
+          for (let rail = 0; rail < 2; rail++) {
+            segment(
+              previous[rail],
+              next[rail],
+              d.scale * 0.145,
+              u - 0.25,
+              u,
+              side,
+            );
+          }
+          previous = next;
+        }
+      }
+    });
+    return best;
   }
   function line(a, b, color, width, dots = []) {
     ctx.beginPath();
@@ -2797,8 +2957,7 @@ function makeStrandScene(stage, count) {
   }
   function fallback(s, o, selected, angle) {
     const strokes = [];
-    const lo = Math.max(0, o - 11),
-      hi = Math.min(count - 1, o + 11);
+    const [lo, hi] = dnaVisible(o, h, d, count);
     function point(i, phase) {
       return project(
         s,
@@ -2814,7 +2973,7 @@ function makeStrandScene(stage, count) {
       for (let i = lo; i < hi; i += 0.1) {
         const q = point(Math.min(i + 0.1, hi), phase),
           depth = (p[2] + q[2]) / 2;
-        const shade = Math.round(175 + depth * 18);
+        const shade = Math.round(175 + Math.max(-1, Math.min(1, depth)) * 18);
         strokes.push([
           depth,
           p,
@@ -2827,20 +2986,25 @@ function makeStrandScene(stage, count) {
         p = q;
       }
     }
-    for (let i = Math.ceil(lo); i <= hi; i++)
-      strokes.push([
-        0,
-        point(i, dnaPhases[0]),
-        point(i, dnaPhases[1]),
-        i === selected ? "#ab654a" : "#b9bfc4",
-        d.scale * 0.14,
-      ]);
+    for (let i = lo; i <= hi; i++) {
+      const ends = rung(s, o, i, angle);
+      const middle = ends[0].map((v, k) => (v + ends[1][k]) / 2);
+      ends.forEach((p, half) => {
+        strokes.push([
+          (p[2] + middle[2]) / 2,
+          p,
+          middle,
+          sceneColors[dnaMaterial(i, half)],
+          d.scale * 0.16,
+        ]);
+      });
+    }
     ctx.lineCap = "round";
     strokes
       .sort((a, b) => a[0] - b[0])
       .forEach(([, p, q, c, r]) => line(p, q, c, r));
   }
-  function render(offset, reverse, angle) {
+  function render(offset, reverse, angle, inspection = null) {
     w = stage.clientWidth;
     h = stage.clientHeight;
     if (!w || !h) return;
@@ -2855,9 +3019,9 @@ function makeStrandScene(stage, count) {
       }
     }
     const offsets = [offset, reverse ? count - 1 - offset : offset],
-      n = Math.round(offset),
+      n = inspection ?? Math.round(offset),
       selected = [n, reverse ? count - 1 - n : n];
-    frame = { offsets, angle, reverse };
+    frame = { offsets, angle, reverse, inspection };
     ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
     ctx.clearRect(0, 0, w, h);
     function rungCenter(index, side) {
@@ -2867,25 +3031,27 @@ function makeStrandScene(stage, count) {
       return project(side, offsets[side], index, x, z, angle);
     }
     const points = selected.map(rungCenter);
-    line(...points, "#b56e52", 1.3);
-    const delta = Math.abs(offset - (count - 1) / 2);
-    if (delta > 0.5 && delta < 10) {
-      const o = offsets.map((v, s) => rungCenter((count - 1) / 2, s));
-      line(...o, "#8d9297", 1, [2, 4]);
-    }
+    line(
+      ...points,
+      inspection === null ? "#b48775" : "#91523b",
+      inspection === null ? 1 : 1.6,
+    );
     if (gpu && !canvas.classList.contains("lost"))
       gpu.render(w, h, d, offsets, selected, angle);
     else offsets.forEach((v, s) => fallback(s, v, selected[s], angle));
+    return points;
   }
   const lost = (e) => {
     e.preventDefault();
     canvas.classList.add("lost");
-    if (frame) render(frame.offsets[0], frame.reverse, frame.angle);
+    if (frame)
+      render(frame.offsets[0], frame.reverse, frame.angle, frame.inspection);
   };
   canvas.addEventListener("webglcontextlost", lost);
   return {
     render,
     dimensions,
+    pick,
     dispose() {
       canvas.removeEventListener("webglcontextlost", lost);
       gpu?.dispose();
@@ -2928,16 +3094,23 @@ function mountStrands(view, windows, records, initial, onSelect) {
     <canvas class="strand-guide" aria-hidden="true"></canvas><canvas class="strand-canvas" aria-hidden="true"></canvas>
     <p id="strand-instructions" class="sr">Drag vertically to move along the alignment. Drag sideways to rotate. Use up and down arrows for position, left and right for rotation. Press Enter to inspect.</p>
     ${["human", "ape"].map((s, i) => `<button class="strand-object" data-side="${i}" aria-label="Inspect ${s} strand" aria-controls="strand-info" aria-describedby="strand-instructions"></button>`).join("")}
-    <div id="strand-info" class="strand-info" role="status" aria-atomic="true" hidden><span class="strand-eyebrow" id="strand-role"></span><strong id="strand-name"></strong><span id="strand-address"></span><small id="strand-accession"></small></div>
+    <div id="strand-info" class="strand-info" role="status" aria-atomic="true" hidden>
+      <div class="strand-info-head"><span>Aligned position</span><span id="strand-index"></span></div>
+      <div class="strand-location"><span id="strand-name"></span><strong id="strand-address"></strong><small id="strand-human-assembly"></small></div>
+      <div class="strand-location"><span id="strand-partner"></span><strong id="strand-partner-address"></strong><small id="strand-ape-assembly"></small></div>
+    </div>
    </div>
-   <div class="strand-dock"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button></div>
+   <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
+    <button id="strand-spin" aria-label="Spin strands" title="Spin strands" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g class="spin-start"><path d="M18 5.5C13.2 3.8 7.1 6.1 4.5 10.1c-2.8 4.3-.1 7.9 5.9 7.9 4.4 0 8.6-2 10.4-5.3M14.4 3.8 18.5 5.5l-2.9 3.1"/><path d="m11 10 3.2 2-3.2 2z" fill="currentColor" stroke="none"/></g><path class="spin-stop" d="M9 6v12m6-12v12" stroke-width="2.4"/></svg></button></div>
+    <div class="strand-key"><span>Illustrative bases</span><span class="strand-bases" aria-label="Adenine, cytosine, guanine, thymine">${["A", "C", "G", "T"].map((letter, i) => `<span><i style="--pigment:${sceneColors[i]}"></i>${letter}</span>`).join("")}</span></div>
+   </div>
    <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Select strands</h2><button class="strand-close" aria-label="Close selection">×</button></div>
     <div class="strand-form"><label>Compare human with<select id="strand-species"></select></label><div class="strand-selects"><label>Human chromosome<select id="strand-chrom"></select></label><label>Aligned region<select id="strand-region"></select></label></div>
     <div class="strand-direction" id="strand-orientation"></div>
     <div class="strand-readouts"><div><span id="strand-human-name"></span><output id="strand-human-bp"></output></div><div><span id="strand-ape-name"></span><output id="strand-ape-bp"></output></div></div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div>
     <div class="strand-move"><span>View angle</span><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button><button id="strand-reset">Reset</button></div></div>
-    <div class="strand-footnote">Drag up or down to move. Drag sideways to turn. Tap a strand to identify it.</div>
+    <div class="strand-footnote">Drag up or down to move. Drag sideways to turn. Hover or tap a rung for both addresses.</div>
     <details class="strand-note"><summary>Alignment details</summary><p id="strand-proof"></p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Published coordinates ↗</a></details>
     <div class="strand-menu-foot"><a id="strand-atlas-link" href="${onSelect ? "#matches" : "https://marinjursic.github.io/human-ape-chromosome-atlas/#matches"}">Chromosome atlas ↗</a><button id="strand-done">View strands</button></div>
    </dialog></section>`;
@@ -2949,56 +3122,77 @@ function mountStrands(view, windows, records, initial, onSelect) {
   const scene = makeStrandScene(stage, windows.width);
   const names = () => ["Human", strandNames[record.species]];
   const chroms = () => [record.chr, record.apeChr];
-  const coordinates = () =>
+  const coordinates = (index = offset) =>
     strandPosition(
       windows.starts[record.id],
       windows.width,
       record.strand === "-",
-      offset,
+      index,
     );
   const getInfo = () => pin ?? hover;
+  const motion = matchMedia("(prefers-reduced-motion: reduce)");
+  let spinning = false,
+    animation = 0,
+    lastTime = 0,
+    points;
   function showInfo() {
-    const side = getInfo(),
+    const probe = getInfo(),
       card = el("#strand-info");
-    card.hidden = side === null;
+    card.hidden = !probe;
     targets.forEach((b, i) =>
-      b.setAttribute("aria-pressed", String(pin === i)),
+      b.setAttribute("aria-pressed", String(pin?.side === i)),
     );
-    if (side === null) return;
-    const geometry = scene.dimensions();
-    const available = stage.clientWidth;
-    const cardW = Math.min(196, available - 24);
-    const x = geometry.centers[side] + (side ? 1 : -1) * geometry.scale * 1.28;
-    const left =
-      available < 680
-        ? geometry.centers[side] - cardW / 2
-        : side
-          ? x
-          : x - cardW;
-    card.style.left = bounded(left, 12, available - cardW - 12) + "px";
-    card.style.top = (available < 680 ? 20 : geometry.mid - 40) + "px";
-    el("#strand-role").textContent = side ? "Published partner" : "Reference";
-    el("#strand-name").textContent = names()[side] + " · chr " + chroms()[side];
-    el("#strand-address").textContent =
-      printBp.format(coordinates()[side]) + " bp";
-    el("#strand-accession").textContent = side ? record.acc : "CHM13 v2.0";
+    if (!probe || !points) return;
+    const values = coordinates(probe.index);
+    el("#strand-index").textContent = probe.index + 1 + " / " + windows.width;
+    el("#strand-name").textContent = "Human · chr " + record.chr;
+    el("#strand-partner").textContent = names()[1] + " · chr " + record.apeChr;
+    el("#strand-address").textContent = printBp.format(values[0]) + " bp";
+    el("#strand-partner-address").textContent =
+      printBp.format(values[1]) + " bp";
+    el("#strand-human-assembly").textContent = "CHM13 v2.0";
+    el("#strand-ape-assembly").textContent = record.acc;
+    const w = stage.clientWidth,
+      h = stage.clientHeight;
+    const [x, y] = points[probe.side];
+    const left = probe.side
+      ? x + scene.dimensions().scale * 1.25
+      : x - scene.dimensions().scale * 1.25 - card.offsetWidth;
+    const compact = w < 700;
+    const top = compact
+      ? y < h / 2
+        ? h - card.offsetHeight - 132
+        : 14
+      : y - card.offsetHeight / 2;
+    card.style.left =
+      bounded(
+        compact ? (w - card.offsetWidth) / 2 : left,
+        10,
+        w - card.offsetWidth - 10,
+      ) + "px";
+    card.style.top = bounded(top, 10, h - card.offsetHeight - 10) + "px";
+  }
+  function draw() {
+    points = scene.render(
+      offset,
+      record.strand === "-",
+      angle,
+      getInfo()?.index,
+    );
+  }
+  function inspect(next) {
+    if (pin || (next?.index === hover?.index && next?.side === hover?.side))
+      return;
+    hover = next;
+    draw();
+    showInfo();
   }
   function paint() {
-    const d = scene.dimensions(),
-      coords = coordinates();
-    const reversed = record.strand === "-";
+    const coords = coordinates(),
+      d = scene.dimensions();
     targets.forEach((button, side) => {
-      const o = side && reversed ? limit - offset : offset;
-      const top = d.mid - Math.min(11.5, o + 0.55) * d.spacing - d.scale * 0.24;
-      const bottom =
-        d.mid + Math.min(11.5, limit - o + 0.55) * d.spacing + d.scale * 0.24;
-      const width = d.scale * 2.9;
-      Object.assign(button.style, {
-        left: d.centers[side] - width / 2 + "px",
-        width: width + "px",
-        top: top + "px",
-        height: bottom - top + "px",
-      });
+      button.style.left = d.centers[side] - d.scale + "px";
+      button.style.width = 2 * d.scale + "px";
     });
     slider.value = Math.round(offset);
     el("#strand-count").textContent =
@@ -3015,9 +3209,44 @@ function mountStrands(view, windows, records, initial, onSelect) {
         " " +
         coords[1],
     );
-    scene.render(offset, reversed, angle);
+    draw();
     showInfo();
   }
+  function setSpin(on) {
+    spinning = on;
+    cancelAnimationFrame(animation);
+    lastTime = 0;
+    const control = el("#strand-spin");
+    const label = motion.matches
+      ? "Turn strands 30 degrees"
+      : on
+        ? "Pause spin"
+        : "Spin strands";
+    control.setAttribute("aria-label", label);
+    control.title = label;
+    control.setAttribute("aria-pressed", String(on));
+    if (on) animation = requestAnimationFrame(rotateFrame);
+  }
+  function rotateFrame(time) {
+    if (!spinning) return;
+    if (lastTime && !getInfo() && !document.hidden) {
+      angle = (angle + Math.min(time - lastTime, 50) * 0.00055) % (Math.PI * 2);
+      draw();
+    }
+    lastTime = time;
+    animation = requestAnimationFrame(rotateFrame);
+  }
+  function stopMotion() {
+    setSpin(false);
+  }
+  motion.addEventListener("change", stopMotion);
+  el("#strand-spin").onclick = () => {
+    pin = hover = null;
+    if (motion.matches) angle += Math.PI / 6;
+    setSpin(!motion.matches && !spinning);
+    paint();
+  };
+  setSpin(false);
   function setOptions(select, items, value) {
     select.replaceChildren(...items.map(([v, t]) => new Option(t, v)));
     select.value = String(value);
@@ -3049,7 +3278,15 @@ function mountStrands(view, windows, records, initial, onSelect) {
     );
     el("#strand-species").value = b.species;
     el("#strand-pair").textContent = "Human × " + name;
-    el("#strand-open").setAttribute("aria-label", "Select strands, human and " + name + ", chromosomes " + b.chr + " and " + b.apeChr);
+    el("#strand-open").setAttribute(
+      "aria-label",
+      "Select strands, human and " +
+        name +
+        ", chromosomes " +
+        b.chr +
+        " and " +
+        b.apeChr,
+    );
     el("#strand-pair-chr").textContent = "Chr " + b.chr + " / Chr " + b.apeChr;
     el("#strand-orientation").textContent =
       b.strand === "-" ? "Opposite directions" : "Same direction";
@@ -3069,7 +3306,7 @@ function mountStrands(view, windows, records, initial, onSelect) {
       b.acc +
       ". Each rung represents one of " +
       windows.width +
-      " aligned positions in a gap-free stretch. Addresses count from 1. The helix shapes are schematic.";
+      " aligned positions in a gap-free stretch. Addresses count from 1. The colors illustrate A–T and C–G pairs. The published data contain coordinates only.";
     if (update) onSelect?.(b);
     paint();
   }
@@ -3092,7 +3329,8 @@ function mountStrands(view, windows, records, initial, onSelect) {
   el("#strand-open").onclick = () => {
     pin = null;
     hover = null;
-    showInfo();
+    setSpin(false);
+    paint();
     dialog.showModal();
   };
   for (const name of [".strand-close", "#strand-done"])
@@ -3126,32 +3364,17 @@ function mountStrands(view, windows, records, initial, onSelect) {
       paint();
     };
   for (const [side, b] of targets.entries()) {
-    b.onpointerenter = (e) => {
-      if (e.pointerType === "mouse" && !drag) {
-        hover = side;
-        showInfo();
-      }
+    b.onfocus = () => {
+      if (b.matches(":focus-visible"))
+        inspect({ side, index: Math.round(offset) });
     };
-    b.onpointerleave = () => {
-      hover = null;
-      showInfo();
-    };
-    b.onfocus = (e) => {
-      if (e.target.matches(":focus-visible")) {
-        hover = side;
-        showInfo();
-      }
-    };
-    b.onblur = () => {
-      hover = null;
-      showInfo();
-    };
+    b.onblur = () => inspect(null);
     b.onclick = (e) => {
-      if (e.detail === 0) {
-        pin = pin === side ? null : side;
-        hover = null;
-        showInfo();
-      }
+      if (e.detail !== 0) return;
+      setSpin(false);
+      pin = pin?.side === side ? null : { side, index: Math.round(offset) };
+      hover = null;
+      paint();
     };
     b.onkeydown = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
@@ -3169,18 +3392,25 @@ function mountStrands(view, windows, records, initial, onSelect) {
         hover = null;
       } else return;
       e.preventDefault();
+      setSpin(false);
+      if (e.key !== "Escape" && !["ArrowLeft", "ArrowRight"].includes(e.key)) {
+        const probe = { side, index: Math.round(offset) };
+        if (pin) pin = probe;
+        else hover = probe;
+      }
       paint();
     };
   }
   stage.onpointerdown = (e) => {
     if (drag || !e.isPrimary || e.button !== 0) return;
-    const target = e.target.closest("[data-side]");
-    const side = target
-      ? Number(target.dataset.side)
-      : Number(
-          e.clientX - stage.getBoundingClientRect().left >
-            stage.clientWidth / 2,
-        );
+    setSpin(false);
+    const rect = stage.getBoundingClientRect();
+    const hit = scene.pick(
+      e.clientX - rect.left,
+      e.clientY - rect.top,
+      e.pointerType === "touch",
+    );
+    const side = hit?.side ?? Number(e.clientX - rect.left > rect.width / 2);
     drag = {
       id: e.pointerId,
       x: e.clientX,
@@ -3188,13 +3418,20 @@ function mountStrands(view, windows, records, initial, onSelect) {
       angle,
       offset,
       side,
-      target,
+      hit,
       active: false,
     };
     stage.setPointerCapture(e.pointerId);
   };
   stage.onpointermove = (e) => {
-    if (!drag || drag.id !== e.pointerId) return;
+    if (!drag) {
+      if (e.pointerType !== "touch") {
+        const rect = stage.getBoundingClientRect();
+        inspect(scene.pick(e.clientX - rect.left, e.clientY - rect.top));
+      }
+      return;
+    }
+    if (drag.id !== e.pointerId) return;
     const dx = e.clientX - drag.x,
       dy = e.clientY - drag.y;
     if (!drag.active && Math.hypot(dx, dy) < 4) return;
@@ -3223,7 +3460,12 @@ function mountStrands(view, windows, records, initial, onSelect) {
     drag = null;
     stage.classList.remove("dragging");
     if (!last.active && e.type === "pointerup") {
-      pin = last.target && pin !== last.side ? last.side : null;
+      pin =
+        last.hit &&
+        (pin?.index !== last.hit.index || pin?.side !== last.hit.side)
+          ? last.hit
+          : null;
+      if (pin) targets[pin.side].focus({ preventScroll: true });
       hover = null;
     }
     offset = Math.round(offset);
@@ -3231,6 +3473,7 @@ function mountStrands(view, windows, records, initial, onSelect) {
     if (stage.hasPointerCapture(e.pointerId))
       stage.releasePointerCapture(e.pointerId);
   }
+  stage.onpointerleave = () => inspect(null);
   stage.onpointerup = finish;
   stage.onpointercancel = finish;
   stage.onlostpointercapture = finish;
@@ -3238,6 +3481,8 @@ function mountStrands(view, windows, records, initial, onSelect) {
   const observe = new ResizeObserver(paint);
   observe.observe(stage);
   return () => {
+    setSpin(false);
+    motion.removeEventListener("change", stopMotion);
     observe.disconnect();
     if (dialog.open) dialog.close();
     scene.dispose();

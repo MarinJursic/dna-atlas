@@ -10,9 +10,11 @@ Pick a stretch of human DNA. Where is its counterpart in a great ape? [Open the 
 
 ## Drag the DNA strands
 
-Drag vertically to follow the same aligned position in both genomes. Drag sideways to rotate the pair. Hover or tap a helix to see its species, chromosome and address. The bottom menu selects a species, chromosome and one of 293 regions. Each window contains 121 aligned positions.
+Hover over a rung to see its human and ape chromosome addresses. Tap to hold the pair. In a reversed stretch, moving up one strand takes you down the other.
 
-[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.4.0/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.4.0/Linked-strands.mp4)
+Drag vertically to browse, drag sideways to rotate, or use the spin button. The menu holds 293 regions, each with 121 aligned positions. The muted colors illustrate A–T and C–G base pairs. The addresses come from the published alignments, which contain coordinates only.
+
+[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.5.0/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.5.0/Linked-strands.mp4)
 
 ## What is it for?
 

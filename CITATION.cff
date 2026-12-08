@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: Jursic
     given-names: Marin
-version: 2.4.0
+version: 2.5.0
 date-released: 2026-12-08
 repository-code: "https://github.com/MarinJursic/human-ape-chromosome-atlas"
 keywords:

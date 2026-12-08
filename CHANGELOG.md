@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0 · 2026-12-08
+
+- Hover or tap a specific rung to see both assembly addresses and the line between them. The viewer follows the visible surface as the strands turn.
+- The helices fill the viewport and stop at the edge of each published window. Muted A–T and C–G colors illustrate the structure.
+- Added a spin control with a single-step mode for reduced motion. Refreshed the offline viewer, short recording and screenshots.
+
 ## 2.4.0 · 2026-12-08
 
 - The site opens directly on the linked strands. Drag sideways to turn the model or vertically to move through a published alignment.

@@ -35,17 +35,21 @@ try {
     y = body.y + body.height / 2;
   const scale = Math.min(box.width * 0.135, box.height * 0.089, 110);
   const clip = {
-    x: Math.floor(box.width / 2 - 4.25 * scale),
-    y: Math.floor(box.height * 0.475 - 4.35 * scale),
-    width: Math.ceil(8.5 * scale),
-    height: Math.ceil(8.7 * scale),
+    x: Math.floor(box.width / 2 - 4.35 * scale),
+    y: 0,
+    width: Math.ceil(8.7 * scale),
+    height: box.height,
   };
   await page.screenshot({ path: file("Linked-strands-desktop.png") });
-  await target.click();
-  await page.mouse.move(0, 0);
+  await page.mouse.move(x, y - 3 * scale * 0.34);
+  assert.ok(await page.locator("#strand-info").isVisible());
+  assert.doesNotMatch(await page.locator("#strand-index").innerText(), /^61 /);
   await page.screenshot({ path: file("Linked-strands-inspect.png") });
-  await target.press("Escape");
-  await page.locator("#strand-open").focus();
+  await page.mouse.move(0, 0);
+  // Hide only the interface during capture. Record the normal drag handlers and mesh.
+  const filmStyle = await page.addStyleTag({
+    content: ".strand-dock,.strand-info { visibility: hidden }",
+  });
   const fps = 24,
     seconds = 7;
   encoder = spawn(
@@ -117,6 +121,7 @@ try {
     "0",
     file("Linked-strands.webp"),
   ]);
+  await filmStyle.evaluate((node) => node.remove());
   await page.setViewportSize({ width: 390, height: 844 });
   await page.mouse.move(0, 0);
   await page.locator("#strand-open").evaluate((b) => b.blur());

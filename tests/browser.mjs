@@ -113,6 +113,111 @@ try {
       "true",
     );
   }
+  // Project a point on a known rung independently of the hit tester.
+  async function rungPoint(view, side, index, angle, offset = 60) {
+    const { x, y, width, height } = await view
+      .locator(".strand-stage")
+      .boundingBox();
+    const scale = Math.min(width * 0.135, height * 0.089, 110),
+      gap = Math.min(width * 0.247, scale * 2.35);
+    const lean = -Math.min(0.115, (width / height) * 0.12),
+      yaw = angle + (side ? 0.55 : 0);
+    const phase = (index * 2 * Math.PI) / 10.5;
+    const px = (Math.cos(phase) + Math.cos(phase + Math.PI + 0.34)) / 2;
+    const pz = (Math.sin(phase) + Math.sin(phase + Math.PI + 0.34)) / 2;
+    const horizontal = px * Math.cos(yaw) + pz * Math.sin(yaw);
+    const depth = -px * Math.sin(yaw) + pz * Math.cos(yaw);
+    const vertical =
+      (index - offset) * 0.34 * Math.cos(0.16) - depth * Math.sin(0.16);
+    return [
+      x +
+        width / 2 +
+        (side ? gap : -gap) +
+        scale * (horizontal * Math.cos(lean) - vertical * Math.sin(lean)),
+      y +
+        height / 2 +
+        scale * (horizontal * Math.sin(lean) + vertical * Math.cos(lean)),
+    ];
+  }
+  async function checkRungPicking() {
+    const catalog = JSON.parse(
+      await fs.readFile(path.join(root, "data/strand-windows.json")),
+    );
+    const start = catalog.starts.TB0010;
+    async function readPair(view, i) {
+      assert.equal(
+        await view.locator("#strand-index").innerText(),
+        i + 1 + " / 121",
+      );
+      assert.equal(
+        await view.locator("#strand-address").innerText(),
+        (start[0] + 1 + i).toLocaleString("en-US") + " bp",
+      );
+      assert.equal(
+        await view.locator("#strand-partner-address").innerText(),
+        (start[1] + 121 - i).toLocaleString("en-US") + " bp",
+      );
+    }
+    for (const [side, i] of [
+      [0, 55],
+      [1, 65],
+      [0, 62],
+    ]) {
+      await page.mouse.move(...(await rungPoint(page, side, i, 0.25)));
+      await readPair(page, side ? 120 - i : i);
+    }
+    assert.equal(await page.locator("#strand-offset").inputValue(), "60");
+    await page.mouse.move(2, 2);
+    assert.ok(await page.locator("#strand-info").isHidden());
+    await page.click("#strand-spin"); // Reduced motion advances one 30-degree step.
+    assert.equal(
+      await page.locator("#strand-spin").getAttribute("aria-pressed"),
+      "false",
+    );
+    await page.mouse.move(
+      ...(await rungPoint(page, 1, 65, 0.25 + Math.PI / 6)),
+    );
+    await readPair(page, 55);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.click("#strand-spin");
+    assert.equal(
+      await page.locator("#strand-spin").getAttribute("aria-label"),
+      "Pause spin",
+    );
+    const scene = page.locator(".strand-stage");
+    const frame = await scene.screenshot();
+    await page.waitForTimeout(120);
+    assert.notDeepEqual(await scene.screenshot(), frame);
+    await page.click("#strand-spin");
+    assert.equal(await page.locator("#strand-offset").inputValue(), "60");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+
+    const touch = await browser.newContext({
+      hasTouch: true,
+      viewport: { width: 390, height: 844 },
+      reducedMotion: "reduce",
+    });
+    try {
+      // Exercise software rendering on a touch device and pick near the screen edge.
+      await touch.addInitScript(() => {
+        const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+          return type === "webgl" ? null : get.call(this, type, ...args);
+        };
+      });
+      const mobile = await touch.newPage();
+      await mobile.goto(url);
+      const point = await rungPoint(mobile, 0, 42, 0.25);
+      await mobile.touchscreen.tap(...point);
+      await readPair(mobile, 42);
+      assert.ok(await mobile.locator("#strand-info").isVisible());
+      await mobile.touchscreen.tap(195, 10);
+      assert.ok(await mobile.locator("#strand-info").isHidden());
+    } finally {
+      await touch.close();
+    }
+  }
+  await checkRungPicking();
   async function checkStrands() {
     const range = page.locator("#strand-offset"),
       human = page.locator(".strand-object").first();
@@ -122,7 +227,9 @@ try {
     assert.equal(await page.locator("#strand-species option").count(), 3);
     await page.selectOption("#strand-species", "gorilla");
     assert.ok(
-      (await page.locator("#strand-ape-name").textContent()).includes("Gorilla"),
+      (await page.locator("#strand-ape-name").textContent()).includes(
+        "Gorilla",
+      ),
     );
     await page.selectOption("#strand-species", "bonobo");
     await page.selectOption("#strand-chrom", "4");
