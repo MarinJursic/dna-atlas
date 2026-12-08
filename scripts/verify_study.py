@@ -3,19 +3,19 @@ import numpy as np
 from study import read, run
 
 
-def compare(actual, expected):
+def compare(actual, expected, path="root"):
     if isinstance(expected, dict):
         assert actual.keys() == expected.keys()
         for key in expected:
-            compare(actual[key], expected[key])
+            compare(actual[key], expected[key], f"{path}.{key}")
     elif isinstance(expected, (list, tuple)):
         assert len(actual) == len(expected)
-        for left, right in zip(actual, expected):
-            compare(left, right)
+        for i, (left, right) in enumerate(zip(actual, expected)):
+            compare(left, right, f"{path}[{i}]")
     elif isinstance(expected, float):
-        np.testing.assert_allclose(actual, expected, rtol=2e-5, atol=1e-6)
+        np.testing.assert_allclose(actual, expected, rtol=2e-5, atol=1e-6, err_msg=path)
     else:
-        assert actual == expected, (actual, expected)
+        assert actual == expected, (path, actual, expected)
 
 
 if __name__ == "__main__":

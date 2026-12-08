@@ -124,7 +124,10 @@ def assignment(cost):
     regret = np.empty_like(excess)
     regret[:, partner] = np.maximum(0., excess)
     # Optimal assigned partner gets precedence among zero-regret alternatives.
-    ordering = np.array([np.lexsort((np.arange(n), np.arange(n) != partner[i], regret[i]))
+    # Different paths around the same cycle can differ by a few floating-point ulps.
+    # Compare costs at a fixed 1e-9 resolution, retaining the unrounded diagnostic.
+    ranking_cost = np.round(regret, 9)
+    ordering = np.array([np.lexsort((np.arange(n), np.arange(n) != partner[i], ranking_cost[i]))
                          for i in range(n)])
     return ordering, regret
 
