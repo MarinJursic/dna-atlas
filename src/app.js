@@ -63,7 +63,9 @@ const currentPage = () =>
     location.hash.slice(1),
   )
     ? location.hash.slice(1)
-    : "matches";
+    : location.hash
+      ? "matches"
+      : "strands";
 
 function ideogram(chr, window) {
   const bands = atlas.bands[chr];

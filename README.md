@@ -1,6 +1,6 @@
 # Human–Ape Chromosome Atlas
 
-Pick a stretch of human DNA. Where is its counterpart in a great ape?
+Pick a stretch of human DNA. Where is its counterpart in a great ape? [Open the strand atlas](https://marinjursic.github.io/human-ape-chromosome-atlas/)
 
 [![Animated chromosome map. A copper ribbon grows from the human region on the left to the model’s bonobo match on the right, then twists between the same two endpoints.](outputs/Atlas-preview.webp)](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4)
 
@@ -10,9 +10,9 @@ Pick a stretch of human DNA. Where is its counterpart in a great ape?
 
 ## Drag the DNA strands
 
-Open the two-strand viewer and drag either helix. The copper line joins two addresses that the published map aligns. In the first example, moving forward by one position in human moves back by one in bonobo. Choose **Same direction** to try a different pair. Each rung represents one position in a gap-free stretch of 121 bases.
+Drag vertically to follow the same aligned position in both genomes. Drag sideways to rotate the pair. Hover or tap a helix to see its species, chromosome and address. The bottom menu selects a species, chromosome and one of 293 regions. Each window contains 121 aligned positions.
 
-[Download the interactive viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.3.0/Linked-DNA-strands.html) · [Watch the seven-second drag](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.3.0/Linked-strands.mp4)
+[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.4.0/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.4.0/Linked-strands.mp4)
 
 ## What is it for?
 

@@ -63,7 +63,7 @@ try {
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1.5,
   });
-  await page.goto(url);
+  await page.goto(url + "/#matches");
   await page.locator(".fiber.active").waitFor();
   await page.selectOption("#match-species", block.species);
   await page.selectOption("#match-chrom", String(block.chr));

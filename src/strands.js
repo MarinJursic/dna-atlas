@@ -1,3 +1,4 @@
+import { makeStrandScene } from "./strand-scene.js";
 // Each rung is an aligned position in a single ungapped UCSC chain link.
 const strandNames = {
   bonobo: "Bonobo",
@@ -13,332 +14,337 @@ export function strandPosition(starts, width, reverse, offset) {
   return [starts[0] + i + 1, starts[1] + (reverse ? width - 1 - i : i) + 1];
 }
 
-function strandLayout(width, height) {
-  return {
-    centers: [width * 0.255, width * 0.745],
-    radius: Math.min(width * 0.102, height * 0.128, 77),
-    spacing: Math.min(18, Math.max(10, height / 30)),
-    mid: height * 0.5,
-  };
-}
-
-function drawStrands(canvas, record, starts, length, offset) {
-  const w = canvas.clientWidth,
-    h = canvas.clientHeight;
-  const dpi = Math.min(window.devicePixelRatio || 1, 2);
-  if (!w || !h) return;
-  if (
-    canvas.width !== Math.round(w * dpi) ||
-    canvas.height !== Math.round(h * dpi)
-  ) {
-    canvas.width = Math.round(w * dpi);
-    canvas.height = Math.round(h * dpi);
-  }
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  const { centers, radius, spacing, mid } = strandLayout(w, h);
-  const reverse = record.strand === "-";
-  const rotations = [offset, reverse ? length - 1 - offset : offset];
-  const paint = [];
-  const copper = "#9c402b";
-  const points = [];
-  const origins = [];
-  const stroke = (a, b, color, weight) => {
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = weight;
-    ctx.stroke();
-  };
-  ctx.lineCap = "round";
-  rotations.forEach((center, side) => {
-    const x = centers[side];
-    const radiusY = radius * 0.18;
-    const project = (i, phase) => {
-      const t =
-        ((i - (length - 1) / 2) * Math.PI * 2) / 10.5 +
-        phase +
-        (side ? 0.45 : 0.78);
-      const z = Math.sin(t);
-      return {
-        x: x + radius * Math.cos(t),
-        y: mid + (i - center) * spacing + radiusY * z,
-        z,
-      };
-    };
-    const margin = Math.ceil(h / (2 * spacing)) + 3;
-    const first = Math.max(0, Math.floor(center) - margin);
-    const last = Math.min(length - 1, Math.ceil(center) + margin);
-    const railWidth = Math.max(4, radius * 0.118);
-    const humanIndex = Math.round(offset);
-    const marked = side && reverse ? length - 1 - humanIndex : humanIndex;
-    const left = project(marked, 0),
-      right = project(marked, Math.PI);
-    points.push({ x, y: (left.y + right.y) / 2 });
-    origins.push({ x, y: mid + ((length - 1) / 2 - center) * spacing });
-    for (let i = first; i <= last; i++) {
-      const a = project(i, 0),
-        b = project(i, Math.PI);
-      const selectedRung = i === marked;
-      paint.push({
-        z: 0,
-        draw() {
-          const far = a.z < b.z ? a : b,
-            near = far === a ? b : a;
-          const gradient = ctx.createLinearGradient(
-            far.x,
-            far.y,
-            near.x,
-            near.y,
-          );
-          gradient.addColorStop(0, selectedRung ? "#d19e83" : "#c4c6b9");
-          gradient.addColorStop(1, selectedRung ? copper : "#656f60");
-          stroke(
-            far,
-            near,
-            gradient,
-            selectedRung ? railWidth * 0.88 : railWidth * 0.49,
-          );
-        },
-      });
-      // Ten short facets per base keep the backbone smooth at large sizes.
-      if (i < last)
-        for (const phase of [0, Math.PI]) {
-          let p = project(i, phase);
-          for (let j = 1; j <= 10; j++) {
-            const q = project(i + j / 10, phase);
-            const z = (p.z + q.z) / 2,
-              t = (1 + z) / 2;
-            const shade = Math.round(173 - 103 * t);
-            const from = p;
-            paint.push({
-              z,
-              draw() {
-                const color =
-                  "rgb(" + (shade + 8) + "," + (shade + 14) + "," + shade + ")";
-                const thickness = railWidth * (0.62 + 0.5 * t);
-                stroke(from, q, color, thickness);
-                const dx = -thickness * 0.17;
-                stroke(
-                  { x: from.x + dx, y: from.y },
-                  { x: q.x + dx, y: q.y },
-                  "rgba(242,240,217," + (0.35 + 0.17 * t) + ")",
-                  thickness * 0.28,
-                );
-              },
-            });
-            p = q;
-          }
-        }
-      const address = starts[side] + i + 1;
-      if (address % 5 === 0) {
-        const y = mid + (i - center) * spacing;
-        const sign = side ? 1 : -1;
-        const edge = x + sign * (radius + 8);
-        const large = address % 10 === 0;
-        stroke(
-          { x: edge, y },
-          { x: edge + sign * (large ? 8 : 4), y },
-          "#969b8e",
-          0.8,
-        );
-        if (large) {
-          ctx.fillStyle = "#5e665a";
-          ctx.textAlign = side ? "left" : "right";
-          ctx.font = (w < 430 ? 9 : 11) + "px ui-monospace, monospace";
-          ctx.fillText(
-            String(address).slice(-3).padStart(3, "0"),
-            edge + sign * 11,
-            y + 3,
-          );
-        }
-      }
-    }
-  });
-  // A single thread joins the two selected rungs behind the molecular drawing.
-  const travel = Math.abs(origins[0].y - mid);
-  if (travel > 2 && travel < h * 0.48) {
-    // The midpoint stays attached to its rung on each drawing as the user drags.
-    const [start, end] = origins;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, travel / 18, (h * 0.48 - travel) / 25) * 0.74;
-    ctx.strokeStyle = "#7c8577";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([2, 4]);
-    ctx.beginPath();
-    ctx.moveTo(start.x, start.y);
-    ctx.bezierCurveTo(
-      start.x + (end.x - start.x) * 0.42,
-      start.y,
-      end.x - (end.x - start.x) * 0.42,
-      end.y,
-      end.x,
-      end.y,
-    );
-    ctx.stroke();
-    ctx.setLineDash([]);
-    for (const p of origins) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 3.8, 0, Math.PI * 2);
-      ctx.fillStyle = "#697365";
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-  const [a, b] = points;
-  stroke(a, b, copper, 1.15);
-  paint.sort((a, b) => a.z - b.z).forEach((item) => item.draw());
-  for (const p of points) {
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-    ctx.fillStyle = "#faf8f0";
-    ctx.fill();
-    ctx.lineWidth = 1.7;
-    ctx.strokeStyle = copper;
-    ctx.stroke();
-  }
-  const fade = ctx.createLinearGradient(0, 0, 0, h);
-  fade.addColorStop(0, "#f8f7f2");
-  fade.addColorStop(0.095, "rgba(248,247,242,0)");
-  fade.addColorStop(0.905, "rgba(248,247,242,0)");
-  fade.addColorStop(1, "#f8f7f2");
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, w, h);
-}
+const strandIcon =
+  '<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M7 3c0 12 18 14 18 26M25 3C25 15 7 17 7 29M9 8h14M11 11h10M11 21h10M9 24h14"/></svg>';
+const menuIcon =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M8 12h12M4 17h16"/></svg>';
 
 export function mountStrands(view, windows, records, initial, onSelect) {
-  let record = records[initial] || records.TB0010;
-  let offset = (windows.width - 1) / 2;
+  const options = Object.keys(windows.starts).map((id) => records[id]);
+  let record = options.find((b) => b.id === initial) || records.TB0010;
   const limit = windows.width - 1;
-  const candidates = Object.keys(windows.starts).map((id) => records[id]);
-  const other =
-    candidates.find(
-      (b) =>
-        b.species === record.species &&
-        b.chr === record.chr &&
-        b.strand !== record.strand,
-    ) ||
-    candidates.find(
-      (b) => b.species === record.species && b.strand !== record.strand,
-    );
-  const examples = [record, other]
-    .filter(Boolean)
-    .sort((a, b) => (a.strand === b.strand ? 0 : a.strand === "-" ? -1 : 1));
-  view.innerHTML = `<section class="strand-room" aria-label="Linked DNA strands">
-    <div class="strand-head"><h1>Linked strands</h1>
-      <p>Drag either helix up or down. The copper line follows the same aligned position in both genomes.</p>
-      <div class="strand-examples"><span>Published examples</span><div role="group" aria-label="Choose a published example">${examples.map((b) => `<button data-example="${b.id}" aria-pressed="false">${b.strand === "-" ? "Opposite directions" : "Same direction"}</button>`).join("")}</div></div>
-    </div>
-    <div class="strand-plate"><div class="strand-labels">${["human", "ape"].map((s) => `<div><span class="strand-species" id="strand-${s}-name"></span><span class="strand-address" id="strand-${s}-bp"></span></div>`).join("")}</div>
-    <canvas class="strand-canvas" aria-hidden="true"></canvas>
-    <div class="strand-scrub"><label for="strand-offset">Position in window</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div></div>
-    <details class="strand-note"><summary>About these strands</summary><p id="strand-proof"></p><p><span id="strand-reference"></span> · <a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">UCSC alignment source</a></p></details>
-    </section>`;
-  const el = (s) => view.querySelector(s);
-  const canvas = el(".strand-canvas"),
+  let offset = limit / 2,
+    angle = 0.25,
+    pin = null,
+    hover = null,
+    drag = null;
+  view.innerHTML = `<section class="strand-room" aria-label="DNA strand viewer"><h1 class="sr">DNA strand atlas</h1>
+   <div class="strand-stage">
+    <canvas class="strand-guide" aria-hidden="true"></canvas><canvas class="strand-canvas" aria-hidden="true"></canvas>
+    <p id="strand-instructions" class="sr">Drag vertically to move along the alignment. Drag sideways to rotate. Use up and down arrows for position, left and right for rotation. Press Enter to inspect.</p>
+    ${["human", "ape"].map((s, i) => `<button class="strand-object" data-side="${i}" aria-label="Inspect ${s} strand" aria-controls="strand-info" aria-describedby="strand-instructions"></button>`).join("")}
+    <div id="strand-info" class="strand-info" role="status" aria-atomic="true" hidden><span class="strand-eyebrow" id="strand-role"></span><strong id="strand-name"></strong><span id="strand-address"></span><small id="strand-accession"></small></div>
+   </div>
+   <div class="strand-dock"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button></div>
+   <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Select strands</h2><button class="strand-close" aria-label="Close selection">×</button></div>
+    <div class="strand-form"><label>Compare human with<select id="strand-species"></select></label><div class="strand-selects"><label>Human chromosome<select id="strand-chrom"></select></label><label>Aligned region<select id="strand-region"></select></label></div>
+    <div class="strand-direction" id="strand-orientation"></div>
+    <div class="strand-readouts"><div><span id="strand-human-name"></span><output id="strand-human-bp"></output></div><div><span id="strand-ape-name"></span><output id="strand-ape-bp"></output></div></div>
+    <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div>
+    <div class="strand-move"><span>View angle</span><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button><button id="strand-reset">Reset</button></div></div>
+    <div class="strand-footnote">Drag up or down to move. Drag sideways to turn. Tap a strand to identify it.</div>
+    <details class="strand-note"><summary>Alignment details</summary><p id="strand-proof"></p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Published coordinates ↗</a></details>
+    <div class="strand-menu-foot"><a id="strand-atlas-link" href="${onSelect ? "#matches" : "https://marinjursic.github.io/human-ape-chromosome-atlas/#matches"}">Chromosome atlas ↗</a><button id="strand-done">View strands</button></div>
+   </dialog></section>`;
+  const el = (s) => view.querySelector(s),
+    stage = el(".strand-stage"),
+    dialog = el("#strand-picker"),
     slider = el("#strand-offset");
-  const human = el("#strand-human-bp"),
-    ape = el("#strand-ape-bp"),
-    count = el("#strand-count");
-  function paint() {
-    const reverse = record.strand === "-";
-    const coordinates = strandPosition(
+  const targets = Array.from(view.querySelectorAll(".strand-object"));
+  const scene = makeStrandScene(stage, windows.width);
+  const names = () => ["Human", strandNames[record.species]];
+  const chroms = () => [record.chr, record.apeChr];
+  const coordinates = () =>
+    strandPosition(
       windows.starts[record.id],
       windows.width,
-      reverse,
+      record.strand === "-",
       offset,
     );
-    const texts = coordinates.map((n) => printBp.format(n) + " bp");
-    human.textContent = texts[0];
-    ape.textContent = texts[1];
+  const getInfo = () => pin ?? hover;
+  function showInfo() {
+    const side = getInfo(),
+      card = el("#strand-info");
+    card.hidden = side === null;
+    targets.forEach((b, i) =>
+      b.setAttribute("aria-pressed", String(pin === i)),
+    );
+    if (side === null) return;
+    const geometry = scene.dimensions();
+    const available = stage.clientWidth;
+    const cardW = Math.min(196, available - 24);
+    const x = geometry.centers[side] + (side ? 1 : -1) * geometry.scale * 1.28;
+    const left =
+      available < 680
+        ? geometry.centers[side] - cardW / 2
+        : side
+          ? x
+          : x - cardW;
+    card.style.left = bounded(left, 12, available - cardW - 12) + "px";
+    card.style.top = (available < 680 ? 20 : geometry.mid - 40) + "px";
+    el("#strand-role").textContent = side ? "Published partner" : "Reference";
+    el("#strand-name").textContent = names()[side] + " · chr " + chroms()[side];
+    el("#strand-address").textContent =
+      printBp.format(coordinates()[side]) + " bp";
+    el("#strand-accession").textContent = side ? record.acc : "CHM13 v2.0";
+  }
+  function paint() {
+    const d = scene.dimensions(),
+      coords = coordinates();
+    const reversed = record.strand === "-";
+    targets.forEach((button, side) => {
+      const o = side && reversed ? limit - offset : offset;
+      const top = d.mid - Math.min(11.5, o + 0.55) * d.spacing - d.scale * 0.24;
+      const bottom =
+        d.mid + Math.min(11.5, limit - o + 0.55) * d.spacing + d.scale * 0.24;
+      const width = d.scale * 2.9;
+      Object.assign(button.style, {
+        left: d.centers[side] - width / 2 + "px",
+        width: width + "px",
+        top: top + "px",
+        height: bottom - top + "px",
+      });
+    });
     slider.value = Math.round(offset);
-    count.textContent = Math.round(offset) + 1 + " / " + windows.width;
+    el("#strand-count").textContent =
+      Math.round(offset) + 1 + " / " + windows.width;
+    el("#strand-human-bp").textContent = printBp.format(coords[0]) + " bp";
+    el("#strand-ape-bp").textContent = printBp.format(coords[1]) + " bp";
     slider.setAttribute(
       "aria-valuetext",
-      count.textContent +
+      el("#strand-count").textContent +
         ". Human " +
-        texts[0] +
+        coords[0] +
         ". " +
-        strandNames[record.species] +
+        names()[1] +
         " " +
-        texts[1] +
-        ".",
+        coords[1],
     );
-    drawStrands(
-      canvas,
-      record,
-      windows.starts[record.id],
-      windows.width,
-      offset,
-    );
+    scene.render(offset, reversed, angle);
+    showInfo();
   }
-  function select(b, changed = true) {
+  function setOptions(select, items, value) {
+    select.replaceChildren(...items.map(([v, t]) => new Option(t, v)));
+    select.value = String(value);
+  }
+  const shortId = (b) => b.id.slice(-4);
+  function choose(b, update = true) {
     record = b;
     offset = limit / 2;
-    const name = strandNames[b.species];
+    pin = null;
+    hover = null;
+    const name = names()[1];
+    const cohort = options.filter((x) => x.species === b.species);
+    const chromosomes = [...new Set(cohort.map((x) => x.chr))].sort(
+      (a, b) => a - b,
+    );
+    setOptions(
+      el("#strand-chrom"),
+      chromosomes.map((v) => [v, "Chr " + v]),
+      b.chr,
+    );
+    const regions = cohort.filter((x) => x.chr === b.chr);
+    setOptions(
+      el("#strand-region"),
+      regions.map((x) => [
+        x.id,
+        shortId(x) + " · " + printBp.format(windows.starts[x.id][0] + 1),
+      ]),
+      b.id,
+    );
+    el("#strand-species").value = b.species;
+    el("#strand-pair").textContent = "Human × " + name;
+    el("#strand-open").setAttribute("aria-label", "Select strands, human and " + name + ", chromosomes " + b.chr + " and " + b.apeChr);
+    el("#strand-pair-chr").textContent = "Chr " + b.chr + " / Chr " + b.apeChr;
+    el("#strand-orientation").textContent =
+      b.strand === "-" ? "Opposite directions" : "Same direction";
     el("#strand-human-name").textContent = "Human · chr " + b.chr;
     el("#strand-ape-name").textContent = name + " · chr " + b.apeChr;
+    targets.forEach((btn, side) =>
+      btn.setAttribute(
+        "aria-label",
+        "Inspect " + names()[side] + " chromosome " + chroms()[side],
+      ),
+    );
     el("#strand-proof").textContent =
-      "These " +
-      windows.width +
-      " positions lie inside one gap-free stretch of the published alignment for " +
       b.id +
-      ". Addresses count from 1 on each assembly. Each rung marks one position. The dotted thread marks the middle of the window as you drag. The helix shapes are schematic. The model ranks whole regions.";
-    el("#strand-reference").textContent = "Human CHM13 v2.0 · " + name + " " + b.acc;
-    for (const button of view.querySelectorAll("[data-example]"))
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.example === b.id),
-      );
-    if (changed) onSelect?.(b);
+      " · Human CHM13 v2.0 and " +
+      name +
+      " " +
+      b.acc +
+      ". Each rung represents one of " +
+      windows.width +
+      " aligned positions in a gap-free stretch. Addresses count from 1. The helix shapes are schematic.";
+    if (update) onSelect?.(b);
     paint();
   }
-  for (const button of view.querySelectorAll("[data-example]"))
-    button.onclick = () => select(records[button.dataset.example]);
+  setOptions(
+    el("#strand-species"),
+    [...new Set(options.map((b) => b.species))].map((s) => [s, strandNames[s]]),
+    record.species,
+  );
+  el("#strand-species").onchange = (e) => {
+    const list = options.filter((x) => x.species === e.target.value);
+    choose(list.find((x) => x.chr === record.chr) || list[0]);
+  };
+  el("#strand-chrom").onchange = (e) =>
+    choose(
+      options.find(
+        (x) => x.species === record.species && x.chr === Number(e.target.value),
+      ),
+    );
+  el("#strand-region").onchange = (e) => choose(records[e.target.value]);
+  el("#strand-open").onclick = () => {
+    pin = null;
+    hover = null;
+    showInfo();
+    dialog.showModal();
+  };
+  for (const name of [".strand-close", "#strand-done"])
+    el(name).onclick = () => dialog.close();
+  dialog.onclick = (e) => {
+    if (e.target === dialog) {
+      const b = dialog.getBoundingClientRect();
+      if (
+        e.clientX < b.left ||
+        e.clientX > b.right ||
+        e.clientY < b.top ||
+        e.clientY > b.bottom
+      )
+        dialog.close();
+    }
+  };
+  el("#strand-reset").onclick = () => {
+    offset = limit / 2;
+    angle = 0.25;
+    paint();
+  };
   slider.oninput = () => {
     offset = Number(slider.value);
     paint();
   };
-  let drag;
-  canvas.onpointerdown = (e) => {
+  for (const [i, b] of [...view.querySelectorAll(".strand-move button")]
+    .slice(0, 2)
+    .entries())
+    b.onclick = () => {
+      angle += ((i ? 1 : -1) * Math.PI) / 8;
+      paint();
+    };
+  for (const [side, b] of targets.entries()) {
+    b.onpointerenter = (e) => {
+      if (e.pointerType === "mouse" && !drag) {
+        hover = side;
+        showInfo();
+      }
+    };
+    b.onpointerleave = () => {
+      hover = null;
+      showInfo();
+    };
+    b.onfocus = (e) => {
+      if (e.target.matches(":focus-visible")) {
+        hover = side;
+        showInfo();
+      }
+    };
+    b.onblur = () => {
+      hover = null;
+      showInfo();
+    };
+    b.onclick = (e) => {
+      if (e.detail === 0) {
+        pin = pin === side ? null : side;
+        hover = null;
+        showInfo();
+      }
+    };
+    b.onkeydown = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const sign = side && record.strand === "-" ? -1 : 1;
+      if (e.key === "ArrowLeft") angle -= Math.PI / 12;
+      else if (e.key === "ArrowRight") angle += Math.PI / 12;
+      else if (e.key === "ArrowUp")
+        offset = bounded(Math.round(offset) + sign, 0, limit);
+      else if (e.key === "ArrowDown")
+        offset = bounded(Math.round(offset) - sign, 0, limit);
+      else if (e.key === "Home") offset = 0;
+      else if (e.key === "End") offset = limit;
+      else if (e.key === "Escape") {
+        pin = null;
+        hover = null;
+      } else return;
+      e.preventDefault();
+      paint();
+    };
+  }
+  stage.onpointerdown = (e) => {
     if (drag || !e.isPrimary || e.button !== 0) return;
-    const box = canvas.getBoundingClientRect();
-    const right = e.clientX - box.left > box.width / 2;
+    const target = e.target.closest("[data-side]");
+    const side = target
+      ? Number(target.dataset.side)
+      : Number(
+          e.clientX - stage.getBoundingClientRect().left >
+            stage.clientWidth / 2,
+        );
     drag = {
       id: e.pointerId,
+      x: e.clientX,
       y: e.clientY,
+      angle,
       offset,
-      sign: right && record.strand === "-" ? -1 : 1,
-      spacing: strandLayout(box.width, box.height).spacing,
+      side,
+      target,
+      active: false,
     };
-    canvas.setPointerCapture(e.pointerId);
-    canvas.classList.add("dragging");
+    stage.setPointerCapture(e.pointerId);
   };
-  canvas.onpointermove = (e) => {
+  stage.onpointermove = (e) => {
     if (!drag || drag.id !== e.pointerId) return;
-    offset = bounded(
-      drag.offset - ((e.clientY - drag.y) * drag.sign) / drag.spacing,
-      0,
-      limit,
-    );
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    if (!drag.active && Math.hypot(dx, dy) < 4) return;
+    if (!drag.active) {
+      drag.active = true;
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? "rotate" : "slide";
+      pin = null;
+      hover = null;
+      stage.classList.add("dragging");
+    }
+    if (drag.axis === "rotate")
+      angle = drag.angle + dx / Math.max(55, scene.dimensions().scale * 1.2);
+    else
+      offset = bounded(
+        drag.offset -
+          (dy * (drag.side && record.strand === "-" ? -1 : 1)) /
+            scene.dimensions().spacing,
+        0,
+        limit,
+      );
     paint();
   };
-  function end(e) {
+  function finish(e) {
     if (!drag || drag.id !== e.pointerId) return;
+    const last = drag;
     drag = null;
-    canvas.classList.remove("dragging");
+    stage.classList.remove("dragging");
+    if (!last.active && e.type === "pointerup") {
+      pin = last.target && pin !== last.side ? last.side : null;
+      hover = null;
+    }
     offset = Math.round(offset);
     paint();
-    if (canvas.hasPointerCapture(e.pointerId))
-      canvas.releasePointerCapture(e.pointerId);
+    if (stage.hasPointerCapture(e.pointerId))
+      stage.releasePointerCapture(e.pointerId);
   }
-  canvas.onpointerup = end;
-  canvas.onpointercancel = end;
-  canvas.onlostpointercapture = end;
-  select(record, false);
-  const observer = new ResizeObserver(paint);
-  observer.observe(canvas);
-  return () => observer.disconnect();
+  stage.onpointerup = finish;
+  stage.onpointercancel = finish;
+  stage.onlostpointercapture = finish;
+  choose(record, false);
+  const observe = new ResizeObserver(paint);
+  observe.observe(stage);
+  return () => {
+    observe.disconnect();
+    if (dialog.open) dialog.close();
+    scene.dispose();
+  };
 }

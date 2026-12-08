@@ -15,3 +15,7 @@
 ## Seeing in dim light
 
 The new eye portrait and eye cutaway were generated for this atlas. They illustrate the human visual cycle. The animated chromosome surface and interval markers are drawn from the published coordinates. The narrated example uses the Piper LJSpeech voice. [Educational sources, media credits and rebuilding commands](SIGHT.md)
+
+## Strand viewer
+
+The [live Cortex viewer](https://cortex-next.vercel.app/) and its [source revision](https://github.com/MarinJursic/Cortex/tree/392832255d8cd2e45b60af6e0a6e09c63dc383ac) informed the interaction design. The pale material and faint grid keep the model visible. Cortex places its example picker below the object and reveals information on hover. The strand viewer adapts those three choices to paired chromosomes. The [Cortex scene](https://github.com/MarinJursic/Cortex/blob/392832255d8cd2e45b60af6e0a6e09c63dc383ac/components/brain/brain-scene.tsx) informed the use of depth and directional lighting. The [RCSB B-DNA viewer](https://www.rcsb.org/3d-view/1BNA) provided a visual reference for inspecting a duplex in rotation. All mesh geometry here is original and schematic. No molecular coordinates, sequence, Cortex assets or reference-site code are distributed with it.

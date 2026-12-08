@@ -29,17 +29,23 @@ try {
   await element.waitFor();
   await page.evaluate(() => document.fonts.ready);
   const box = await element.boundingBox();
-  const x = box.x + box.width * 0.255,
-    y = box.y + box.height / 2;
-  const radius = Math.min(box.width * 0.102, box.height * 0.128, 77);
-  const left = Math.floor(x - radius - 6),
-    right = Math.ceil(box.x + box.width * 0.745 + radius + 6);
+  const target = page.locator(".strand-object").first();
+  const body = await target.boundingBox(),
+    x = body.x + body.width / 2,
+    y = body.y + body.height / 2;
+  const scale = Math.min(box.width * 0.135, box.height * 0.089, 110);
   const clip = {
-    x: left,
-    y: Math.ceil(box.y),
-    width: right - left,
-    height: Math.floor(box.height) - 1,
+    x: Math.floor(box.width / 2 - 4.25 * scale),
+    y: Math.floor(box.height * 0.475 - 4.35 * scale),
+    width: Math.ceil(8.5 * scale),
+    height: Math.ceil(8.7 * scale),
   };
+  await page.screenshot({ path: file("Linked-strands-desktop.png") });
+  await target.click();
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: file("Linked-strands-inspect.png") });
+  await target.press("Escape");
+  await page.locator("#strand-open").focus();
   const fps = 24,
     seconds = 7;
   encoder = spawn(
@@ -73,28 +79,21 @@ try {
   const done = once(encoder, "close");
   await page.mouse.move(x, y);
   await page.mouse.down();
-  const checkpoints = [
-    [0, 0],
-    [0.5, 0],
-    [2.25, 85],
-    [3, 85],
-    [4.8, -65],
-    [5.3, -65],
-    [6.67, 0],
-    [7, 0],
-  ];
+  const half = (fps * seconds) / 2;
   for (let f = 0; f < fps * seconds; f++) {
-    const t = f / fps,
-      end = checkpoints.findIndex(([time]) => time > t);
-    const [t0, d0] = checkpoints[end - 1],
-      [t1, d1] = checkpoints[end];
-    const p = (t - t0) / (t1 - t0),
-      dy = d0 + (d1 - d0) * p * p * (3 - 2 * p);
-    await page.mouse.move(x, y + dy);
-    if (f === Math.floor(2.6 * fps)) {
-      assert.ok(Number(await page.locator("#strand-offset").inputValue()) < 60);
-      await page.screenshot({ path: file("Linked-strands-desktop.png") });
+    if (f === half) {
+      await page.mouse.up();
+      await page.mouse.move(x, y);
+      await page.mouse.down();
     }
+    const progress = (f % half) / (half - 1);
+    const travel = (1 - Math.cos(2 * Math.PI * progress)) / 2;
+    await page.mouse.move(
+      x + (f < half ? 135 * travel : 0),
+      y + (f >= half ? 113 * travel : 0),
+    );
+    if (f === half + Math.floor(half / 2))
+      assert.ok(Number(await page.locator("#strand-offset").inputValue()) < 60);
     const bytes = await page.screenshot({ clip });
     if (!encoder.stdin.write(bytes)) await once(encoder.stdin, "drain");
   }
@@ -119,7 +118,8 @@ try {
     file("Linked-strands.webp"),
   ]);
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.locator("#strand-offset").press("ArrowLeft");
+  await page.mouse.move(0, 0);
+  await page.locator("#strand-open").evaluate((b) => b.blur());
   await page.screenshot({ path: file("Linked-strands-mobile.png") });
 } finally {
   if (encoder && encoder.exitCode === null) encoder.kill();

@@ -909,3 +909,9 @@ body.match-focused .skip,
     text-align: left;
   }
 }
+@media (max-width: 375px) {
+  .mast .brand svg { display: none; }
+  .mast .mast-inner { padding-inline: 10px; gap: 7px; }
+  .mast .mast-inner nav { gap: 8px; }
+  .mast .brand { font-size: 13px; }
+}

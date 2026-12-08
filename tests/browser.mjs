@@ -38,7 +38,7 @@ try {
     errors = [];
   page.on("pageerror", (err) => errors.push(String(err)));
   await page.goto(url);
-  await page.locator(".fiber.active").waitFor();
+  await page.locator("#strand-open").waitFor();
   await page.evaluate(() => document.fonts.ready);
   async function audit() {
     await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
@@ -114,47 +114,73 @@ try {
     );
   }
   async function checkStrands() {
-    const range = page.locator("#strand-offset");
+    const range = page.locator("#strand-offset"),
+      human = page.locator(".strand-object").first();
     const number = async (id) =>
-      Number((await page.locator(id).innerText()).replace(/[^0-9]/g, ""));
-    await page
-      .getByRole("button", { name: "Opposite directions", exact: true })
-      .click();
+      Number((await page.locator(id).textContent()).replace(/[^0-9]/g, ""));
+    await page.click("#strand-open");
+    assert.equal(await page.locator("#strand-species option").count(), 3);
+    await page.selectOption("#strand-species", "gorilla");
+    assert.ok(
+      (await page.locator("#strand-ape-name").textContent()).includes("Gorilla"),
+    );
+    await page.selectOption("#strand-species", "bonobo");
+    await page.selectOption("#strand-chrom", "4");
+    await page.selectOption("#strand-region", "TB0010");
     const h = await number("#strand-human-bp"),
       a = await number("#strand-ape-bp");
-    await range.focus();
-    await page.keyboard.press("ArrowRight");
+    await range.press("ArrowRight");
     assert.equal(await number("#strand-human-bp"), h + 1);
     assert.equal(await number("#strand-ape-bp"), a - 1);
-    const box = await page.locator(".strand-canvas").boundingBox();
-    async function drag(fraction) {
-      const x = box.x + fraction * box.width,
-        y = box.y + box.height / 2;
-      await page.mouse.move(x, y);
-      await page.mouse.down();
-      await page.mouse.move(x, y + 60, { steps: 5 });
-      await page.mouse.up();
-    }
-    await drag(0.25);
+    await audit();
+    await page.click("#strand-done");
+    const stage = page.locator(".strand-stage"),
+      box = await human.boundingBox(),
+      x = box.x + box.width / 2,
+      y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + 72, { steps: 5 });
+    await page.mouse.up();
     assert.ok((await number("#strand-human-bp")) < h);
-    const low = await number("#strand-human-bp");
-    await drag(0.75);
-    assert.ok((await number("#strand-human-bp")) > low);
+    const value = await range.inputValue();
+    await page.mouse.move(2, 2);
+    const before = await stage.screenshot();
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + 90, y + 1, { steps: 5 });
+    await page.mouse.up();
+    await page.mouse.move(2, 2);
+    assert.equal(await range.inputValue(), value);
+    assert.notDeepEqual(
+      await stage.screenshot(),
+      before,
+      "rotation changes the rendering",
+    );
+    await human.click();
+    await page.mouse.move(1, 1);
+    assert.match(
+      await page.locator("#strand-info").innerText(),
+      /Human · chr 4/,
+    );
+    await human.press("Escape");
+    assert.equal(await page.locator("#strand-info").isVisible(), false);
+    await page.click("#strand-open");
+    await page.selectOption("#strand-region", "TB0006");
+    const forward = await number("#strand-ape-bp");
+    await range.press("ArrowRight");
+    assert.equal(await number("#strand-ape-bp"), forward + 1);
     await range.press("End");
     assert.equal(await range.inputValue(), "120");
-    await page
-      .getByRole("button", { name: "Same direction", exact: true })
-      .click();
-    const other = await number("#strand-ape-bp");
-    await range.press("ArrowRight");
-    assert.equal(await number("#strand-ape-bp"), other + 1);
-    await range.press("Home");
-    assert.equal(await range.inputValue(), "0");
+    await page.click("#strand-reset");
+    assert.equal(await range.inputValue(), "60");
+    await page.keyboard.press("Escape");
+    assert.equal(await page.locator("#strand-picker").isVisible(), false);
     await audit();
   }
-  await page.locator('nav a[href="#strands"]').click();
   await checkStrands();
-  await page.locator('nav a[href="#matches"]').click();
+  await page.click("#strand-open");
+  await page.click("#strand-atlas-link");
   await page.selectOption("#match-query", "TB0010");
   await page.click("#mode-model");
   await audit();
@@ -427,7 +453,7 @@ try {
   await ctx.setOffline(true);
   await page.goto(
     pathToFileURL(path.join(root, "outputs/Comparative-Chromosome-Atlas.html"))
-      .href,
+      .href + "#matches",
   );
   await page.locator(".fiber.active").waitFor();
   await page.click("#mode-published");
@@ -448,6 +474,7 @@ try {
   await page.locator('nav a[href="#matches"]').click();
   await checkSight(true);
   await page.locator('nav a[href="#strands"]').click();
+  await page.click("#strand-open");
   await page.locator(".strand-note summary").click();
   assert.match(await page.locator("#strand-proof").innerText(), /TB0003/);
   await page.goto(

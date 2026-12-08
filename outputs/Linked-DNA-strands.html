@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="page-type" content="software"><meta name="site-kind" content="software">
   <meta name="theme-color" content="#f8f6f0">
-  <meta name="description" content="Explore linked chromosome regions across human, chimpanzee and gorilla and inspect a coordinate-based retrieval experiment.">
+  <meta name="description" content="Rotate and explore linked DNA strands across human, bonobo, chimpanzee and gorilla chromosome alignments.">
   <title>Linked DNA strands</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='5' fill='%23a54229'/%3E%3Cpath d='M6 8h20M6 16h20M6 24h20M9 8l13 16M23 8L10 24' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
   <style>
@@ -2195,254 +2195,706 @@ body.match-focused .skip,
     text-align: left;
   }
 }
+@media (max-width: 375px) {
+  .mast .brand svg { display: none; }
+  .mast .mast-inner { padding-inline: 10px; gap: 7px; }
+  .mast .mast-inner nav { gap: 8px; }
+  .mast .brand { font-size: 13px; }
+}
 </style>
   <style>
+body[data-page="strands"] {
+  background: #fafbf9;
+}
 body[data-page="strands"] main {
   max-width: none;
   padding: 0;
 }
+body[data-page="strands"] .mast,
 body[data-page="strands"] footer {
   display: none;
 }
 .strand-room {
-  width: min(1480px, 100%);
-  min-height: calc(100svh - 60px);
-  margin: auto;
-  padding: clamp(28px, 4.2vw, 72px);
-  display: grid;
-  grid-template-columns: minmax(210px, 0.63fr) minmax(0, 1.55fr);
-  padding-bottom: 8px;
-  grid-template-rows: 1fr auto;
-  column-gap: clamp(20px, 4.2vw, 72px);
-  align-items: start;
-  color: var(--ink);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100svh;
+  min-height: 290px;
+  overflow: hidden;
+  font-family: var(--sans);
+  color: #18202a;
+  background-color: #f9faf8;
+  background-image:
+    linear-gradient(to right, #44546609 1px, transparent 1px),
+    linear-gradient(to bottom, #44546609 1px, transparent 1px);
+  background-size: clamp(54px, 6.1vw, 90px) clamp(54px, 6.1vw, 90px);
 }
-.strand-head {
-  padding-top: clamp(25px, 6.6vh, 85px);
+.strand-stage,
+.strand-canvas,
+.strand-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
-.strand-head h1 {
-  font: 400 clamp(58px, 6.1vw, 96px)/0.95 var(--serif);
-  letter-spacing: -0.043em;
-  margin: 0;
+.strand-stage {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
 }
-.strand-head p {
-  font: 400 clamp(16px, 1.35vw, 21px)/1.44 var(--sans);
-  max-width: 28ch;
-  margin: 26px 0;
-  color: var(--ink);
+.strand-stage.dragging,
+.strand-stage.dragging * {
+  cursor: grabbing;
 }
-.strand-examples {
-  margin-top: 42px;
-  width: max-content;
-  max-width: 100%;
+.strand-canvas,
+.strand-guide {
+  pointer-events: none;
 }
-.strand-examples > span,
-.strand-scrub label,
-.strand-count {
-  font: 500 12px var(--sans);
-  color: var(--muted);
+.strand-canvas.lost {
+  visibility: hidden;
 }
-.strand-examples > div {
-  display: grid;
-  gap: 0;
-  margin-top: 8px;
-}
-.strand-examples button {
-  min-height: 44px;
-  background: transparent;
-  color: var(--muted);
+.strand-object {
+  position: absolute;
+  touch-action: none;
   border: 0;
-  padding: 0 6px 0 0;
-  text-align: left;
-  font: 500 15px var(--sans);
+  background: transparent;
+  padding: 0;
+  cursor: grab;
 }
-.strand-examples button::before {
-  content: "";
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border: 1px solid #7d8277;
-  border-radius: 50%;
-  margin-right: 10px;
+.strand-object:focus-visible {
+  outline: 1px dashed #7c8692;
+  outline-offset: 0;
+  border-radius: 35%;
 }
-.strand-examples button[aria-pressed="true"] {
-  color: var(--rust);
-}
-.strand-examples button[aria-pressed="true"]::before {
-  background: var(--rust);
-  border-color: var(--rust);
-  box-shadow: inset 0 0 0 2px var(--paper);
-}
-.strand-examples button:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.strand-plate {
-  min-width: 0;
-  align-self: center;
-}
-.strand-labels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  text-align: center;
-  border-bottom: 1px solid var(--hair);
-  padding: 0 0 17px;
-}
-.strand-labels > div {
+.strand-info {
+  position: absolute;
+  pointer-events: none;
+  width: min(196px, calc(100% - 24px));
+  padding: 15px 18px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #dfe3e5;
+  box-shadow: 0 10px 32px #1c283313;
   display: grid;
   gap: 4px;
 }
-.strand-species {
-  color: var(--muted);
-  font: 500 clamp(13px, 1.1vw, 16px)/1.2 var(--sans);
+.strand-info[hidden] {
+  display: none;
 }
-.strand-address {
-  color: var(--rust);
-  font: normal clamp(13px, 1.35vw, 20px)/1.35 var(--mono);
-  letter-spacing: -0.055em;
-  font-variant-numeric: tabular-nums;
+.strand-eyebrow,
+.strand-dock-copy > span,
+.strand-form label,
+.strand-move > span,
+.strand-readouts span,
+.strand-direction {
+  font: 600 10px/1.35 var(--sans);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #505967;
 }
-.strand-canvas {
-  display: block;
-  width: 100%;
-  height: clamp(320px, 64svh, 710px);
-  touch-action: none;
-  cursor: grab;
+.strand-info strong {
+  font: 550 18px/1.3 var(--sans);
+  letter-spacing: -0.04em;
 }
-.strand-canvas.dragging {
-  cursor: grabbing;
+#strand-address,
+.strand-readouts output {
+  font: 500 13px/1.5 var(--mono);
+  letter-spacing: -0.04em;
+  color: #80462e;
 }
-.strand-scrub {
-  display: grid;
-  grid-template-columns: max-content 1fr max-content;
-  gap: 20px;
+.strand-info small {
+  color: #56606a;
+  font-size: 12px;
+}
+.strand-dock {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(380px, calc(100% - 32px));
+}
+#strand-open {
+  display: flex;
   align-items: center;
-  border-top: 1px solid var(--hair);
-  min-height: 54px;
-}
-.strand-scrub input {
-  display: block;
-  min-width: 0;
   width: 100%;
-  height: 44px;
-  accent-color: var(--rust);
-  cursor: pointer;
-  margin: 0;
+  min-height: 67px;
+  padding: 8px 11px 8px 16px;
+  gap: 14px;
+  border: 1px solid #cdd2d7;
+  background: #fffffff5;
+  box-shadow: 0 7px 26px #1620300c;
+  text-align: left;
 }
-.strand-scrub input:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: 3px;
+#strand-open:hover {
+  background: #fff;
+  border-color: #909ba6;
+}
+.strand-mark {
+  width: 27px;
+  height: 30px;
+  color: #333d47;
+  flex: none;
+}
+.strand-dock-copy {
+  display: grid;
+  gap: 4px;
+}
+.strand-dock-copy strong {
+  font: 520 18px/1.05 var(--sans);
+  letter-spacing: -0.045em;
+}
+.strand-dock-copy > span {
+  font-size: 9px;
+}
+.strand-menu-icon {
+  margin-left: auto;
+  background: #18202a;
+  color: white;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+}
+.strand-menu-icon svg {
+  width: 21px;
+}
+#strand-picker {
+  position: fixed;
+  inset: auto 0 max(20px, env(safe-area-inset-bottom));
+  width: min(432px, calc(100% - 24px));
+  max-height: calc(100dvh - 30px);
+  box-sizing: border-box;
+  overflow: auto;
+  background: #fff;
+  color: #17202a;
+  padding: 20px 24px;
+  border: 1px solid #cdd2d7;
+  box-shadow: 0 18px 70px #24314328;
+  font-family: var(--sans);
+  margin: 0 auto;
+}
+#strand-picker::backdrop {
+  background: #f5f6f57a;
+}
+.strand-dialog-head,
+.strand-menu-foot,
+.strand-move,
+.strand-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.strand-dialog-head,
+.strand-menu-foot {
+  justify-content: space-between;
+}
+.strand-dialog-head h2 {
+  margin: 0;
+  font: 500 26px/1.1 var(--sans);
+  letter-spacing: -0.055em;
+}
+.strand-close,
+.strand-move button {
+  border: 1px solid #dce0e4;
+  background: white;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 9px;
+}
+.strand-close {
+  font: 300 24px var(--sans);
+  border: 0;
+}
+.strand-form {
+  margin-top: 12px;
+}
+.strand-form label {
+  display: grid;
+  gap: 5px;
+}
+.strand-form select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: #fafbf9;
+  border: 1px solid #d8dde1;
+  border-radius: 0;
+  color: #222b33;
+  padding: 0 8px;
+  min-height: 44px;
+  font: 500 14px var(--sans);
+  cursor: pointer;
+}
+.strand-selects,
+.strand-readouts {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: 12px;
+  margin: 12px 0;
+}
+.strand-direction {
+  color: #80462e;
+}
+.strand-readouts {
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #dddfe1;
+  padding-top: 12px;
+}
+.strand-readouts > div {
+  display: grid;
+  gap: 4px;
+}
+.strand-controls input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: #925639;
 }
 #strand-count {
-  font: 12px var(--mono);
-  min-width: 8ch;
-  text-align: right;
-  color: var(--muted);
+  font: 11px var(--mono);
 }
-.strand-note {
-  grid-column: 1/-1;
-  border-top: 1px solid var(--hair);
-  margin: clamp(15px, 3vh, 36px) 0 0;
-  font: 14px/1.5 var(--sans);
-  color: var(--muted);
+.strand-move > span {
+  margin-right: auto;
 }
-.strand-note summary {
+.strand-footnote,
+.strand-note,
+.strand-menu-foot a {
+  font: 400 12px/1.5 var(--sans);
+  color: #4b5460;
+}
+.strand-footnote {
+  margin: 14px 0 4px;
+}
+.strand-note summary,
+.strand-menu-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   cursor: pointer;
-  width: max-content;
-  display: list-item;
-  padding: 12px 0;
+  text-underline-offset: 3px;
+}
+.strand-note summary::before {
+  content: "＋";
+  margin-right: 5px;
+}
+.strand-note[open] summary::before {
+  content: "−";
 }
 .strand-note p {
-  max-width: 72ch;
-  margin: 0 0 15px;
+  margin: 0 0 6px;
 }
-@media (max-width: 760px) {
-  .strand-room {
-    display: block;
-    padding: 24px 20px 16px;
-    min-height: 0;
-  }
-  .strand-head {
-    padding: 0;
-  }
-  .strand-head h1 {
-    font-size: clamp(43px, 8vw, 60px);
-  }
-  .strand-head p {
-    font-size: 15px;
-    max-width: 48ch;
-    margin: 12px 0;
-  }
-  .strand-examples {
-    margin: 8px 0 16px;
-  }
-  .strand-examples > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-  }
-  .strand-examples > div {
-    display: flex;
-    gap: 18px;
-    margin: 0;
-  }
-  .strand-examples button {
-    font-size: 13px;
-  }
-  .strand-examples button::before {
-    margin-right: 6px;
-  }
-  .strand-canvas {
-    height: clamp(300px, 48svh, 505px);
-  }
-  .strand-scrub {
-    gap: 10px;
-  }
-  .strand-labels {
-    padding: 0 0 10px;
-  }
-  .strand-note {
-    margin: 6px 0 0;
-  }
+.strand-menu-foot {
+  border-top: 1px solid #dddfe1;
+  padding-top: 12px;
+  margin-top: 8px;
 }
-@media (max-width: 375px) {
-  .strand-room {
-    padding-inline: 13px;
+#strand-done {
+  min-height: 44px;
+  border: 0;
+  background: #18202a;
+  color: white;
+  padding: 0 18px;
+  font: 500 14px var(--sans);
+}
+@media (max-width: 500px) {
+  #strand-picker {
+    padding: 15px 17px;
   }
-  .mast .brand svg {
-    display: none;
+  .strand-dock {
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .strand-menu-icon {
+    width: 42px;
+    height: 42px;
   }
 }
 @media print {
   .strand-room {
-    min-height: 0;
-    padding: 0;
+    height: 160mm;
+    print-color-adjust: exact;
   }
-  .strand-scrub,
-  .strand-examples {
+  .strand-dock,
+  #strand-picker {
     display: none;
-  }
-  .strand-canvas {
-    height: 100mm;
-  }
-}
-@media (max-width: 375px) {
-  .mast .mast-inner {
-    padding-inline: 10px;
-    gap: 7px;
-  }
-  .mast .mast-inner nav {
-    gap: 8px;
-  }
-  .mast .brand {
-    font-size: 13px;
   }
 }
 </style>
 </head>
-<body data-page="strands"><main id="main"><div id="view"></div></main><script type="module">// Each rung is an aligned position in a single ungapped UCSC chain link.
+<body data-page="strands"><main id="main"><div id="view"></div></main><script type="module">// Orthographic view of two schematic DNA duplexes. A rung is one aligned position.
+const dnaPitch = 0.34;
+const dnaTurn = (Math.PI * 2) / 10.5;
+const dnaPhases = [0, Math.PI + 0.34];
+const dnaLean = -0.115;
+const dnaTilt = 0.16;
+function dnaDimensions(w, h) {
+  const scale = Math.min(w * 0.135, h * 0.089, 110);
+  const gap = Math.min(w * 0.247, scale * 2.35);
+  return {
+    scale,
+    centers: [w / 2 - gap, w / 2 + gap],
+    mid: h * 0.475,
+    spacing: scale * dnaPitch * Math.cos(dnaTilt),
+  };
+}
+function dnaMesh(count) {
+  const verts = [],
+    indices = [];
+  const sides = 16,
+    smooth = 12;
+  const cross = (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
+  const unit = (a) => {
+    const d = Math.hypot(...a);
+    return a.map((v) => v / d);
+  };
+  function ring(p, u, v, r, base, kind, step) {
+    const first = verts.length / 8;
+    for (let k = 0; k < sides; k++) {
+      const angle = (k * 2 * Math.PI) / sides;
+      const n = u.map(
+        (value, i) => value * Math.cos(angle) + v[i] * Math.sin(angle),
+      );
+      verts.push(
+        p[0] + r * n[0],
+        p[1] + r * n[1],
+        p[2] + r * n[2],
+        ...n,
+        base,
+        kind,
+      );
+      if (step) {
+        const a = first + k,
+          b = first + ((k + 1) % sides);
+        indices.push(a - sides, b - sides, a, a, b - sides, b);
+      }
+    }
+  }
+  for (const phase of dnaPhases) {
+    for (let k = 0; k <= (count - 1) * smooth; k++) {
+      const i = k / smooth,
+        t = i * dnaTurn + phase;
+      const radial = [Math.cos(t), 0, Math.sin(t)];
+      const tangent = unit([
+        -dnaTurn * Math.sin(t),
+        dnaPitch,
+        dnaTurn * Math.cos(t),
+      ]);
+      // Small collars suggest repeating units. No base identities are encoded.
+      const r = 0.142 + 0.012 * Math.cos(i * 2 * Math.PI);
+      ring(
+        [radial[0], i * dnaPitch, radial[2]],
+        radial,
+        cross(tangent, radial),
+        r,
+        i,
+        0,
+        k,
+      );
+    }
+  }
+  for (let i = 0; i < count; i++) {
+    const [a, b] = dnaPhases.map((phase) => [
+      Math.cos(i * dnaTurn + phase),
+      i * dnaPitch,
+      Math.sin(i * dnaTurn + phase),
+    ]);
+    const axis = unit(b.map((v, k) => v - a[k])),
+      up = [0, 1, 0],
+      side = cross(axis, up);
+    for (const half of [
+      [0, 0.493],
+      [0.507, 1],
+    ]) {
+      for (const [j, t] of half.entries()) {
+        ring(
+          a.map((x, k) => x + (b[k] - x) * t),
+          up,
+          side,
+          0.084,
+          i,
+          1,
+          j,
+        );
+      }
+    }
+  }
+  const railStride = smooth * sides * 6;
+  return {
+    vertices: new Float32Array(verts),
+    indices: new Uint16Array(indices),
+    railStride,
+    railLength: (count - 1) * railStride,
+    rungStride: 2 * sides * 6,
+  };
+}
+
+const dnaVertexShader = `
+attribute vec3 p,n; attribute float base,kind;
+uniform vec2 viewport,center; uniform float scale,offset,angle,selected,origin;
+varying vec3 normal; varying float depth, distanceFromRead,unitKind, mark, seam;
+vec3 camera(vec3 v){
+ float c=cos(angle),s=sin(angle); vec3 a=vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z);
+ float cy=cos(.16),sy=sin(.16);vec3 b=vec3(a.x,cy*a.y-sy*a.z,sy*a.y+cy*a.z);
+ float ct=cos(-.115),st=sin(-.115);return vec3(ct*b.x-st*b.y,st*b.x+ct*b.y,b.z);
+}
+void main(){
+ vec3 v=camera(p-vec3(0.,offset*.34,0.));normal=camera(n);
+ vec2 pt=center+scale*v.xy;gl_Position=vec4(pt.x/viewport.x*2.-1.,1.-pt.y/viewport.y*2.,-v.z*.15,1.);
+ depth=v.z; distanceFromRead=base-offset; unitKind=kind;
+ mark=abs(base-selected); seam=base-origin;
+}`;
+const dnaFragmentShader = `
+precision mediump float;
+varying vec3 normal; varying float depth,distanceFromRead,unitKind,mark,seam;
+void main(){
+ if(abs(distanceFromRead)>11.05) discard;
+ vec3 n=normalize(normal), light=normalize(vec3(-.48,-.68,1.));
+ float l=max(dot(n,light),0.), rim=pow(1.-abs(n.z),2.);
+ float gloss=pow(max(dot(n,normalize(vec3(-.26,-.36,1.))),0.),30.);
+ vec3 clay=mix(vec3(.71,.74,.77),vec3(.85,.87,.88),unitKind);
+ float accent=(1.-smoothstep(.15,.43,mark))*(.80+.20*unitKind);
+ vec3 tint=mix(clay,vec3(.73,.38,.26),accent);
+ float shade=.68+.28*l+.055*clamp(depth,-1.,1.)+.035*rim;
+ vec3 color=tint*shade+vec3(.12*l+.065*gloss);
+ if(unitKind>.5 && abs(seam)<.1) color*=.95;
+ float fade=smoothstep(9.7,11.05,abs(distanceFromRead));
+ gl_FragColor=vec4(color,1.-fade);
+}`;
+
+function dnaGL(canvas, count) {
+  const gl = canvas.getContext("webgl", {
+    alpha: true,
+    antialias: true,
+    premultipliedAlpha: false,
+  });
+  if (!gl) return null;
+  const program = gl.createProgram();
+  const shaders = [
+    [gl.VERTEX_SHADER, dnaVertexShader],
+    [gl.FRAGMENT_SHADER, dnaFragmentShader],
+  ].map(([type, source]) => {
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader, source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program, shader);
+    return shader;
+  });
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const mesh = dnaMesh(count);
+  const vertex = gl.createBuffer(),
+    element = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, vertex);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, element);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+  for (const [name, size, offset] of [
+    ["p", 3, 0],
+    ["n", 3, 3],
+    ["base", 1, 6],
+    ["kind", 1, 7],
+  ]) {
+    const a = gl.getAttribLocation(program, name);
+    gl.enableVertexAttribArray(a);
+    gl.vertexAttribPointer(a, size, gl.FLOAT, false, 32, offset * 4);
+  }
+  const u = Object.fromEntries(
+    [
+      "viewport",
+      "center",
+      "scale",
+      "offset",
+      "angle",
+      "selected",
+      "origin",
+    ].map((n) => [n, gl.getUniformLocation(program, n)]),
+  );
+  gl.enable(gl.DEPTH_TEST);
+  gl.clearColor(0, 0, 0, 0);
+  return {
+    render(w, h, d, offsets, selected, angle) {
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(u.viewport, w, h);
+      gl.uniform1f(u.scale, d.scale);
+      gl.uniform1f(u.origin, (count - 1) / 2);
+      offsets.forEach((v, s) => {
+        gl.uniform2f(u.center, d.centers[s], d.mid);
+        gl.uniform1f(u.offset, v);
+        gl.uniform1f(u.selected, selected[s]);
+        gl.uniform1f(u.angle, angle + (s ? 0.55 : 0));
+        const lo = Math.max(0, Math.floor(v - 12)),
+          hi = Math.min(count - 1, Math.ceil(v + 12));
+        for (const start of [0, mesh.railLength]) {
+          gl.drawElements(
+            gl.TRIANGLES,
+            (hi - lo) * mesh.railStride,
+            gl.UNSIGNED_SHORT,
+            2 * (start + lo * mesh.railStride),
+          );
+        }
+        gl.drawElements(
+          gl.TRIANGLES,
+          (hi - lo + 1) * mesh.rungStride,
+          gl.UNSIGNED_SHORT,
+          2 * (2 * mesh.railLength + lo * mesh.rungStride),
+        );
+      });
+    },
+    dispose() {
+      gl.deleteBuffer(vertex);
+      gl.deleteBuffer(element);
+      gl.deleteProgram(program);
+      shaders.forEach((s) => gl.deleteShader(s));
+      gl.getExtension("WEBGL_lose_context")?.loseContext();
+    },
+  };
+}
+
+function makeStrandScene(stage, count) {
+  const canvas = stage.querySelector(".strand-canvas"),
+    guide = stage.querySelector(".strand-guide");
+  let gpu;
+  try {
+    gpu = dnaGL(canvas, count);
+  } catch (e) {
+    console.warn("Using the schematic renderer", e);
+  }
+  const ctx = guide.getContext("2d");
+  let w, h, d, frame;
+  const dimensions = () => dnaDimensions(stage.clientWidth, stage.clientHeight);
+  function project(side, offset, i, x, z, angle) {
+    const a = angle + (side ? 0.55 : 0);
+    const horizontal = x * Math.cos(a) + z * Math.sin(a),
+      depth = -x * Math.sin(a) + z * Math.cos(a);
+    const vertical =
+      (i - offset) * dnaPitch * Math.cos(dnaTilt) - depth * Math.sin(dnaTilt);
+    return [
+      d.centers[side] +
+        d.scale *
+          (horizontal * Math.cos(dnaLean) - vertical * Math.sin(dnaLean)),
+      d.mid +
+        d.scale *
+          (horizontal * Math.sin(dnaLean) + vertical * Math.cos(dnaLean)),
+      depth,
+    ];
+  }
+  function line(a, b, color, width, dots = []) {
+    ctx.beginPath();
+    ctx.setLineDash(dots);
+    ctx.moveTo(a[0], a[1]);
+    ctx.lineTo(b[0], b[1]);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+  function fallback(s, o, selected, angle) {
+    const strokes = [];
+    const lo = Math.max(0, o - 11),
+      hi = Math.min(count - 1, o + 11);
+    function point(i, phase) {
+      return project(
+        s,
+        o,
+        i,
+        Math.cos(i * dnaTurn + phase),
+        Math.sin(i * dnaTurn + phase),
+        angle,
+      );
+    }
+    for (const phase of dnaPhases) {
+      let p = point(lo, phase);
+      for (let i = lo; i < hi; i += 0.1) {
+        const q = point(Math.min(i + 0.1, hi), phase),
+          depth = (p[2] + q[2]) / 2;
+        const shade = Math.round(175 + depth * 18);
+        strokes.push([
+          depth,
+          p,
+          q,
+          Math.abs(i - selected) < 0.28
+            ? "#b4765d"
+            : `rgb(${shade},${shade + 4},${shade + 8})`,
+          d.scale * 0.265,
+        ]);
+        p = q;
+      }
+    }
+    for (let i = Math.ceil(lo); i <= hi; i++)
+      strokes.push([
+        0,
+        point(i, dnaPhases[0]),
+        point(i, dnaPhases[1]),
+        i === selected ? "#ab654a" : "#b9bfc4",
+        d.scale * 0.14,
+      ]);
+    ctx.lineCap = "round";
+    strokes
+      .sort((a, b) => a[0] - b[0])
+      .forEach(([, p, q, c, r]) => line(p, q, c, r));
+  }
+  function render(offset, reverse, angle) {
+    w = stage.clientWidth;
+    h = stage.clientHeight;
+    if (!w || !h) return;
+    d = dimensions();
+    const dpi = Math.min(devicePixelRatio || 1, 2);
+    for (const c of [canvas, guide]) {
+      const x = Math.round(w * dpi),
+        y = Math.round(h * dpi);
+      if (c.width !== x || c.height !== y) {
+        c.width = x;
+        c.height = y;
+      }
+    }
+    const offsets = [offset, reverse ? count - 1 - offset : offset],
+      n = Math.round(offset),
+      selected = [n, reverse ? count - 1 - n : n];
+    frame = { offsets, angle, reverse };
+    ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    function rungCenter(index, side) {
+      const theta = index * dnaTurn;
+      const x = (Math.cos(theta) + Math.cos(theta + dnaPhases[1])) / 2;
+      const z = (Math.sin(theta) + Math.sin(theta + dnaPhases[1])) / 2;
+      return project(side, offsets[side], index, x, z, angle);
+    }
+    const points = selected.map(rungCenter);
+    line(...points, "#b56e52", 1.3);
+    const delta = Math.abs(offset - (count - 1) / 2);
+    if (delta > 0.5 && delta < 10) {
+      const o = offsets.map((v, s) => rungCenter((count - 1) / 2, s));
+      line(...o, "#8d9297", 1, [2, 4]);
+    }
+    if (gpu && !canvas.classList.contains("lost"))
+      gpu.render(w, h, d, offsets, selected, angle);
+    else offsets.forEach((v, s) => fallback(s, v, selected[s], angle));
+  }
+  const lost = (e) => {
+    e.preventDefault();
+    canvas.classList.add("lost");
+    if (frame) render(frame.offsets[0], frame.reverse, frame.angle);
+  };
+  canvas.addEventListener("webglcontextlost", lost);
+  return {
+    render,
+    dimensions,
+    dispose() {
+      canvas.removeEventListener("webglcontextlost", lost);
+      gpu?.dispose();
+    },
+  };
+}
+
+
+// Each rung is an aligned position in a single ungapped UCSC chain link.
 const strandNames = {
   bonobo: "Bonobo",
   chimp: "Chimpanzee",
@@ -2457,337 +2909,342 @@ function strandPosition(starts, width, reverse, offset) {
   return [starts[0] + i + 1, starts[1] + (reverse ? width - 1 - i : i) + 1];
 }
 
-function strandLayout(width, height) {
-  return {
-    centers: [width * 0.255, width * 0.745],
-    radius: Math.min(width * 0.102, height * 0.128, 77),
-    spacing: Math.min(18, Math.max(10, height / 30)),
-    mid: height * 0.5,
-  };
-}
-
-function drawStrands(canvas, record, starts, length, offset) {
-  const w = canvas.clientWidth,
-    h = canvas.clientHeight;
-  const dpi = Math.min(window.devicePixelRatio || 1, 2);
-  if (!w || !h) return;
-  if (
-    canvas.width !== Math.round(w * dpi) ||
-    canvas.height !== Math.round(h * dpi)
-  ) {
-    canvas.width = Math.round(w * dpi);
-    canvas.height = Math.round(h * dpi);
-  }
-  const ctx = canvas.getContext("2d");
-  ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
-  ctx.clearRect(0, 0, w, h);
-  const { centers, radius, spacing, mid } = strandLayout(w, h);
-  const reverse = record.strand === "-";
-  const rotations = [offset, reverse ? length - 1 - offset : offset];
-  const paint = [];
-  const copper = "#9c402b";
-  const points = [];
-  const origins = [];
-  const stroke = (a, b, color, weight) => {
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = weight;
-    ctx.stroke();
-  };
-  ctx.lineCap = "round";
-  rotations.forEach((center, side) => {
-    const x = centers[side];
-    const radiusY = radius * 0.18;
-    const project = (i, phase) => {
-      const t =
-        ((i - (length - 1) / 2) * Math.PI * 2) / 10.5 +
-        phase +
-        (side ? 0.45 : 0.78);
-      const z = Math.sin(t);
-      return {
-        x: x + radius * Math.cos(t),
-        y: mid + (i - center) * spacing + radiusY * z,
-        z,
-      };
-    };
-    const margin = Math.ceil(h / (2 * spacing)) + 3;
-    const first = Math.max(0, Math.floor(center) - margin);
-    const last = Math.min(length - 1, Math.ceil(center) + margin);
-    const railWidth = Math.max(4, radius * 0.118);
-    const humanIndex = Math.round(offset);
-    const marked = side && reverse ? length - 1 - humanIndex : humanIndex;
-    const left = project(marked, 0),
-      right = project(marked, Math.PI);
-    points.push({ x, y: (left.y + right.y) / 2 });
-    origins.push({ x, y: mid + ((length - 1) / 2 - center) * spacing });
-    for (let i = first; i <= last; i++) {
-      const a = project(i, 0),
-        b = project(i, Math.PI);
-      const selectedRung = i === marked;
-      paint.push({
-        z: 0,
-        draw() {
-          const far = a.z < b.z ? a : b,
-            near = far === a ? b : a;
-          const gradient = ctx.createLinearGradient(
-            far.x,
-            far.y,
-            near.x,
-            near.y,
-          );
-          gradient.addColorStop(0, selectedRung ? "#d19e83" : "#c4c6b9");
-          gradient.addColorStop(1, selectedRung ? copper : "#656f60");
-          stroke(
-            far,
-            near,
-            gradient,
-            selectedRung ? railWidth * 0.88 : railWidth * 0.49,
-          );
-        },
-      });
-      // Ten short facets per base keep the backbone smooth at large sizes.
-      if (i < last)
-        for (const phase of [0, Math.PI]) {
-          let p = project(i, phase);
-          for (let j = 1; j <= 10; j++) {
-            const q = project(i + j / 10, phase);
-            const z = (p.z + q.z) / 2,
-              t = (1 + z) / 2;
-            const shade = Math.round(173 - 103 * t);
-            const from = p;
-            paint.push({
-              z,
-              draw() {
-                const color =
-                  "rgb(" + (shade + 8) + "," + (shade + 14) + "," + shade + ")";
-                const thickness = railWidth * (0.62 + 0.5 * t);
-                stroke(from, q, color, thickness);
-                const dx = -thickness * 0.17;
-                stroke(
-                  { x: from.x + dx, y: from.y },
-                  { x: q.x + dx, y: q.y },
-                  "rgba(242,240,217," + (0.35 + 0.17 * t) + ")",
-                  thickness * 0.28,
-                );
-              },
-            });
-            p = q;
-          }
-        }
-      const address = starts[side] + i + 1;
-      if (address % 5 === 0) {
-        const y = mid + (i - center) * spacing;
-        const sign = side ? 1 : -1;
-        const edge = x + sign * (radius + 8);
-        const large = address % 10 === 0;
-        stroke(
-          { x: edge, y },
-          { x: edge + sign * (large ? 8 : 4), y },
-          "#969b8e",
-          0.8,
-        );
-        if (large) {
-          ctx.fillStyle = "#5e665a";
-          ctx.textAlign = side ? "left" : "right";
-          ctx.font = (w < 430 ? 9 : 11) + "px ui-monospace, monospace";
-          ctx.fillText(
-            String(address).slice(-3).padStart(3, "0"),
-            edge + sign * 11,
-            y + 3,
-          );
-        }
-      }
-    }
-  });
-  // A single thread joins the two selected rungs behind the molecular drawing.
-  const travel = Math.abs(origins[0].y - mid);
-  if (travel > 2 && travel < h * 0.48) {
-    // The midpoint stays attached to its rung on each drawing as the user drags.
-    const [start, end] = origins;
-    ctx.save();
-    ctx.globalAlpha = Math.min(1, travel / 18, (h * 0.48 - travel) / 25) * 0.74;
-    ctx.strokeStyle = "#7c8577";
-    ctx.lineWidth = 1;
-    ctx.setLineDash([2, 4]);
-    ctx.beginPath();
-    ctx.moveTo(start.x, start.y);
-    ctx.bezierCurveTo(
-      start.x + (end.x - start.x) * 0.42,
-      start.y,
-      end.x - (end.x - start.x) * 0.42,
-      end.y,
-      end.x,
-      end.y,
-    );
-    ctx.stroke();
-    ctx.setLineDash([]);
-    for (const p of origins) {
-      ctx.beginPath();
-      ctx.arc(p.x, p.y, 3.8, 0, Math.PI * 2);
-      ctx.fillStyle = "#697365";
-      ctx.fill();
-    }
-    ctx.restore();
-  }
-  const [a, b] = points;
-  stroke(a, b, copper, 1.15);
-  paint.sort((a, b) => a.z - b.z).forEach((item) => item.draw());
-  for (const p of points) {
-    ctx.beginPath();
-    ctx.arc(p.x, p.y, 4, 0, Math.PI * 2);
-    ctx.fillStyle = "#faf8f0";
-    ctx.fill();
-    ctx.lineWidth = 1.7;
-    ctx.strokeStyle = copper;
-    ctx.stroke();
-  }
-  const fade = ctx.createLinearGradient(0, 0, 0, h);
-  fade.addColorStop(0, "#f8f7f2");
-  fade.addColorStop(0.095, "rgba(248,247,242,0)");
-  fade.addColorStop(0.905, "rgba(248,247,242,0)");
-  fade.addColorStop(1, "#f8f7f2");
-  ctx.fillStyle = fade;
-  ctx.fillRect(0, 0, w, h);
-}
+const strandIcon =
+  '<svg aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M7 3c0 12 18 14 18 26M25 3C25 15 7 17 7 29M9 8h14M11 11h10M11 21h10M9 24h14"/></svg>';
+const menuIcon =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M8 12h12M4 17h16"/></svg>';
 
 function mountStrands(view, windows, records, initial, onSelect) {
-  let record = records[initial] || records.TB0010;
-  let offset = (windows.width - 1) / 2;
+  const options = Object.keys(windows.starts).map((id) => records[id]);
+  let record = options.find((b) => b.id === initial) || records.TB0010;
   const limit = windows.width - 1;
-  const candidates = Object.keys(windows.starts).map((id) => records[id]);
-  const other =
-    candidates.find(
-      (b) =>
-        b.species === record.species &&
-        b.chr === record.chr &&
-        b.strand !== record.strand,
-    ) ||
-    candidates.find(
-      (b) => b.species === record.species && b.strand !== record.strand,
-    );
-  const examples = [record, other]
-    .filter(Boolean)
-    .sort((a, b) => (a.strand === b.strand ? 0 : a.strand === "-" ? -1 : 1));
-  view.innerHTML = `<section class="strand-room" aria-label="Linked DNA strands">
-    <div class="strand-head"><h1>Linked strands</h1>
-      <p>Drag either helix up or down. The copper line follows the same aligned position in both genomes.</p>
-      <div class="strand-examples"><span>Published examples</span><div role="group" aria-label="Choose a published example">${examples.map((b) => `<button data-example="${b.id}" aria-pressed="false">${b.strand === "-" ? "Opposite directions" : "Same direction"}</button>`).join("")}</div></div>
-    </div>
-    <div class="strand-plate"><div class="strand-labels">${["human", "ape"].map((s) => `<div><span class="strand-species" id="strand-${s}-name"></span><span class="strand-address" id="strand-${s}-bp"></span></div>`).join("")}</div>
-    <canvas class="strand-canvas" aria-hidden="true"></canvas>
-    <div class="strand-scrub"><label for="strand-offset">Position in window</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div></div>
-    <details class="strand-note"><summary>About these strands</summary><p id="strand-proof"></p><p><span id="strand-reference"></span> · <a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">UCSC alignment source</a></p></details>
-    </section>`;
-  const el = (s) => view.querySelector(s);
-  const canvas = el(".strand-canvas"),
+  let offset = limit / 2,
+    angle = 0.25,
+    pin = null,
+    hover = null,
+    drag = null;
+  view.innerHTML = `<section class="strand-room" aria-label="DNA strand viewer"><h1 class="sr">DNA strand atlas</h1>
+   <div class="strand-stage">
+    <canvas class="strand-guide" aria-hidden="true"></canvas><canvas class="strand-canvas" aria-hidden="true"></canvas>
+    <p id="strand-instructions" class="sr">Drag vertically to move along the alignment. Drag sideways to rotate. Use up and down arrows for position, left and right for rotation. Press Enter to inspect.</p>
+    ${["human", "ape"].map((s, i) => `<button class="strand-object" data-side="${i}" aria-label="Inspect ${s} strand" aria-controls="strand-info" aria-describedby="strand-instructions"></button>`).join("")}
+    <div id="strand-info" class="strand-info" role="status" aria-atomic="true" hidden><span class="strand-eyebrow" id="strand-role"></span><strong id="strand-name"></strong><span id="strand-address"></span><small id="strand-accession"></small></div>
+   </div>
+   <div class="strand-dock"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button></div>
+   <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Select strands</h2><button class="strand-close" aria-label="Close selection">×</button></div>
+    <div class="strand-form"><label>Compare human with<select id="strand-species"></select></label><div class="strand-selects"><label>Human chromosome<select id="strand-chrom"></select></label><label>Aligned region<select id="strand-region"></select></label></div>
+    <div class="strand-direction" id="strand-orientation"></div>
+    <div class="strand-readouts"><div><span id="strand-human-name"></span><output id="strand-human-bp"></output></div><div><span id="strand-ape-name"></span><output id="strand-ape-bp"></output></div></div>
+    <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div>
+    <div class="strand-move"><span>View angle</span><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button><button id="strand-reset">Reset</button></div></div>
+    <div class="strand-footnote">Drag up or down to move. Drag sideways to turn. Tap a strand to identify it.</div>
+    <details class="strand-note"><summary>Alignment details</summary><p id="strand-proof"></p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Published coordinates ↗</a></details>
+    <div class="strand-menu-foot"><a id="strand-atlas-link" href="${onSelect ? "#matches" : "https://marinjursic.github.io/human-ape-chromosome-atlas/#matches"}">Chromosome atlas ↗</a><button id="strand-done">View strands</button></div>
+   </dialog></section>`;
+  const el = (s) => view.querySelector(s),
+    stage = el(".strand-stage"),
+    dialog = el("#strand-picker"),
     slider = el("#strand-offset");
-  const human = el("#strand-human-bp"),
-    ape = el("#strand-ape-bp"),
-    count = el("#strand-count");
-  function paint() {
-    const reverse = record.strand === "-";
-    const coordinates = strandPosition(
+  const targets = Array.from(view.querySelectorAll(".strand-object"));
+  const scene = makeStrandScene(stage, windows.width);
+  const names = () => ["Human", strandNames[record.species]];
+  const chroms = () => [record.chr, record.apeChr];
+  const coordinates = () =>
+    strandPosition(
       windows.starts[record.id],
       windows.width,
-      reverse,
+      record.strand === "-",
       offset,
     );
-    const texts = coordinates.map((n) => printBp.format(n) + " bp");
-    human.textContent = texts[0];
-    ape.textContent = texts[1];
+  const getInfo = () => pin ?? hover;
+  function showInfo() {
+    const side = getInfo(),
+      card = el("#strand-info");
+    card.hidden = side === null;
+    targets.forEach((b, i) =>
+      b.setAttribute("aria-pressed", String(pin === i)),
+    );
+    if (side === null) return;
+    const geometry = scene.dimensions();
+    const available = stage.clientWidth;
+    const cardW = Math.min(196, available - 24);
+    const x = geometry.centers[side] + (side ? 1 : -1) * geometry.scale * 1.28;
+    const left =
+      available < 680
+        ? geometry.centers[side] - cardW / 2
+        : side
+          ? x
+          : x - cardW;
+    card.style.left = bounded(left, 12, available - cardW - 12) + "px";
+    card.style.top = (available < 680 ? 20 : geometry.mid - 40) + "px";
+    el("#strand-role").textContent = side ? "Published partner" : "Reference";
+    el("#strand-name").textContent = names()[side] + " · chr " + chroms()[side];
+    el("#strand-address").textContent =
+      printBp.format(coordinates()[side]) + " bp";
+    el("#strand-accession").textContent = side ? record.acc : "CHM13 v2.0";
+  }
+  function paint() {
+    const d = scene.dimensions(),
+      coords = coordinates();
+    const reversed = record.strand === "-";
+    targets.forEach((button, side) => {
+      const o = side && reversed ? limit - offset : offset;
+      const top = d.mid - Math.min(11.5, o + 0.55) * d.spacing - d.scale * 0.24;
+      const bottom =
+        d.mid + Math.min(11.5, limit - o + 0.55) * d.spacing + d.scale * 0.24;
+      const width = d.scale * 2.9;
+      Object.assign(button.style, {
+        left: d.centers[side] - width / 2 + "px",
+        width: width + "px",
+        top: top + "px",
+        height: bottom - top + "px",
+      });
+    });
     slider.value = Math.round(offset);
-    count.textContent = Math.round(offset) + 1 + " / " + windows.width;
+    el("#strand-count").textContent =
+      Math.round(offset) + 1 + " / " + windows.width;
+    el("#strand-human-bp").textContent = printBp.format(coords[0]) + " bp";
+    el("#strand-ape-bp").textContent = printBp.format(coords[1]) + " bp";
     slider.setAttribute(
       "aria-valuetext",
-      count.textContent +
+      el("#strand-count").textContent +
         ". Human " +
-        texts[0] +
+        coords[0] +
         ". " +
-        strandNames[record.species] +
+        names()[1] +
         " " +
-        texts[1] +
-        ".",
+        coords[1],
     );
-    drawStrands(
-      canvas,
-      record,
-      windows.starts[record.id],
-      windows.width,
-      offset,
-    );
+    scene.render(offset, reversed, angle);
+    showInfo();
   }
-  function select(b, changed = true) {
+  function setOptions(select, items, value) {
+    select.replaceChildren(...items.map(([v, t]) => new Option(t, v)));
+    select.value = String(value);
+  }
+  const shortId = (b) => b.id.slice(-4);
+  function choose(b, update = true) {
     record = b;
     offset = limit / 2;
-    const name = strandNames[b.species];
+    pin = null;
+    hover = null;
+    const name = names()[1];
+    const cohort = options.filter((x) => x.species === b.species);
+    const chromosomes = [...new Set(cohort.map((x) => x.chr))].sort(
+      (a, b) => a - b,
+    );
+    setOptions(
+      el("#strand-chrom"),
+      chromosomes.map((v) => [v, "Chr " + v]),
+      b.chr,
+    );
+    const regions = cohort.filter((x) => x.chr === b.chr);
+    setOptions(
+      el("#strand-region"),
+      regions.map((x) => [
+        x.id,
+        shortId(x) + " · " + printBp.format(windows.starts[x.id][0] + 1),
+      ]),
+      b.id,
+    );
+    el("#strand-species").value = b.species;
+    el("#strand-pair").textContent = "Human × " + name;
+    el("#strand-open").setAttribute("aria-label", "Select strands, human and " + name + ", chromosomes " + b.chr + " and " + b.apeChr);
+    el("#strand-pair-chr").textContent = "Chr " + b.chr + " / Chr " + b.apeChr;
+    el("#strand-orientation").textContent =
+      b.strand === "-" ? "Opposite directions" : "Same direction";
     el("#strand-human-name").textContent = "Human · chr " + b.chr;
     el("#strand-ape-name").textContent = name + " · chr " + b.apeChr;
+    targets.forEach((btn, side) =>
+      btn.setAttribute(
+        "aria-label",
+        "Inspect " + names()[side] + " chromosome " + chroms()[side],
+      ),
+    );
     el("#strand-proof").textContent =
-      "These " +
-      windows.width +
-      " positions lie inside one gap-free stretch of the published alignment for " +
       b.id +
-      ". Addresses count from 1 on each assembly. Each rung marks one position. The dotted thread marks the middle of the window as you drag. The helix shapes are schematic. The model ranks whole regions.";
-    el("#strand-reference").textContent = "Human CHM13 v2.0 · " + name + " " + b.acc;
-    for (const button of view.querySelectorAll("[data-example]"))
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.example === b.id),
-      );
-    if (changed) onSelect?.(b);
+      " · Human CHM13 v2.0 and " +
+      name +
+      " " +
+      b.acc +
+      ". Each rung represents one of " +
+      windows.width +
+      " aligned positions in a gap-free stretch. Addresses count from 1. The helix shapes are schematic.";
+    if (update) onSelect?.(b);
     paint();
   }
-  for (const button of view.querySelectorAll("[data-example]"))
-    button.onclick = () => select(records[button.dataset.example]);
+  setOptions(
+    el("#strand-species"),
+    [...new Set(options.map((b) => b.species))].map((s) => [s, strandNames[s]]),
+    record.species,
+  );
+  el("#strand-species").onchange = (e) => {
+    const list = options.filter((x) => x.species === e.target.value);
+    choose(list.find((x) => x.chr === record.chr) || list[0]);
+  };
+  el("#strand-chrom").onchange = (e) =>
+    choose(
+      options.find(
+        (x) => x.species === record.species && x.chr === Number(e.target.value),
+      ),
+    );
+  el("#strand-region").onchange = (e) => choose(records[e.target.value]);
+  el("#strand-open").onclick = () => {
+    pin = null;
+    hover = null;
+    showInfo();
+    dialog.showModal();
+  };
+  for (const name of [".strand-close", "#strand-done"])
+    el(name).onclick = () => dialog.close();
+  dialog.onclick = (e) => {
+    if (e.target === dialog) {
+      const b = dialog.getBoundingClientRect();
+      if (
+        e.clientX < b.left ||
+        e.clientX > b.right ||
+        e.clientY < b.top ||
+        e.clientY > b.bottom
+      )
+        dialog.close();
+    }
+  };
+  el("#strand-reset").onclick = () => {
+    offset = limit / 2;
+    angle = 0.25;
+    paint();
+  };
   slider.oninput = () => {
     offset = Number(slider.value);
     paint();
   };
-  let drag;
-  canvas.onpointerdown = (e) => {
+  for (const [i, b] of [...view.querySelectorAll(".strand-move button")]
+    .slice(0, 2)
+    .entries())
+    b.onclick = () => {
+      angle += ((i ? 1 : -1) * Math.PI) / 8;
+      paint();
+    };
+  for (const [side, b] of targets.entries()) {
+    b.onpointerenter = (e) => {
+      if (e.pointerType === "mouse" && !drag) {
+        hover = side;
+        showInfo();
+      }
+    };
+    b.onpointerleave = () => {
+      hover = null;
+      showInfo();
+    };
+    b.onfocus = (e) => {
+      if (e.target.matches(":focus-visible")) {
+        hover = side;
+        showInfo();
+      }
+    };
+    b.onblur = () => {
+      hover = null;
+      showInfo();
+    };
+    b.onclick = (e) => {
+      if (e.detail === 0) {
+        pin = pin === side ? null : side;
+        hover = null;
+        showInfo();
+      }
+    };
+    b.onkeydown = (e) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      const sign = side && record.strand === "-" ? -1 : 1;
+      if (e.key === "ArrowLeft") angle -= Math.PI / 12;
+      else if (e.key === "ArrowRight") angle += Math.PI / 12;
+      else if (e.key === "ArrowUp")
+        offset = bounded(Math.round(offset) + sign, 0, limit);
+      else if (e.key === "ArrowDown")
+        offset = bounded(Math.round(offset) - sign, 0, limit);
+      else if (e.key === "Home") offset = 0;
+      else if (e.key === "End") offset = limit;
+      else if (e.key === "Escape") {
+        pin = null;
+        hover = null;
+      } else return;
+      e.preventDefault();
+      paint();
+    };
+  }
+  stage.onpointerdown = (e) => {
     if (drag || !e.isPrimary || e.button !== 0) return;
-    const box = canvas.getBoundingClientRect();
-    const right = e.clientX - box.left > box.width / 2;
+    const target = e.target.closest("[data-side]");
+    const side = target
+      ? Number(target.dataset.side)
+      : Number(
+          e.clientX - stage.getBoundingClientRect().left >
+            stage.clientWidth / 2,
+        );
     drag = {
       id: e.pointerId,
+      x: e.clientX,
       y: e.clientY,
+      angle,
       offset,
-      sign: right && record.strand === "-" ? -1 : 1,
-      spacing: strandLayout(box.width, box.height).spacing,
+      side,
+      target,
+      active: false,
     };
-    canvas.setPointerCapture(e.pointerId);
-    canvas.classList.add("dragging");
+    stage.setPointerCapture(e.pointerId);
   };
-  canvas.onpointermove = (e) => {
+  stage.onpointermove = (e) => {
     if (!drag || drag.id !== e.pointerId) return;
-    offset = bounded(
-      drag.offset - ((e.clientY - drag.y) * drag.sign) / drag.spacing,
-      0,
-      limit,
-    );
+    const dx = e.clientX - drag.x,
+      dy = e.clientY - drag.y;
+    if (!drag.active && Math.hypot(dx, dy) < 4) return;
+    if (!drag.active) {
+      drag.active = true;
+      drag.axis = Math.abs(dx) > Math.abs(dy) ? "rotate" : "slide";
+      pin = null;
+      hover = null;
+      stage.classList.add("dragging");
+    }
+    if (drag.axis === "rotate")
+      angle = drag.angle + dx / Math.max(55, scene.dimensions().scale * 1.2);
+    else
+      offset = bounded(
+        drag.offset -
+          (dy * (drag.side && record.strand === "-" ? -1 : 1)) /
+            scene.dimensions().spacing,
+        0,
+        limit,
+      );
     paint();
   };
-  function end(e) {
+  function finish(e) {
     if (!drag || drag.id !== e.pointerId) return;
+    const last = drag;
     drag = null;
-    canvas.classList.remove("dragging");
+    stage.classList.remove("dragging");
+    if (!last.active && e.type === "pointerup") {
+      pin = last.target && pin !== last.side ? last.side : null;
+      hover = null;
+    }
     offset = Math.round(offset);
     paint();
-    if (canvas.hasPointerCapture(e.pointerId))
-      canvas.releasePointerCapture(e.pointerId);
+    if (stage.hasPointerCapture(e.pointerId))
+      stage.releasePointerCapture(e.pointerId);
   }
-  canvas.onpointerup = end;
-  canvas.onpointercancel = end;
-  canvas.onlostpointercapture = end;
-  select(record, false);
-  const observer = new ResizeObserver(paint);
-  observer.observe(canvas);
-  return () => observer.disconnect();
+  stage.onpointerup = finish;
+  stage.onpointercancel = finish;
+  stage.onlostpointercapture = finish;
+  choose(record, false);
+  const observe = new ResizeObserver(paint);
+  observe.observe(stage);
+  return () => {
+    observe.disconnect();
+    if (dialog.open) dialog.close();
+    scene.dispose();
+  };
 }
 
-mountStrands(document.querySelector("#view"),{"width": 121, "starts": {"TB0006": [32038018, 32293433], "TB0010": [46899975, 80937638]}},{"TB0006": {"id": "TB0006", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [31694060, 32382097], "a": [31948878, 32620553], "strand": "+", "chain": 4, "part": 16}, "TB0010": {"id": "TB0010", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [44776715, 49023357], "a": [78808368, 83063340], "strand": "-", "chain": 24, "part": 1}},"TB0010");</script><script type="text/plain" class="font-license">Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts) DMSans-Italic[opsz,wght].ttf: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
+mountStrands(document.querySelector("#view"),{"width": 121, "starts": {"TC0001": [39768134, 191074129], "TC0002": [48525895, 182335600], "TC0003": [60998940, 169885177], "TC0004": [75292759, 155564338], "TC0005": [33585828, 33971350], "TC0006": [38769210, 39124744], "TC0007": [43166884, 43500021], "TC0008": [43789521, 44123308], "TC0009": [44411600, 44720026], "TC0010": [46917224, 84292264], "TC0011": [56064599, 77290425], "TC0012": [56893292, 76456132], "TC0013": [61708070, 71623384], "TC0014": [66579381, 66763917], "TC0015": [69403991, 63988212], "TC0016": [72142957, 61298190], "TC0017": [72483919, 60996927], "TC0018": [72649649, 60847575], "TC0019": [75318285, 58169204], "TC0020": [34539856, 81477282], "TC0021": [39095881, 56330194], "TC0022": [39146939, 77161713], "TC0023": [39272281, 77021607], "TC0024": [39331501, 56072552], "TC0025": [39418381, 76855324], "TC0026": [39673077, 55793912], "TC0027": [40121885, 52816409], "TC0028": [40315705, 55272039], "TC0029": [41092432, 55879108], "TC0030": [41473926, 56416531], "TC0031": [42547798, 52454032], "TC0032": [42946397, 55233949], "TC0033": [43465375, 56315858], "TC0034": [43638011, 77030793], "TC0035": [43943630, 55819027], "TC0036": [43979638, 76733857], "TC0037": [44134152, 55489434], "TC0038": [44414580, 55340859], "TC0039": [44286238, 55641162], "TC0040": [47514651, 54622674], "TC0041": [48346875, 56578687], "TC0042": [77402148, 52464473], "TC0043": [77785274, 55228387], "TC0044": [78039797, 52815142], "TC0045": [78459099, 55757888], "TC0046": [78934484, 56205587], "TC0047": [78939560, 77095363], "TC0048": [79425275, 56509705], "TC0049": [31778184, 44725179], "TC0050": [35025029, 47951248], "TC0051": [37645114, 50632317], "TC0052": [38239855, 51240604], "TC0053": [38666642, 55005094], "TC0054": [38732627, 51795279], "TC0055": [39077599, 54246325], "TC0056": [41643236, 53449349], "TC0057": [44665403, 56550800], "TC0058": [46404389, 58387967], "TC0059": [46637163, 58667623], "TC0060": [46896553, 58933526], "TC0061": [47170057, 59762196], "TC0062": [47454162, 59433588], "TC0063": [48086761, 60158998], "TC0064": [48655060, 59423310], "TC0065": [49901682, 61355957], "TC0066": [50949009, 62437877], "TC0067": [53549130, 65088574], "TC0068": [56591599, 68069811], "TC0069": [57357327, 68857799], "TC0070": [58029457, 69466590], "TC0071": [62124623, 73543386], "TC0072": [69749301, 81091864], "TC0073": [74039547, 85407705], "TC0074": [37580490, 37478074], "TC0075": [42634089, 42482613], "TC0076": [45144507, 45003181], "TC0077": [48568157, 54940180], "TC0078": [51561316, 57958823], "TC0079": [52812849, 59086618], "TC0080": [55140114, 61401358], "TC0081": [58860089, 65309868], "TC0082": [64435514, 70864883], "TC0083": [67821658, 74287154], "TC0084": [69119010, 75578543], "TC0085": [74560759, 81019016], "TC0086": [31282709, 34922196], "TC0087": [32135934, 35870713], "TC0088": [32392034, 40600378], "TC0089": [32413146, 37373354], "TC0090": [33085279, 40345749], "TC0091": [34103512, 40625301], "TC0092": [34401274, 40306052], "TC0093": [34819454, 38635332], "TC0094": [34881370, 38521390], "TC0095": [35509747, 40632098], "TC0096": [38308864, 43489055], "TC0097": [38579869, 43840877], "TC0098": [38839668, 44154425], "TC0099": [52700041, 44932863], "TC0100": [54500794, 46697125], "TC0101": [57470414, 49639170], "TC0102": [60345958, 52501361], "TC0103": [67144733, 59378811], "TC0104": [74300177, 66551738], "TC0105": [76953396, 71542435], "TC0108": [30574368, 36069089], "TC0109": [31575053, 36561943], "TC0110": [34372614, 38858003], "TC0111": [50984835, 55491146], "TG0001": [44847058, 194960288], "TG0002": [46902008, 192955911], "TG0003": [47117918, 192714055], "TG0004": [48922720, 190927691], "TG0005": [61395341, 178471821], "TG0006": [75291161, 164519699], "TG0007": [32679298, 40795014], "TG0008": [38568389, 46631682], "TG0009": [44853000, 52899039], "TG0010": [46844742, 54886150], "TG0011": [48299429, 56347831], "TG0012": [56064599, 73809726], "TG0013": [56890203, 72965333], "TG0014": [61705727, 68105558], "TG0015": [66579258, 63281122], "TG0016": [67425941, 62434091], "TG0017": [70002962, 59861496], "TG0018": [72123931, 57783883], "TG0019": [72518712, 57372103], "TG0020": [33010884, 30948562], "TG0021": [36002220, 26994332], "TG0022": [33847653, 29512859], "TG0023": [38472882, 31642368], "TG0024": [38803600, 24217799], "TG0025": [38836422, 29724601], "TG0026": [39068242, 23938348], "TG0027": [39138951, 29921511], "TG0028": [41415192, 23934931], "TG0029": [43639343, 23733089], "TG0030": [43991299, 23304310], "TG0031": [78459099, 23299333], "TG0032": [78997433, 23852415], "TG0033": [37084402, 82070916], "TG0034": [37433671, 81713273], "TG0035": [37839443, 81315753], "TG0036": [38217265, 80911996], "TG0037": [38687345, 80438424], "TG0038": [39105071, 80203151], "TG0039": [41569223, 73442080], "TG0040": [41986632, 73264166], "TG0041": [44710907, 71625167], "TG0042": [46371415, 69905080], "TG0043": [46872948, 69340074], "TG0044": [47452250, 68870770], "TG0045": [48067061, 68026186], "TG0046": [48657156, 68880833], "TG0047": [49901681, 66843358], "TG0048": [50937725, 69609127], "TG0049": [50949270, 65755366], "TG0050": [51277506, 65364862], "TG0051": [53853348, 62664932], "TG0052": [56444155, 60061476], "TG0053": [56891053, 59643106], "TG0054": [57266252, 59253524], "TG0055": [61863661, 54739720], "TG0056": [69749362, 46871858], "TG0057": [74042166, 42571277], "TG0058": [33874238, 48964549], "TG0059": [37609683, 52680279], "TG0060": [42633672, 57691299], "TG0061": [45133504, 60213432], "TG0062": [47116266, 62295409], "TG0063": [50054482, 65342976], "TG0064": [51543035, 66908478], "TG0065": [52813722, 68029019], "TG0066": [55140585, 70344792], "TG0067": [58693312, 74120863], "TG0068": [61621370, 77046188], "TG0069": [62347862, 77760963], "TG0070": [62729390, 78131149], "TG0071": [63541916, 79016016], "TG0072": [63689358, 30759414], "TG0073": [64118773, 79568324], "TG0074": [65882013, 81338176], "TG0075": [72355709, 87834909], "TG0076": [31336246, 36666537], "TG0077": [38266948, 74278403], "TG0078": [38897833, 75004272], "TG0079": [39082888, 75249128], "TG0080": [52700175, 75959055], "TG0081": [57348582, 80621068], "TG0082": [62741383, 86075897], "TG0083": [64355567, 87696463], "TG0084": [68767254, 92084143], "TG0085": [74277769, 97714922], "TG0086": [76968554, 100610167], "TG0087": [78012140, 101681440], "TG0088": [43241418, 72290375], "TG0089": [44273211, 73303865], "TG0090": [45894952, 74935449], "TG0091": [60088460, 89216110], "TG0092": [76111550, 105243889], "TG0093": [79582264, 108642682], "TB0001": [39768139, 186923991], "TB0002": [48525172, 178190779], "TB0003": [60134538, 166600449], "TB0004": [71316353, 155445379], "TB0005": [75292758, 151436614], "TB0006": [32038018, 32293433], "TB0007": [33585831, 33804604], "TB0008": [39216572, 39438363], "TB0009": [44173315, 44394674], "TB0010": [46899975, 80937638], "TB0011": [56065623, 77239157], "TB0012": [56894638, 76402815], "TB0013": [61708074, 71539068], "TB0014": [66615681, 66653689], "TB0015": [67979014, 65339872], "TB0016": [69841646, 63496137], "TB0017": [71260768, 62076200], "TB0018": [72244574, 61148352], "TB0019": [75172791, 58248140], "TB0020": [34382851, 91391770], "TB0021": [38657497, 87208300], "TB0022": [43483633, 59620523], "TB0023": [43569092, 86939946], "TB0024": [44227765, 58848464], "TB0025": [43978875, 86576383], "TB0026": [44836867, 58225809], "TB0027": [47782957, 53768630], "TB0028": [33862602, 48346214], "TB0029": [37126012, 51604277], "TB0030": [37289121, 51791166], "TB0031": [37719503, 52195255], "TB0032": [38287081, 52767073], "TB0033": [38736121, 53279983], "TB0034": [39057855, 57556086], "TB0035": [39408273, 57183989], "TB0036": [44652256, 59864583], "TB0037": [46404793, 61715582], "TB0038": [46896546, 62261395], "TB0039": [48133107, 65549469], "TB0040": [49996469, 64205066], "TB0041": [53573544, 68419947], "TB0042": [56591592, 71405889], "TB0043": [57357718, 72190362], "TB0044": [58032278, 72807282], "TB0045": [62125579, 76863990], "TB0046": [69747266, 84400770], "TB0047": [74039547, 88720350], "TB0048": [37581484, 37896813], "TB0049": [41813413, 42085315], "TB0050": [43394073, 43669722], "TB0051": [44211732, 44510094], "TB0052": [45185820, 45426731], "TB0053": [48568774, 50785760], "TB0054": [52812757, 54933638], "TB0055": [55139481, 57247611], "TB0056": [57465647, 59725106], "TB0057": [59953768, 62254321], "TB0058": [61980532, 64294183], "TB0059": [65041011, 67369190], "TB0060": [67821658, 70176300], "TB0061": [31273165, 34091008], "TB0062": [32135930, 35080901], "TB0063": [33125594, 38553031], "TB0064": [33348467, 38376160], "TB0065": [38280554, 54892861], "TB0066": [38579872, 55272383], "TB0067": [38838748, 55584758], "TB0068": [55696409, 59354551], "TB0069": [60357661, 63990119], "TB0070": [62751686, 66427670], "TB0071": [65046218, 68738829], "TB0072": [69446138, 73132289], "TB0073": [73278758, 77013195], "TB0074": [74840428, 78585659], "TB0075": [76955365, 83020957], "TB0076": [33073635, 51294728], "TB0077": [38396484, 56654057], "TB0078": [41827708, 60098329], "TB0079": [43597515, 61873202], "TB0080": [45899656, 64198150], "TB0081": [62557539, 80934256], "TB0082": [78593071, 96967835], "TB0083": [79571234, 97942799], "TB0084": [30346372, 33035646], "TB0085": [30566136, 33251929], "TB0086": [31566893, 35315913], "TB0087": [34409365, 37992946], "TB0088": [38659215, 42289668], "TB0089": [45553714, 49176502], "TB0090": [49968418, 53568156], "TB0091": [58196291, 61782549]}},{"TC0001": {"id": "TC0001", "species": "chimp", "chr": 1, "apeChr": "1", "acc": "CM054434.2", "hSize": 248387328, "aSize": 231299448, "h": [32305888, 47230502], "a": [183602267, 198523127], "strand": "-", "chain": 1, "part": 29}, "TC0002": {"id": "TC0002", "species": "chimp", "chr": 1, "apeChr": "1", "acc": "CM054434.2", "hSize": 248387328, "aSize": 231299448, "h": [47244562, 49807349], "a": [181078420, 183602267], "strand": "-", "chain": 1, "part": 30}, "TC0003": {"id": "TC0003", "species": "chimp", "chr": 1, "apeChr": "1", "acc": "CM054434.2", "hSize": 248387328, "aSize": 231299448, "h": [49818407, 72179595], "a": [158714169, 181078106], "strand": "-", "chain": 1, "part": 31}, "TC0004": {"id": "TC0004", "species": "chimp", "chr": 1, "apeChr": "1", "acc": "CM054434.2", "hSize": 248387328, "aSize": 231299448, "h": [72179599, 78406041], "a": [152439037, 158659892], "strand": "-", "chain": 1, "part": 32}, "TC0005": {"id": "TC0005", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [32398102, 34773676], "a": [32800176, 35144723], "strand": "+", "chain": 5, "part": 19}, "TC0006": {"id": "TC0006", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [34795326, 42743303], "a": [35144735, 43097991], "strand": "+", "chain": 5, "part": 20}, "TC0007": {"id": "TC0007", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [42763826, 43570064], "a": [43097991, 43899723], "strand": "+", "chain": 5, "part": 21}, "TC0008": {"id": "TC0008", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [43570064, 44009100], "a": [43910687, 44347058], "strand": "+", "chain": 5, "part": 22}, "TC0009": {"id": "TC0009", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [44046758, 44776564], "a": [44349496, 45083963], "strand": "+", "chain": 5, "part": 23}, "TC0010": {"id": "TC0010", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [44776712, 49057857], "a": [82144018, 86433010], "strand": "-", "chain": 25, "part": 1}, "TC0011": {"id": "TC0011", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [55303190, 56826130], "a": [76536077, 78053169], "strand": "-", "chain": 25, "part": 3}, "TC0012": {"id": "TC0012", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [56828440, 56958266], "a": [76390924, 76521558], "strand": "-", "chain": 25, "part": 4}, "TC0013": {"id": "TC0013", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [56958266, 66457995], "a": [66862412, 76377451], "strand": "-", "chain": 25, "part": 5}, "TC0014": {"id": "TC0014", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [66480973, 66677843], "a": [66670911, 66862406], "strand": "-", "chain": 25, "part": 6}, "TC0015": {"id": "TC0015", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [66780572, 72027532], "a": [61381320, 66599771], "strand": "-", "chain": 25, "part": 8}, "TC0016": {"id": "TC0016", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [72070041, 72215994], "a": [61224824, 61374263], "strand": "-", "chain": 25, "part": 9}, "TC0017": {"id": "TC0017", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [72401249, 72566711], "a": [60914717, 61079744], "strand": "-", "chain": 25, "part": 12}, "TC0018": {"id": "TC0018", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [72582724, 72716695], "a": [60778873, 60914698], "strand": "-", "chain": 25, "part": 13}, "TC0019": {"id": "TC0019", "species": "chimp", "chr": 4, "apeChr": "3", "acc": "CM054437.2", "hSize": 193574945, "aSize": 191670129, "h": [72735341, 77901351], "a": [55548318, 60760269], "strand": "-", "chain": 25, "part": 14}, "TC0020": {"id": "TC0020", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [30315213, 38764621], "a": [77253698, 85709162], "strand": "-", "chain": 14, "part": 14}, "TC0021": {"id": "TC0021", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [38976189, 39215695], "a": [56208413, 56451668], "strand": "-", "chain": 43, "part": 1}, "TC0022": {"id": "TC0022", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [39078304, 39215695], "a": [77093115, 77228786], "strand": "-", "chain": 14, "part": 16}, "TC0023": {"id": "TC0023", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [39215695, 39328988], "a": [76961703, 77075364], "strand": "-", "chain": 14, "part": 17}, "TC0024": {"id": "TC0024", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [39215695, 39447429], "a": [55957676, 56190669], "strand": "-", "chain": 43, "part": 2}, "TC0025": {"id": "TC0025", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [39346415, 39490469], "a": [76783349, 76923673], "strand": "-", "chain": 14, "part": 18}, "TC0026": {"id": "TC0026", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [39518407, 39827869], "a": [55628991, 55957374], "strand": "-", "chain": 43, "part": 3}, "TC0027": {"id": "TC0027", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [40065429, 40178462], "a": [52760320, 52872279], "strand": "+", "chain": 516, "part": 1}, "TC0028": {"id": "TC0028", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [40182295, 40449236], "a": [55135308, 55406570], "strand": "-", "chain": 43, "part": 5}, "TC0029": {"id": "TC0029", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [40863029, 41321957], "a": [55635692, 56116258], "strand": "+", "chain": 58, "part": 3}, "TC0030": {"id": "TC0030", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [41321957, 41626017], "a": [56259325, 56568447], "strand": "+", "chain": 58, "part": 4}, "TC0031": {"id": "TC0031", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [42447703, 42648014], "a": [52348459, 52554128], "strand": "-", "chain": 43, "part": 10}, "TC0032": {"id": "TC0032", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [42848201, 43044704], "a": [55135308, 55335928], "strand": "+", "chain": 49, "part": 7}, "TC0033": {"id": "TC0033", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [43217941, 43712912], "a": [56075138, 56568447], "strand": "-", "chain": 14, "part": 25}, "TC0034": {"id": "TC0034", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [43568681, 43707463], "a": [76961703, 77097398], "strand": "-", "chain": 450, "part": 1}, "TC0035": {"id": "TC0035", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [43712912, 44174469], "a": [55580142, 56056867], "strand": "-", "chain": 14, "part": 26}, "TC0036": {"id": "TC0036", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [43929546, 44029852], "a": [76678207, 76783347], "strand": "-", "chain": 513, "part": 1}, "TC0037": {"id": "TC0037", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [44053997, 44214428], "a": [55408518, 55569232], "strand": "+", "chain": 49, "part": 9}, "TC0038": {"id": "TC0038", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [44216507, 44612756], "a": [55135308, 55538263], "strand": "-", "chain": 14, "part": 27}, "TC0039": {"id": "TC0039", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [44225399, 44347199], "a": [55580142, 55700598], "strand": "+", "chain": 49, "part": 10}, "TC0040": {"id": "TC0040", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [47449633, 47579819], "a": [54535275, 54713538], "strand": "-", "chain": 14, "part": 33}, "TC0041": {"id": "TC0041", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [48225206, 48465263], "a": [56457379, 56697840], "strand": "+", "chain": 49, "part": 11}, "TC0042": {"id": "TC0042", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [77315712, 77488706], "a": [52377623, 52554128], "strand": "-", "chain": 14, "part": 38}, "TC0043": {"id": "TC0043", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [77695598, 77875072], "a": [55135308, 55303008], "strand": "+", "chain": 29, "part": 5}, "TC0044": {"id": "TC0044", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [77984557, 78095159], "a": [52760320, 52870087], "strand": "-", "chain": 391, "part": 1}, "TC0045": {"id": "TC0045", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [78360753, 78557566], "a": [55657146, 55865516], "strand": "+", "chain": 29, "part": 8}, "TC0046": {"id": "TC0046", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [78693775, 79175315], "a": [55965148, 56449944], "strand": "+", "chain": 29, "part": 10}, "TC0047": {"id": "TC0047", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [78804469, 79074772], "a": [76961703, 77228786], "strand": "+", "chain": 49, "part": 22}, "TC0048": {"id": "TC0048", "species": "chimp", "chr": 9, "apeChr": "11", "acc": "CM054445.2", "hSize": 150617247, "aSize": 118863153, "h": [79366100, 79484572], "a": [56449944, 56568447], "strand": "+", "chain": 29, "part": 11}, "TC0049": {"id": "TC0049", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [30701982, 32854507], "a": [43655252, 45796741], "strand": "+", "chain": 9, "part": 11}, "TC0050": {"id": "TC0050", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [32873691, 37176488], "a": [45796741, 50107462], "strand": "+", "chain": 9, "part": 12}, "TC0051": {"id": "TC0051", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [37243491, 38046858], "a": [50233155, 51030539], "strand": "+", "chain": 9, "part": 16}, "TC0052": {"id": "TC0052", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [38046858, 38432855], "a": [51040621, 51434053], "strand": "+", "chain": 9, "part": 17}, "TC0053": {"id": "TC0053", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [38591447, 38741959], "a": [54929746, 55078054], "strand": "-", "chain": 84, "part": 1}, "TC0054": {"id": "TC0054", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [38660128, 38805106], "a": [51722239, 51865390], "strand": "+", "chain": 9, "part": 20}, "TC0055": {"id": "TC0055", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [39011815, 39142851], "a": [54173897, 54318651], "strand": "-", "chain": 84, "part": 4}, "TC0056": {"id": "TC0056", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [41424216, 41862583], "a": [53252511, 53682151], "strand": "-", "chain": 84, "part": 12}, "TC0057": {"id": "TC0057", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [43199276, 46131651], "a": [55078062, 58028507], "strand": "+", "chain": 9, "part": 27}, "TC0058": {"id": "TC0058", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [46222537, 46586362], "a": [58208457, 58573732], "strand": "+", "chain": 9, "part": 29}, "TC0059": {"id": "TC0059", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [46586850, 46687597], "a": [58611901, 58720368], "strand": "+", "chain": 9, "part": 30}, "TC0060": {"id": "TC0060", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [46804264, 46988963], "a": [58838216, 59025516], "strand": "+", "chain": 9, "part": 32}, "TC0061": {"id": "TC0061", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [47110976, 47218707], "a": [59710119, 59817881], "strand": "-", "chain": 100, "part": 1}, "TC0062": {"id": "TC0062", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [47261095, 47647350], "a": [59240042, 59629199], "strand": "-", "chain": 100, "part": 3}, "TC0063": {"id": "TC0063", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [47758661, 48414983], "a": [59825969, 60486668], "strand": "-", "chain": 59, "part": 4}, "TC0064": {"id": "TC0064", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [48472429, 48837812], "a": [59240055, 59607932], "strand": "+", "chain": 9, "part": 37}, "TC0065": {"id": "TC0065", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [48908957, 50894529], "a": [60364992, 62357044], "strand": "+", "chain": 9, "part": 39}, "TC0066": {"id": "TC0066", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [50894538, 51003601], "a": [62381927, 62493888], "strand": "+", "chain": 9, "part": 40}, "TC0067": {"id": "TC0067", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [51004123, 56094258], "a": [62555724, 67636550], "strand": "+", "chain": 9, "part": 41}, "TC0068": {"id": "TC0068", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [56180402, 57002917], "a": [67652282, 68491857], "strand": "+", "chain": 9, "part": 43}, "TC0069": {"id": "TC0069", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [57002917, 57711858], "a": [68502041, 69212077], "strand": "+", "chain": 9, "part": 44}, "TC0070": {"id": "TC0070", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [57773164, 58285872], "a": [69213027, 69724859], "strand": "+", "chain": 9, "part": 45}, "TC0071": {"id": "TC0071", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [58312146, 65937222], "a": [69724864, 77334743], "strand": "+", "chain": 9, "part": 46}, "TC0072": {"id": "TC0072", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [65973062, 73525849], "a": [77334743, 84880205], "strand": "+", "chain": 9, "part": 47}, "TC0073": {"id": "TC0073", "species": "chimp", "chr": 10, "apeChr": "8", "acc": "CM054442.2", "hSize": 134758134, "aSize": 146288486, "h": [73525849, 74553367], "a": [84893151, 85925328], "strand": "+", "chain": 9, "part": 48}, "TC0074": {"id": "TC0074", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [34553094, 40608008], "a": [34455938, 40487663], "strand": "+", "chain": 13, "part": 25}, "TC0075": {"id": "TC0075", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [40669132, 44599266], "a": [40522579, 44457436], "strand": "+", "chain": 13, "part": 27}, "TC0076": {"id": "TC0076", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [44601714, 45687422], "a": [44457743, 45531344], "strand": "-", "chain": 51, "part": 1}, "TC0077": {"id": "TC0077", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [45687422, 51449014], "a": [52058022, 57820152], "strand": "+", "chain": 13, "part": 28}, "TC0078": {"id": "TC0078", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [51424529, 51698225], "a": [57822261, 58089610], "strand": "-", "chain": 176, "part": 1}, "TC0079": {"id": "TC0079", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [51717660, 53908159], "a": [57995088, 60190971], "strand": "+", "chain": 13, "part": 33}, "TC0080": {"id": "TC0080", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [53923040, 56357310], "a": [60191475, 62614540], "strand": "+", "chain": 13, "part": 34}, "TC0081": {"id": "TC0081", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [56357310, 61362990], "a": [62811696, 67813251], "strand": "+", "chain": 13, "part": 35}, "TC0082": {"id": "TC0082", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [61380193, 67490957], "a": [67813268, 73923096], "strand": "+", "chain": 13, "part": 36}, "TC0083": {"id": "TC0083", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [67490966, 68152516], "a": [73952613, 74617967], "strand": "+", "chain": 13, "part": 37}, "TC0084": {"id": "TC0084", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [68181336, 70056805], "a": [74617972, 76530101], "strand": "+", "chain": 13, "part": 38}, "TC0085": {"id": "TC0085", "species": "chimp", "chr": 13, "apeChr": "14", "acc": "CM054448.2", "hSize": 113566686, "aSize": 120149342, "h": [70070289, 79051351], "a": [76530110, 85514475], "strand": "+", "chain": 13, "part": 39}, "TC0086": {"id": "TC0086", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [30611024, 31954516], "a": [34261812, 35595889], "strand": "+", "chain": 19, "part": 37}, "TC0087": {"id": "TC0087", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [31956648, 32315380], "a": [35684366, 36046545], "strand": "+", "chain": 19, "part": 38}, "TC0088": {"id": "TC0088", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [32337373, 32446817], "a": [40546090, 40662408], "strand": "-", "chain": 57, "part": 1}, "TC0089": {"id": "TC0089", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [32357244, 32469169], "a": [37315433, 37428794], "strand": "+", "chain": 19, "part": 39}, "TC0090": {"id": "TC0090", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [32975479, 33195102], "a": [40235383, 40457793], "strand": "+", "chain": 19, "part": 44}, "TC0091": {"id": "TC0091", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [34026428, 34180717], "a": [40546090, 40707728], "strand": "+", "chain": 340, "part": 2}, "TC0092": {"id": "TC0092", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [34330356, 34472304], "a": [40235383, 40375215], "strand": "-", "chain": 70, "part": 1}, "TC0093": {"id": "TC0093", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [34756683, 34882347], "a": [38568678, 38696199], "strand": "+", "chain": 144, "part": 6}, "TC0094": {"id": "TC0094", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [34829370, 34933491], "a": [38463998, 38568492], "strand": "-", "chain": 658, "part": 1}, "TC0095": {"id": "TC0095", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [35424163, 35595453], "a": [40546090, 40717297], "strand": "+", "chain": 19, "part": 48}, "TC0096": {"id": "TC0096", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [38138396, 38479454], "a": [43312612, 43662784], "strand": "+", "chain": 19, "part": 58}, "TC0097": {"id": "TC0097", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [38479454, 38680406], "a": [43746705, 43945637], "strand": "+", "chain": 19, "part": 59}, "TC0098": {"id": "TC0098", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [38680431, 38999027], "a": [43995093, 44318134], "strand": "+", "chain": 19, "part": 60}, "TC0099": {"id": "TC0099", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [52263385, 53136939], "a": [44498888, 45352076], "strand": "+", "chain": 19, "part": 64}, "TC0100": {"id": "TC0100", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [53208755, 55792955], "a": [45399947, 47985241], "strand": "+", "chain": 19, "part": 66}, "TC0101": {"id": "TC0101", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [55811746, 59129204], "a": [47985248, 51302756], "strand": "+", "chain": 19, "part": 67}, "TC0102": {"id": "TC0102", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [59143148, 61548889], "a": [51302756, 53706855], "strand": "+", "chain": 19, "part": 68}, "TC0103": {"id": "TC0103", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [61548889, 72740699], "a": [53756535, 64978635], "strand": "+", "chain": 19, "part": 69}, "TC0104": {"id": "TC0104", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [72740699, 75859777], "a": [64992165, 68118163], "strand": "+", "chain": 19, "part": 70}, "TC0105": {"id": "TC0105", "species": "chimp", "chr": 16, "apeChr": "18", "acc": "CM054452.2", "hSize": 96330374, "aSize": 94528409, "h": [76014642, 77892271], "a": [70597213, 72486226], "strand": "-", "chain": 36, "part": 4}, "TC0108": {"id": "TC0108", "species": "chimp", "chr": 20, "apeChr": "21", "acc": "CM054455.2", "hSize": 66210255, "aSize": 78115444, "h": [30523590, 30625255], "a": [36019662, 36129309], "strand": "+", "chain": 20, "part": 30}, "TC0109": {"id": "TC0109", "species": "chimp", "chr": 20, "apeChr": "21", "acc": "CM054455.2", "hSize": 66210255, "aSize": 78115444, "h": [31518907, 31631320], "a": [36499689, 36633988], "strand": "+", "chain": 20, "part": 33}, "TC0110": {"id": "TC0110", "species": "chimp", "chr": 20, "apeChr": "21", "acc": "CM054455.2", "hSize": 66210255, "aSize": 78115444, "h": [32886916, 35858434], "a": [37386351, 40337444], "strand": "+", "chain": 20, "part": 38}, "TC0111": {"id": "TC0111", "species": "chimp", "chr": 20, "apeChr": "21", "acc": "CM054455.2", "hSize": 66210255, "aSize": 78115444, "h": [35861347, 66108445], "a": [40358493, 70633812], "strand": "+", "chain": 20, "part": 39}, "TG0001": {"id": "TG0001", "species": "gorilla", "chr": 1, "apeChr": "1", "acc": "CM055446.2", "hSize": 248387328, "aSize": 243847345, "h": [42998720, 46695517], "a": [193091715, 196816907], "strand": "-", "chain": 2, "part": 32}, "TG0002": {"id": "TG0002", "species": "gorilla", "chr": 1, "apeChr": "1", "acc": "CM055446.2", "hSize": 248387328, "aSize": 243847345, "h": [46798633, 47005505], "a": [192848926, 193062315], "strand": "-", "chain": 2, "part": 34}, "TG0003": {"id": "TG0003", "species": "gorilla", "chr": 1, "apeChr": "1", "acc": "CM055446.2", "hSize": 248387328, "aSize": 243847345, "h": [47005505, 47230453], "a": [192607283, 192835748], "strand": "-", "chain": 2, "part": 35}, "TG0004": {"id": "TG0004", "species": "gorilla", "chr": 1, "apeChr": "1", "acc": "CM055446.2", "hSize": 248387328, "aSize": 243847345, "h": [47244562, 50600999], "a": [189236810, 192593135], "strand": "-", "chain": 2, "part": 37}, "TG0005": {"id": "TG0005", "species": "gorilla", "chr": 1, "apeChr": "1", "acc": "CM055446.2", "hSize": 248387328, "aSize": 243847345, "h": [50611205, 72179599], "a": [167682991, 189236796], "strand": "-", "chain": 2, "part": 38}, "TG0006": {"id": "TG0006", "species": "gorilla", "chr": 1, "apeChr": "1", "acc": "CM055446.2", "hSize": 248387328, "aSize": 243847345, "h": [72179599, 78402845], "a": [161384644, 167629483], "strand": "-", "chain": 2, "part": 39}, "TG0007": {"id": "TG0007", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [31811475, 33547242], "a": [39947359, 41657923], "strand": "+", "chain": 4, "part": 15}, "TG0008": {"id": "TG0008", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [33566836, 43570064], "a": [41660910, 51612826], "strand": "+", "chain": 4, "part": 16}, "TG0009": {"id": "TG0009", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [43570064, 46136139], "a": [51623795, 54202933], "strand": "+", "chain": 4, "part": 17}, "TG0010": {"id": "TG0010", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [46148397, 47541141], "a": [54202933, 55577001], "strand": "+", "chain": 4, "part": 18}, "TG0011": {"id": "TG0011", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [47541141, 49057839], "a": [55587459, 57102113], "strand": "+", "chain": 4, "part": 19}, "TG0012": {"id": "TG0012", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [55303190, 56826130], "a": [73043187, 74569088], "strand": "-", "chain": 32, "part": 2}, "TG0013": {"id": "TG0013", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [56826953, 56953574], "a": [72902136, 73028533], "strand": "-", "chain": 32, "part": 3}, "TG0014": {"id": "TG0014", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [56953574, 66458001], "a": [63379468, 72890621], "strand": "-", "chain": 32, "part": 4}, "TG0015": {"id": "TG0015", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [66480973, 66677843], "a": [63178460, 63379468], "strand": "-", "chain": 32, "part": 5}, "TG0016": {"id": "TG0016", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [66688014, 68163195], "a": [61694227, 63170288], "strand": "-", "chain": 32, "part": 6}, "TG0017": {"id": "TG0017", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [68171474, 71834571], "a": [58036654, 61679759], "strand": "-", "chain": 32, "part": 7}, "TG0018": {"id": "TG0018", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [71857724, 72390229], "a": [57497000, 58036654], "strand": "-", "chain": 32, "part": 8}, "TG0019": {"id": "TG0019", "species": "gorilla", "chr": 4, "apeChr": "3", "acc": "CM055449.2", "hSize": 193574945, "aSize": 215373162, "h": [72440946, 72596600], "a": [57293244, 57447636], "strand": "-", "chain": 32, "part": 10}, "TG0020": {"id": "TG0020", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [32392488, 33629402], "a": [30334195, 31564943], "strand": "+", "chain": 16, "part": 1}, "TG0021": {"id": "TG0021", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [33541356, 38463206], "a": [24521899, 29455843], "strand": "-", "chain": 27, "part": 15}, "TG0022": {"id": "TG0022", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [33788844, 33906583], "a": [29455843, 29571562], "strand": "-", "chain": 618, "part": 1}, "TG0023": {"id": "TG0023", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [38381526, 38564360], "a": [31559702, 31733506], "strand": "-", "chain": 118, "part": 3}, "TG0024": {"id": "TG0024", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [38686772, 38920549], "a": [24107773, 24312374], "strand": "-", "chain": 27, "part": 18}, "TG0025": {"id": "TG0025", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [38775364, 38897601], "a": [29670221, 29779609], "strand": "+", "chain": 74, "part": 5}, "TG0026": {"id": "TG0026", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [38920911, 39215695], "a": [23792313, 24087903], "strand": "-", "chain": 27, "part": 19}, "TG0027": {"id": "TG0027", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [39062329, 39215695], "a": [29852127, 29998099], "strand": "+", "chain": 74, "part": 8}, "TG0028": {"id": "TG0028", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [41321957, 41508548], "a": [23843189, 24032378], "strand": "+", "chain": 58, "part": 6}, "TG0029": {"id": "TG0029", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [43571973, 43706899], "a": [23669785, 23793326], "strand": "-", "chain": 299, "part": 1}, "TG0030": {"id": "TG0030", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [43856930, 44125789], "a": [23169540, 23444690], "strand": "-", "chain": 164, "part": 1}, "TG0031": {"id": "TG0031", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [78360753, 78557566], "a": [23197782, 23399822], "strand": "+", "chain": 60, "part": 3}, "TG0032": {"id": "TG0032", "species": "gorilla", "chr": 9, "apeChr": "13", "acc": "CM055459.2", "hSize": 150617247, "aSize": 134695396, "h": [78805031, 79189956], "a": [23669785, 24045233], "strand": "+", "chain": 60, "part": 8}, "TG0033": {"id": "TG0033", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [36992727, 37176199], "a": [81981494, 82162377], "strand": "-", "chain": 25, "part": 2}, "TG0034": {"id": "TG0034", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [37245556, 37621907], "a": [81523482, 81892325], "strand": "-", "chain": 25, "part": 4}, "TG0035": {"id": "TG0035", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [37631922, 38046858], "a": [81106812, 81523482], "strand": "-", "chain": 25, "part": 5}, "TG0036": {"id": "TG0036", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [38046858, 38387794], "a": [80741772, 81096725], "strand": "-", "chain": 25, "part": 6}, "TG0037": {"id": "TG0037", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [38625892, 38748919], "a": [80376690, 80502541], "strand": "-", "chain": 25, "part": 8}, "TG0038": {"id": "TG0038", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [39025395, 39184868], "a": [80129371, 80294237], "strand": "-", "chain": 25, "part": 11}, "TG0039": {"id": "TG0039", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [41424216, 41714521], "a": [73373898, 73495441], "strand": "-", "chain": 25, "part": 18}, "TG0040": {"id": "TG0040", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [41912569, 42060795], "a": [73190934, 73317450], "strand": "-", "chain": 25, "part": 20}, "TG0041": {"id": "TG0041", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [43290284, 46131651], "a": [70188266, 73027627], "strand": "-", "chain": 25, "part": 22}, "TG0042": {"id": "TG0042", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [46156590, 46586362], "a": [69684947, 70113454], "strand": "-", "chain": 25, "part": 23}, "TG0043": {"id": "TG0043", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [46757348, 46988669], "a": [69220737, 69462149], "strand": "-", "chain": 25, "part": 28}, "TG0044": {"id": "TG0044", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [47261547, 47643152], "a": [68677740, 69063996], "strand": "+", "chain": 100, "part": 4}, "TG0045": {"id": "TG0045", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [47758661, 48375583], "a": [67716724, 68337474], "strand": "+", "chain": 14, "part": 14}, "TG0046": {"id": "TG0046", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [48476621, 48837812], "a": [68698426, 69063996], "strand": "-", "chain": 25, "part": 31}, "TG0047": {"id": "TG0047", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [48908957, 50894527], "a": [65835862, 67840398], "strand": "-", "chain": 25, "part": 35}, "TG0048": {"id": "TG0048", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [50871448, 51004123], "a": [69542213, 69678376], "strand": "+", "chain": 14, "part": 17}, "TG0049": {"id": "TG0049", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [50894538, 51004123], "a": [65691732, 65810935], "strand": "-", "chain": 25, "part": 36}, "TG0050": {"id": "TG0050", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [51006382, 51548752], "a": [65094640, 65628033], "strand": "-", "chain": 25, "part": 37}, "TG0051": {"id": "TG0051", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [51608503, 56098294], "a": [60407553, 64911059], "strand": "-", "chain": 25, "part": 39}, "TG0052": {"id": "TG0052", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [56123270, 56765162], "a": [59757460, 60383068], "strand": "-", "chain": 25, "part": 40}, "TG0053": {"id": "TG0053", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [56779310, 57002917], "a": [59526618, 59746097], "strand": "-", "chain": 25, "part": 41}, "TG0054": {"id": "TG0054", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [57002917, 57529709], "a": [58994642, 59516427], "strand": "-", "chain": 25, "part": 42}, "TG0055": {"id": "TG0055", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [57773164, 65954280], "a": [50673943, 58853377], "strand": "-", "chain": 25, "part": 45}, "TG0056": {"id": "TG0056", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [65973070, 73525849], "a": [43098657, 50655085], "strand": "-", "chain": 25, "part": 46}, "TG0057": {"id": "TG0057", "species": "gorilla", "chr": 10, "apeChr": "8", "acc": "CM055454.2", "hSize": 134758134, "aSize": 150804130, "h": [73525849, 74558647], "a": [42064244, 43085716], "strand": "-", "chain": 25, "part": 47}, "TG0058": {"id": "TG0058", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [33205435, 34543162], "a": [48293563, 49625887], "strand": "+", "chain": 10, "part": 20}, "TG0059": {"id": "TG0059", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [34553094, 40666456], "a": [49635953, 55719026], "strand": "+", "chain": 10, "part": 21}, "TG0060": {"id": "TG0060", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [40669049, 44598289], "a": [55740312, 59650557], "strand": "+", "chain": 10, "part": 22}, "TG0061": {"id": "TG0061", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [44598289, 45668841], "a": [59669586, 60723994], "strand": "-", "chain": 51, "part": 1}, "TG0062": {"id": "TG0062", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [45572567, 48660086], "a": [60753726, 63854862], "strand": "+", "chain": 10, "part": 23}, "TG0063": {"id": "TG0063", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [48660093, 51448993], "a": [63931649, 66751134], "strand": "+", "chain": 10, "part": 24}, "TG0064": {"id": "TG0064", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [51387997, 51698231], "a": [66753255, 67060416], "strand": "-", "chain": 129, "part": 2}, "TG0065": {"id": "TG0065", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [51717660, 53909905], "a": [66926423, 69122284], "strand": "+", "chain": 10, "part": 29}, "TG0066": {"id": "TG0066", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [53923040, 56358252], "a": [69135424, 71567760], "strand": "+", "chain": 10, "part": 30}, "TG0067": {"id": "TG0067", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [56359263, 61027483], "a": [71790997, 76470770], "strand": "+", "chain": 10, "part": 31}, "TG0068": {"id": "TG0068", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [61054744, 62188038], "a": [76470967, 77607431], "strand": "+", "chain": 10, "part": 32}, "TG0069": {"id": "TG0069", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [62198290, 62497556], "a": [77609532, 77907914], "strand": "+", "chain": 10, "part": 33}, "TG0070": {"id": "TG0070", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [62509966, 62948936], "a": [77907914, 78354209], "strand": "+", "chain": 10, "part": 34}, "TG0071": {"id": "TG0071", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [63066245, 64017905], "a": [78542490, 79494193], "strand": "+", "chain": 10, "part": 37}, "TG0072": {"id": "TG0072", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [63260561, 64118277], "a": [30323782, 31177813], "strand": "-", "chain": 51, "part": 3}, "TG0073": {"id": "TG0073", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [64046423, 64191245], "a": [79494193, 79640921], "strand": "+", "chain": 10, "part": 38}, "TG0074": {"id": "TG0074", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [64273084, 67490957], "a": [79736389, 82937622], "strand": "+", "chain": 10, "part": 40}, "TG0075": {"id": "TG0075", "species": "gorilla", "chr": 13, "apeChr": "14", "acc": "CM055460.2", "hSize": 113566686, "aSize": 132018348, "h": [67490966, 77220573], "a": [82966872, 92688469], "strand": "+", "chain": 10, "part": 41}, "TG0076": {"id": "TG0076", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [30721769, 31950845], "a": [36049279, 37274335], "strand": "+", "chain": 17, "part": 29}, "TG0077": {"id": "TG0077", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [38135909, 38398109], "a": [74159582, 74405669], "strand": "+", "chain": 17, "part": 59}, "TG0078": {"id": "TG0078", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [38796761, 38999027], "a": [74897104, 75109439], "strand": "+", "chain": 17, "part": 65}, "TG0079": {"id": "TG0079", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [38999409, 39166489], "a": [75165811, 75338172], "strand": "+", "chain": 17, "part": 66}, "TG0080": {"id": "TG0080", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [52263520, 53136939], "a": [75522622, 76398311], "strand": "+", "chain": 17, "part": 72}, "TG0081": {"id": "TG0081", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [53148053, 61549232], "a": [76398311, 84821875], "strand": "+", "chain": 17, "part": 73}, "TG0082": {"id": "TG0082", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [61549256, 63933517], "a": [84871413, 87273279], "strand": "+", "chain": 17, "part": 74}, "TG0083": {"id": "TG0083", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [63941603, 64769685], "a": [87285295, 88126114], "strand": "+", "chain": 17, "part": 75}, "TG0084": {"id": "TG0084", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [64793672, 72740941], "a": [88126133, 96072334], "strand": "+", "chain": 17, "part": 76}, "TG0085": {"id": "TG0085", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [72769773, 75785887], "a": [96190537, 99211245], "strand": "+", "chain": 17, "part": 78}, "TG0086": {"id": "TG0086", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [76043771, 77893459], "a": [99676979, 101544159], "strand": "+", "chain": 17, "part": 84}, "TG0087": {"id": "TG0087", "species": "gorilla", "chr": 16, "apeChr": "18", "acc": "CM055464.2", "hSize": 96330374, "aSize": 131347499, "h": [77893459, 78131045], "a": [101562452, 101802220], "strand": "+", "chain": 17, "part": 85}, "TG0088": {"id": "TG0088", "species": "gorilla", "chr": 18, "apeChr": "17", "acc": "CM055463.2", "hSize": 80542538, "aSize": 116054869, "h": [42569860, 43913098], "a": [71614385, 72949953], "strand": "+", "chain": 20, "part": 2}, "TG0089": {"id": "TG0089", "species": "gorilla", "chr": 18, "apeChr": "17", "acc": "CM055463.2", "hSize": 80542538, "aSize": 116054869, "h": [43924496, 44622048], "a": [72949953, 73646271], "strand": "+", "chain": 20, "part": 3}, "TG0090": {"id": "TG0090", "species": "gorilla", "chr": 18, "apeChr": "17", "acc": "CM055463.2", "hSize": 80542538, "aSize": 116054869, "h": [44622048, 47167977], "a": [73656800, 76206638], "strand": "+", "chain": 20, "part": 4}, "TG0091": {"id": "TG0091", "species": "gorilla", "chr": 18, "apeChr": "17", "acc": "CM055463.2", "hSize": 80542538, "aSize": 116054869, "h": [47221941, 72955100], "a": [76319768, 102073253], "strand": "+", "chain": 20, "part": 6}, "TG0092": {"id": "TG0092", "species": "gorilla", "chr": 18, "apeChr": "17", "acc": "CM055463.2", "hSize": 80542538, "aSize": 116054869, "h": [72955100, 79268122], "a": [102088214, 108352940], "strand": "+", "chain": 20, "part": 7}, "TG0093": {"id": "TG0093", "species": "gorilla", "chr": 18, "apeChr": "17", "acc": "CM055463.2", "hSize": 80542538, "aSize": 116054869, "h": [79284090, 79880560], "a": [108352940, 108938500], "strand": "+", "chain": 20, "part": 8}, "TB0001": {"id": "TB0001", "species": "bonobo", "chr": 1, "apeChr": "1", "acc": "CM054460.2", "hSize": 248387328, "aSize": 227705052, "h": [32305863, 47230537], "a": [179450632, 194374195], "strand": "-", "chain": 1, "part": 29}, "TB0002": {"id": "TB0002", "species": "bonobo", "chr": 1, "apeChr": "1", "acc": "CM054460.2", "hSize": 248387328, "aSize": 227705052, "h": [47244597, 49805869], "a": [176923564, 179450632], "strand": "-", "chain": 1, "part": 30}, "TB0003": {"id": "TB0003", "species": "bonobo", "chr": 1, "apeChr": "1", "acc": "CM054460.2", "hSize": 248387328, "aSize": 227705052, "h": [49826648, 70442549], "a": [156309156, 176923431], "strand": "-", "chain": 1, "part": 31}, "TB0004": {"id": "TB0004", "species": "bonobo", "chr": 1, "apeChr": "1", "acc": "CM054460.2", "hSize": 248387328, "aSize": 227705052, "h": [70453236, 72179591], "a": [154587417, 156309156], "strand": "-", "chain": 1, "part": 32}, "TB0005": {"id": "TB0005", "species": "bonobo", "chr": 1, "apeChr": "1", "acc": "CM054460.2", "hSize": 248387328, "aSize": 227705052, "h": [72179591, 78406046], "a": [148317529, 154533232], "strand": "-", "chain": 1, "part": 33}, "TB0006": {"id": "TB0006", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [31694060, 32382097], "a": [31948878, 32620553], "strand": "+", "chain": 4, "part": 16}, "TB0007": {"id": "TB0007", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [32398100, 34773684], "a": [32620553, 34983848], "strand": "+", "chain": 4, "part": 17}, "TB0008": {"id": "TB0008", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [34863209, 43570057], "a": [35062030, 43780671], "strand": "+", "chain": 4, "part": 19}, "TB0009": {"id": "TB0009", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [43570057, 44776615], "a": [43793641, 45006156], "strand": "+", "chain": 4, "part": 20}, "TB0010": {"id": "TB0010", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [44776715, 49023357], "a": [78808368, 83063340], "strand": "-", "chain": 24, "part": 1}, "TB0011": {"id": "TB0011", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [55300234, 56831133], "a": [76486640, 78011567], "strand": "-", "chain": 24, "part": 2}, "TB0012": {"id": "TB0012", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [56831133, 56958264], "a": [76339040, 76466492], "strand": "-", "chain": 24, "part": 3}, "TB0013": {"id": "TB0013", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [56958266, 66458003], "a": [66777816, 76325564], "strand": "-", "chain": 24, "part": 4}, "TB0014": {"id": "TB0014", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [66553642, 66677842], "a": [66598026, 66715788], "strand": "-", "chain": 24, "part": 6}, "TB0015": {"id": "TB0015", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [66784719, 69173430], "a": [64160435, 66525939], "strand": "-", "chain": 24, "part": 9}, "TB0016": {"id": "TB0016", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [69189072, 70494342], "a": [62846466, 64160418], "strand": "-", "chain": 24, "part": 10}, "TB0017": {"id": "TB0017", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [70494342, 72027316], "a": [61323773, 62836284], "strand": "-", "chain": 24, "part": 11}, "TB0018": {"id": "TB0018", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [72062894, 72426375], "a": [60975772, 61323773], "strand": "-", "chain": 24, "part": 12}, "TB0019": {"id": "TB0019", "species": "bonobo", "chr": 4, "apeChr": "3", "acc": "CM054463.2", "hSize": 193574945, "aSize": 188614375, "h": [72446170, 77901350], "a": [55501176, 60975772], "strand": "-", "chain": 24, "part": 13}, "TB0020": {"id": "TB0020", "species": "bonobo", "chr": 9, "apeChr": "11", "acc": "CM054471.2", "hSize": 150617247, "aSize": 125725074, "h": [30315221, 38450602], "a": [87315506, 95473156], "strand": "-", "chain": 13, "part": 17}, "TB0021": {"id": "TB0021", "species": "bonobo", "chr": 9, "apeChr": "11", "acc": "CM054471.2", "hSize": 150617247, "aSize": 125725074, "h": [38550507, 38764609], "a": [87105270, 87315506], "strand": "-", "chain": 13, "part": 18}, "TB0022": {"id": "TB0022", "species": "bonobo", "chr": 9, "apeChr": "11", "acc": "CM054471.2", "hSize": 150617247, "aSize": 125725074, "h": [43254285, 43713019], "a": [59398987, 59860998], "strand": "-", "chain": 13, "part": 21}, "TB0023": {"id": "TB0023", "species": "bonobo", "chr": 9, "apeChr": "11", "acc": "CM054471.2", "hSize": 150617247, "aSize": 125725074, "h": [43432472, 43705834], "a": [86804902, 87076959], "strand": "-", "chain": 58, "part": 2}, "TB0024": {"id": "TB0024", "species": "bonobo", "chr": 9, "apeChr": "11", "acc": "CM054471.2", "hSize": 150617247, "aSize": 125725074, "h": [43713019, 44742583], "a": [58326447, 59380691], "strand": "-", "chain": 13, "part": 22}, "TB0025": {"id": "TB0025", "species": "bonobo", "chr": 9, "apeChr": "11", "acc": "CM054471.2", "hSize": 150617247, "aSize": 125725074, "h": [43928147, 44029724], "a": [86520113, 86627497], "strand": "-", "chain": 58, "part": 4}, "TB0026": {"id": "TB0026", "species": "bonobo", "chr": 9, "apeChr": "11", "acc": "CM054471.2", "hSize": 150617247, "aSize": 125725074, "h": [44773758, 44900127], "a": [58151344, 58289467], "strand": "-", "chain": 13, "part": 24}, "TB0027": {"id": "TB0027", "species": "bonobo", "chr": 9, "apeChr": "11", "acc": "CM054471.2", "hSize": 150617247, "aSize": 125725074, "h": [47589770, 47976265], "a": [53568161, 53961924], "strand": "-", "chain": 13, "part": 25}, "TB0028": {"id": "TB0028", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [30701974, 37023351], "a": [45200937, 51515434], "strand": "+", "chain": 8, "part": 13}, "TB0029": {"id": "TB0029", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [37038258, 37213947], "a": [51515448, 51693212], "strand": "+", "chain": 8, "part": 14}, "TB0030": {"id": "TB0030", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [37213947, 37364207], "a": [51716764, 51867216], "strand": "+", "chain": 8, "part": 15}, "TB0031": {"id": "TB0031", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [37392274, 38046854], "a": [51867216, 52514111], "strand": "+", "chain": 8, "part": 16}, "TB0032": {"id": "TB0032", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [38046854, 38527429], "a": [52524207, 53012716], "strand": "+", "chain": 8, "part": 17}, "TB0033": {"id": "TB0033", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [38627418, 38844913], "a": [53164367, 53393424], "strand": "+", "chain": 8, "part": 19}, "TB0034": {"id": "TB0034", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [38957052, 39158780], "a": [57439593, 57661599], "strand": "-", "chain": 56, "part": 1}, "TB0035": {"id": "TB0035", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [39319339, 39497329], "a": [57105690, 57274462], "strand": "-", "chain": 56, "part": 5}, "TB0036": {"id": "TB0036", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [43172982, 46131652], "a": [58387593, 61359307], "strand": "+", "chain": 8, "part": 24}, "TB0037": {"id": "TB0037", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [46223329, 46586379], "a": [61535803, 61900906], "strand": "+", "chain": 8, "part": 26}, "TB0038": {"id": "TB0038", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [46804270, 46988944], "a": [62165848, 62353385], "strand": "+", "chain": 8, "part": 30}, "TB0039": {"id": "TB0039", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [47883437, 48382899], "a": [65294525, 65800732], "strand": "+", "chain": 8, "part": 31}, "TB0040": {"id": "TB0040", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [49098818, 50894242], "a": [63298182, 65102204], "strand": "-", "chain": 41, "part": 1}, "TB0041": {"id": "TB0041", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [51004117, 56143093], "a": [65863386, 70988535], "strand": "+", "chain": 8, "part": 32}, "TB0042": {"id": "TB0042", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [56180393, 57002912], "a": [70988537, 71825390], "strand": "+", "chain": 8, "part": 33}, "TB0043": {"id": "TB0043", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [57002912, 57712646], "a": [71835574, 72552367], "strand": "+", "chain": 8, "part": 34}, "TB0044": {"id": "TB0044", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [57780401, 58284276], "a": [72552367, 73056050], "strand": "+", "chain": 8, "part": 35}, "TB0045": {"id": "TB0045", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [58314051, 65937228], "a": [73056116, 80651174], "strand": "+", "chain": 8, "part": 36}, "TB0046": {"id": "TB0046", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [65975064, 73519590], "a": [80651174, 88179322], "strand": "+", "chain": 8, "part": 37}, "TB0047": {"id": "TB0047", "species": "bonobo", "chr": 10, "apeChr": "8", "acc": "CM054468.2", "hSize": 134758134, "aSize": 150730666, "h": [73525851, 74553364], "a": [88210763, 89231213], "strand": "+", "chain": 8, "part": 39}, "TB0048": {"id": "TB0048", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [34555091, 40607999], "a": [34870415, 40911912], "strand": "+", "chain": 12, "part": 6}, "TB0049": {"id": "TB0049", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [40661705, 42965243], "a": [40939449, 43231225], "strand": "+", "chain": 12, "part": 8}, "TB0050": {"id": "TB0050", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [42965243, 43823024], "a": [43250752, 44105402], "strand": "+", "chain": 12, "part": 9}, "TB0051": {"id": "TB0051", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [43823033, 44600553], "a": [44121794, 44904884], "strand": "+", "chain": 12, "part": 10}, "TB0052": {"id": "TB0052", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [44684373, 45687389], "a": [44917806, 45918497], "strand": "-", "chain": 45, "part": 2}, "TB0053": {"id": "TB0053", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [45689037, 51448633], "a": [47910919, 53665555], "strand": "+", "chain": 12, "part": 11}, "TB0054": {"id": "TB0054", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [51717726, 53907910], "a": [53841961, 56033731], "strand": "+", "chain": 12, "part": 17}, "TB0055": {"id": "TB0055", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [53922517, 56356566], "a": [56033731, 58467691], "strand": "+", "chain": 12, "part": 18}, "TB0056": {"id": "TB0056", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [56386757, 58544658], "a": [58642555, 60792789], "strand": "+", "chain": 12, "part": 19}, "TB0057": {"id": "TB0057", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [58544658, 61363000], "a": [60847848, 63677377], "strand": "+", "chain": 12, "part": 20}, "TB0058": {"id": "TB0058", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [61380186, 62581037], "a": [63677377, 64899958], "strand": "+", "chain": 12, "part": 21}, "TB0059": {"id": "TB0059", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [62591187, 67490957], "a": [64899960, 69814718], "strand": "+", "chain": 12, "part": 22}, "TB0060": {"id": "TB0060", "species": "bonobo", "chr": 13, "apeChr": "14", "acc": "CM054474.2", "hSize": 113566686, "aSize": 116126430, "h": [67490957, 68152519], "a": [69844156, 70512972], "strand": "+", "chain": 12, "part": 23}, "TB0061": {"id": "TB0061", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [30604154, 31942297], "a": [33429057, 34764715], "strand": "+", "chain": 18, "part": 22}, "TB0062": {"id": "TB0062", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [31956632, 32315350], "a": [34894943, 35259206], "strand": "+", "chain": 18, "part": 23}, "TB0063": {"id": "TB0063", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [33058118, 33193192], "a": [38483816, 38620673], "strand": "-", "chain": 73, "part": 1}, "TB0064": {"id": "TB0064", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [33240343, 33456713], "a": [38265553, 38483666], "strand": "-", "chain": 73, "part": 2}, "TB0065": {"id": "TB0065", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [38115991, 38445239], "a": [54728236, 55056910], "strand": "+", "chain": 18, "part": 35}, "TB0066": {"id": "TB0066", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [38479461, 38680405], "a": [55178289, 55376860], "strand": "+", "chain": 18, "part": 37}, "TB0067": {"id": "TB0067", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [38680415, 38997202], "a": [55426330, 55748510], "strand": "+", "chain": 18, "part": 38}, "TB0068": {"id": "TB0068", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [52263396, 59129544], "a": [55932685, 62780821], "strand": "+", "chain": 18, "part": 41}, "TB0069": {"id": "TB0069", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [59143473, 61571971], "a": [62780821, 65207935], "strand": "+", "chain": 18, "part": 42}, "TB0070": {"id": "TB0070", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [61571975, 63931518], "a": [65253507, 67609163], "strand": "+", "chain": 18, "part": 43}, "TB0071": {"id": "TB0071", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [63943610, 66148947], "a": [67610809, 69839753], "strand": "+", "chain": 18, "part": 44}, "TB0072": {"id": "TB0072", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [66151504, 72740997], "a": [69852484, 76448637], "strand": "+", "chain": 18, "part": 45}, "TB0073": {"id": "TB0073", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [72740997, 73816641], "a": [76475943, 77547122], "strand": "+", "chain": 18, "part": 46}, "TB0074": {"id": "TB0074", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [73816641, 75864336], "a": [77562237, 79606156], "strand": "+", "chain": 18, "part": 47}, "TB0075": {"id": "TB0075", "species": "bonobo", "chr": 16, "apeChr": "18", "acc": "CM054478.2", "hSize": 96330374, "aSize": 100427192, "h": [76016957, 77893895], "a": [82074215, 83953680], "strand": "-", "chain": 36, "part": 1}, "TB0076": {"id": "TB0076", "species": "bonobo", "chr": 18, "apeChr": "17", "acc": "CM054477.2", "hSize": 80542538, "aSize": 99274086, "h": [30422027, 35725365], "a": [48677279, 53962729], "strand": "+", "chain": 20, "part": 2}, "TB0077": {"id": "TB0077", "species": "bonobo", "chr": 18, "apeChr": "17", "acc": "CM054477.2", "hSize": 80542538, "aSize": 99274086, "h": [35725365, 41067724], "a": [53989784, 59326767], "strand": "+", "chain": 20, "part": 3}, "TB0078": {"id": "TB0078", "species": "bonobo", "chr": 18, "apeChr": "17", "acc": "CM054477.2", "hSize": 80542538, "aSize": 99274086, "h": [41085820, 42569717], "a": [59344585, 60833741], "strand": "+", "chain": 20, "part": 4}, "TB0079": {"id": "TB0079", "species": "bonobo", "chr": 18, "apeChr": "17", "acc": "CM054477.2", "hSize": 80542538, "aSize": 99274086, "h": [42569717, 44625435], "a": [60848522, 62910953], "strand": "+", "chain": 20, "part": 5}, "TB0080": {"id": "TB0080", "species": "bonobo", "chr": 18, "apeChr": "17", "acc": "CM054477.2", "hSize": 80542538, "aSize": 99274086, "h": [44625435, 47173999], "a": [62921519, 65468637], "strand": "+", "chain": 20, "part": 6}, "TB0081": {"id": "TB0081", "species": "bonobo", "chr": 18, "apeChr": "17", "acc": "CM054477.2", "hSize": 80542538, "aSize": 99274086, "h": [47192074, 77923125], "a": [65593084, 96293956], "strand": "+", "chain": 20, "part": 9}, "TB0082": {"id": "TB0082", "species": "bonobo", "chr": 18, "apeChr": "17", "acc": "CM054477.2", "hSize": 80542538, "aSize": 99274086, "h": [77934393, 79251870], "a": [96293956, 97640564], "strand": "+", "chain": 20, "part": 10}, "TB0083": {"id": "TB0083", "species": "bonobo", "chr": 18, "apeChr": "17", "acc": "CM054477.2", "hSize": 80542538, "aSize": 99274086, "h": [79263771, 79878818], "a": [97640564, 98259109], "strand": "+", "chain": 20, "part": 11}, "TB0084": {"id": "TB0084", "species": "bonobo", "chr": 20, "apeChr": "21", "acc": "CM054481.2", "hSize": 66210255, "aSize": 78222054, "h": [30234692, 30458291], "a": [32923104, 33145249], "strand": "+", "chain": 19, "part": 23}, "TB0085": {"id": "TB0085", "species": "bonobo", "chr": 20, "apeChr": "21", "acc": "CM054481.2", "hSize": 66210255, "aSize": 78222054, "h": [30503315, 30629079], "a": [33190242, 33314835], "strand": "+", "chain": 19, "part": 25}, "TB0086": {"id": "TB0086", "species": "bonobo", "chr": 20, "apeChr": "21", "acc": "CM054481.2", "hSize": 66210255, "aSize": 78222054, "h": [31505704, 31628204], "a": [35248582, 35381928], "strand": "+", "chain": 19, "part": 30}, "TB0087": {"id": "TB0087", "species": "bonobo", "chr": 20, "apeChr": "21", "acc": "CM054481.2", "hSize": 66210255, "aSize": 78222054, "h": [32960401, 35858450], "a": [36541032, 39446360], "strand": "+", "chain": 19, "part": 31}, "TB0088": {"id": "TB0088", "species": "bonobo", "chr": 20, "apeChr": "21", "acc": "CM054481.2", "hSize": 66210255, "aSize": 78222054, "h": [35859056, 41459496], "a": [39456664, 45077533], "strand": "+", "chain": 19, "part": 32}, "TB0089": {"id": "TB0089", "species": "bonobo", "chr": 20, "apeChr": "21", "acc": "CM054481.2", "hSize": 66210255, "aSize": 78222054, "h": [41459496, 49645210], "a": [45088518, 53262256], "strand": "+", "chain": 19, "part": 33}, "TB0090": {"id": "TB0090", "species": "bonobo", "chr": 20, "apeChr": "21", "acc": "CM054481.2", "hSize": 66210255, "aSize": 78222054, "h": [49662714, 50274243], "a": [53264722, 53873526], "strand": "+", "chain": 19, "part": 34}, "TB0091": {"id": "TB0091", "species": "bonobo", "chr": 20, "apeChr": "21", "acc": "CM054481.2", "hSize": 66210255, "aSize": 78222054, "h": [50284431, 66108273], "a": [53873526, 69718841], "strand": "+", "chain": 19, "part": 35}},"TB0010");</script><script type="text/plain" class="font-license">Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts) DMSans-Italic[opsz,wght].ttf: Copyright 2014 The DM Sans Project Authors (https://github.com/googlefonts/dm-fonts)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

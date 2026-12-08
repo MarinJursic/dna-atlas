@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.4.0 · 2026-12-08
+
+- The site opens directly on the linked strands. Drag sideways to turn the model or vertically to move through a published alignment.
+- The floating selector includes all 293 windows. Hover, tap or focus either strand for its chromosome and coordinate. The single-file edition works offline.
+
 ## 2.3.0 · 2026-12-08
 
 - Added linked DNA strands. Drag either helix to follow exact aligned positions inside a short gap-free window. The full atlas supports all 293 held-out regions. The standalone viewer opens with two contrasting bonobo examples.

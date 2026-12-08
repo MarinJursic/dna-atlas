@@ -1,243 +1,315 @@
+body[data-page="strands"] {
+  background: #fafbf9;
+}
 body[data-page="strands"] main {
   max-width: none;
   padding: 0;
 }
+body[data-page="strands"] .mast,
 body[data-page="strands"] footer {
   display: none;
 }
 .strand-room {
-  width: min(1480px, 100%);
-  min-height: calc(100svh - 60px);
-  margin: auto;
-  padding: clamp(28px, 4.2vw, 72px);
-  display: grid;
-  grid-template-columns: minmax(210px, 0.63fr) minmax(0, 1.55fr);
-  padding-bottom: 8px;
-  grid-template-rows: 1fr auto;
-  column-gap: clamp(20px, 4.2vw, 72px);
-  align-items: start;
-  color: var(--ink);
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: 100svh;
+  min-height: 290px;
+  overflow: hidden;
+  font-family: var(--sans);
+  color: #18202a;
+  background-color: #f9faf8;
+  background-image:
+    linear-gradient(to right, #44546609 1px, transparent 1px),
+    linear-gradient(to bottom, #44546609 1px, transparent 1px);
+  background-size: clamp(54px, 6.1vw, 90px) clamp(54px, 6.1vw, 90px);
 }
-.strand-head {
-  padding-top: clamp(25px, 6.6vh, 85px);
+.strand-stage,
+.strand-canvas,
+.strand-guide {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
-.strand-head h1 {
-  font: 400 clamp(58px, 6.1vw, 96px)/0.95 var(--serif);
-  letter-spacing: -0.043em;
-  margin: 0;
+.strand-stage {
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
 }
-.strand-head p {
-  font: 400 clamp(16px, 1.35vw, 21px)/1.44 var(--sans);
-  max-width: 28ch;
-  margin: 26px 0;
-  color: var(--ink);
+.strand-stage.dragging,
+.strand-stage.dragging * {
+  cursor: grabbing;
 }
-.strand-examples {
-  margin-top: 42px;
-  width: max-content;
-  max-width: 100%;
+.strand-canvas,
+.strand-guide {
+  pointer-events: none;
 }
-.strand-examples > span,
-.strand-scrub label,
-.strand-count {
-  font: 500 12px var(--sans);
-  color: var(--muted);
+.strand-canvas.lost {
+  visibility: hidden;
 }
-.strand-examples > div {
-  display: grid;
-  gap: 0;
-  margin-top: 8px;
-}
-.strand-examples button {
-  min-height: 44px;
-  background: transparent;
-  color: var(--muted);
+.strand-object {
+  position: absolute;
+  touch-action: none;
   border: 0;
-  padding: 0 6px 0 0;
-  text-align: left;
-  font: 500 15px var(--sans);
+  background: transparent;
+  padding: 0;
+  cursor: grab;
 }
-.strand-examples button::before {
-  content: "";
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border: 1px solid #7d8277;
-  border-radius: 50%;
-  margin-right: 10px;
+.strand-object:focus-visible {
+  outline: 1px dashed #7c8692;
+  outline-offset: 0;
+  border-radius: 35%;
 }
-.strand-examples button[aria-pressed="true"] {
-  color: var(--rust);
-}
-.strand-examples button[aria-pressed="true"]::before {
-  background: var(--rust);
-  border-color: var(--rust);
-  box-shadow: inset 0 0 0 2px var(--paper);
-}
-.strand-examples button:hover {
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-.strand-plate {
-  min-width: 0;
-  align-self: center;
-}
-.strand-labels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  text-align: center;
-  border-bottom: 1px solid var(--hair);
-  padding: 0 0 17px;
-}
-.strand-labels > div {
+.strand-info {
+  position: absolute;
+  pointer-events: none;
+  width: min(196px, calc(100% - 24px));
+  padding: 15px 18px;
+  background: rgba(255, 255, 255, 0.97);
+  border: 1px solid #dfe3e5;
+  box-shadow: 0 10px 32px #1c283313;
   display: grid;
   gap: 4px;
 }
-.strand-species {
-  color: var(--muted);
-  font: 500 clamp(13px, 1.1vw, 16px)/1.2 var(--sans);
+.strand-info[hidden] {
+  display: none;
 }
-.strand-address {
-  color: var(--rust);
-  font: normal clamp(13px, 1.35vw, 20px)/1.35 var(--mono);
-  letter-spacing: -0.055em;
-  font-variant-numeric: tabular-nums;
+.strand-eyebrow,
+.strand-dock-copy > span,
+.strand-form label,
+.strand-move > span,
+.strand-readouts span,
+.strand-direction {
+  font: 600 10px/1.35 var(--sans);
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: #505967;
 }
-.strand-canvas {
-  display: block;
-  width: 100%;
-  height: clamp(320px, 64svh, 710px);
-  touch-action: none;
-  cursor: grab;
+.strand-info strong {
+  font: 550 18px/1.3 var(--sans);
+  letter-spacing: -0.04em;
 }
-.strand-canvas.dragging {
-  cursor: grabbing;
+#strand-address,
+.strand-readouts output {
+  font: 500 13px/1.5 var(--mono);
+  letter-spacing: -0.04em;
+  color: #80462e;
 }
-.strand-scrub {
-  display: grid;
-  grid-template-columns: max-content 1fr max-content;
-  gap: 20px;
+.strand-info small {
+  color: #56606a;
+  font-size: 12px;
+}
+.strand-dock {
+  position: absolute;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(380px, calc(100% - 32px));
+}
+#strand-open {
+  display: flex;
   align-items: center;
-  border-top: 1px solid var(--hair);
-  min-height: 54px;
-}
-.strand-scrub input {
-  display: block;
-  min-width: 0;
   width: 100%;
-  height: 44px;
-  accent-color: var(--rust);
-  cursor: pointer;
-  margin: 0;
+  min-height: 67px;
+  padding: 8px 11px 8px 16px;
+  gap: 14px;
+  border: 1px solid #cdd2d7;
+  background: #fffffff5;
+  box-shadow: 0 7px 26px #1620300c;
+  text-align: left;
 }
-.strand-scrub input:focus-visible {
-  outline: 2px solid var(--rust);
-  outline-offset: 3px;
+#strand-open:hover {
+  background: #fff;
+  border-color: #909ba6;
+}
+.strand-mark {
+  width: 27px;
+  height: 30px;
+  color: #333d47;
+  flex: none;
+}
+.strand-dock-copy {
+  display: grid;
+  gap: 4px;
+}
+.strand-dock-copy strong {
+  font: 520 18px/1.05 var(--sans);
+  letter-spacing: -0.045em;
+}
+.strand-dock-copy > span {
+  font-size: 9px;
+}
+.strand-menu-icon {
+  margin-left: auto;
+  background: #18202a;
+  color: white;
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+}
+.strand-menu-icon svg {
+  width: 21px;
+}
+#strand-picker {
+  position: fixed;
+  inset: auto 0 max(20px, env(safe-area-inset-bottom));
+  width: min(432px, calc(100% - 24px));
+  max-height: calc(100dvh - 30px);
+  box-sizing: border-box;
+  overflow: auto;
+  background: #fff;
+  color: #17202a;
+  padding: 20px 24px;
+  border: 1px solid #cdd2d7;
+  box-shadow: 0 18px 70px #24314328;
+  font-family: var(--sans);
+  margin: 0 auto;
+}
+#strand-picker::backdrop {
+  background: #f5f6f57a;
+}
+.strand-dialog-head,
+.strand-menu-foot,
+.strand-move,
+.strand-controls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.strand-dialog-head,
+.strand-menu-foot {
+  justify-content: space-between;
+}
+.strand-dialog-head h2 {
+  margin: 0;
+  font: 500 26px/1.1 var(--sans);
+  letter-spacing: -0.055em;
+}
+.strand-close,
+.strand-move button {
+  border: 1px solid #dce0e4;
+  background: white;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 9px;
+}
+.strand-close {
+  font: 300 24px var(--sans);
+  border: 0;
+}
+.strand-form {
+  margin-top: 12px;
+}
+.strand-form label {
+  display: grid;
+  gap: 5px;
+}
+.strand-form select {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  background: #fafbf9;
+  border: 1px solid #d8dde1;
+  border-radius: 0;
+  color: #222b33;
+  padding: 0 8px;
+  min-height: 44px;
+  font: 500 14px var(--sans);
+  cursor: pointer;
+}
+.strand-selects,
+.strand-readouts {
+  display: grid;
+  grid-template-columns: 1fr 1.45fr;
+  gap: 12px;
+  margin: 12px 0;
+}
+.strand-direction {
+  color: #80462e;
+}
+.strand-readouts {
+  grid-template-columns: 1fr 1fr;
+  border-top: 1px solid #dddfe1;
+  padding-top: 12px;
+}
+.strand-readouts > div {
+  display: grid;
+  gap: 4px;
+}
+.strand-controls input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  accent-color: #925639;
 }
 #strand-count {
-  font: 12px var(--mono);
-  min-width: 8ch;
-  text-align: right;
-  color: var(--muted);
+  font: 11px var(--mono);
 }
-.strand-note {
-  grid-column: 1/-1;
-  border-top: 1px solid var(--hair);
-  margin: clamp(15px, 3vh, 36px) 0 0;
-  font: 14px/1.5 var(--sans);
-  color: var(--muted);
+.strand-move > span {
+  margin-right: auto;
 }
-.strand-note summary {
+.strand-footnote,
+.strand-note,
+.strand-menu-foot a {
+  font: 400 12px/1.5 var(--sans);
+  color: #4b5460;
+}
+.strand-footnote {
+  margin: 14px 0 4px;
+}
+.strand-note summary,
+.strand-menu-foot a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
   cursor: pointer;
-  width: max-content;
-  display: list-item;
-  padding: 12px 0;
+  text-underline-offset: 3px;
+}
+.strand-note summary::before {
+  content: "＋";
+  margin-right: 5px;
+}
+.strand-note[open] summary::before {
+  content: "−";
 }
 .strand-note p {
-  max-width: 72ch;
-  margin: 0 0 15px;
+  margin: 0 0 6px;
 }
-@media (max-width: 760px) {
-  .strand-room {
-    display: block;
-    padding: 24px 20px 16px;
-    min-height: 0;
-  }
-  .strand-head {
-    padding: 0;
-  }
-  .strand-head h1 {
-    font-size: clamp(43px, 8vw, 60px);
-  }
-  .strand-head p {
-    font-size: 15px;
-    max-width: 48ch;
-    margin: 12px 0;
-  }
-  .strand-examples {
-    margin: 8px 0 16px;
-  }
-  .strand-examples > span {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    clip-path: inset(50%);
-    overflow: hidden;
-  }
-  .strand-examples > div {
-    display: flex;
-    gap: 18px;
-    margin: 0;
-  }
-  .strand-examples button {
-    font-size: 13px;
-  }
-  .strand-examples button::before {
-    margin-right: 6px;
-  }
-  .strand-canvas {
-    height: clamp(300px, 48svh, 505px);
-  }
-  .strand-scrub {
-    gap: 10px;
-  }
-  .strand-labels {
-    padding: 0 0 10px;
-  }
-  .strand-note {
-    margin: 6px 0 0;
-  }
+.strand-menu-foot {
+  border-top: 1px solid #dddfe1;
+  padding-top: 12px;
+  margin-top: 8px;
 }
-@media (max-width: 375px) {
-  .strand-room {
-    padding-inline: 13px;
+#strand-done {
+  min-height: 44px;
+  border: 0;
+  background: #18202a;
+  color: white;
+  padding: 0 18px;
+  font: 500 14px var(--sans);
+}
+@media (max-width: 500px) {
+  #strand-picker {
+    padding: 15px 17px;
   }
-  .mast .brand svg {
-    display: none;
+  .strand-dock {
+    bottom: max(16px, env(safe-area-inset-bottom));
+  }
+  .strand-menu-icon {
+    width: 42px;
+    height: 42px;
   }
 }
 @media print {
   .strand-room {
-    min-height: 0;
-    padding: 0;
+    height: 160mm;
+    print-color-adjust: exact;
   }
-  .strand-scrub,
-  .strand-examples {
+  .strand-dock,
+  #strand-picker {
     display: none;
-  }
-  .strand-canvas {
-    height: 100mm;
-  }
-}
-@media (max-width: 375px) {
-  .mast .mast-inner {
-    padding-inline: 10px;
-    gap: 7px;
-  }
-  .mast .mast-inner nav {
-    gap: 8px;
-  }
-  .mast .brand {
-    font-size: 13px;
   }
 }

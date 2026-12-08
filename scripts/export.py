@@ -16,7 +16,9 @@ match_css = (ROOT / 'src/matches.css').read_text()
 html = html.replace('<link rel="stylesheet" href="src/matches.css">', '<style>\n'+match_css+'</style>')
 strand_css = (ROOT / 'src/strands.css').read_text()
 html = html.replace('<link rel="stylesheet" href="src/strands.css">', '<style>\n'+strand_css+'</style>')
-strand_code = (ROOT / 'src/strands.js').read_text().replace('export function ', 'function ')
+scene_code = (ROOT / "src/strand-scene.js").read_text().replace("export function ", "function ")
+strand_code = (ROOT / "src/strands.js").read_text().replace('import { makeStrandScene } from "./strand-scene.js";', '')
+strand_code = scene_code + "\n" + strand_code.replace("export function ", "function ")
 code = (ROOT / 'src/geometry.js').read_text().replace('export function ', 'function ')
 app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",
              "", (ROOT / "src/app.js").read_text(), count=1)
@@ -41,12 +43,12 @@ out.parent.mkdir(exist_ok=True)
 out.write_text(html)
 print(out.name, out.stat().st_size, 'bytes')
 
-# A small, directly openable edition of the same view for sharing the two examples.
+# Single-file edition of the same viewer and its complete selectable catalog.
 windows = json.loads((ROOT / "data/strand-windows.json").read_text())
 records = {b["id"]: b for b in json.loads((ROOT / "data/transfer.json").read_text())["blocks"]
-           if b["id"] in ("TB0010", "TB0006")}
+           if b["id"] in windows["starts"]}
 windows["starts"] = {key: windows["starts"][key] for key in records}
-sample = html[:html.index("<body>")].replace("<title>Comparative Chromosome Atlas</title>", "<title>Linked DNA strands</title>")
+sample = html[:html.index("<body ")].replace("<title>Comparative Chromosome Atlas</title>", "<title>Linked DNA strands</title>")
 sample += '<body data-page="strands"><main id="main"><div id="view"></div></main>'
 sample += '<script type="module">' + strand_code + '\nmountStrands(document.querySelector("#view"),'
 sample += json.dumps(windows) + ',' + json.dumps(records) + ',"TB0010");</script>'
