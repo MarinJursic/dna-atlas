@@ -754,3 +754,158 @@ body.match-focused .skip,
     flex-wrap: wrap;
   }
 }
+
+.sight-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  margin-top: 1px;
+  color: var(--rust);
+  font-size: 14px;
+  pointer-events: auto;
+  text-underline-offset: 4px;
+}
+.sight-story {
+  width: min(1320px, 100%);
+  margin: auto;
+  padding: clamp(26px, 4.5vw, 66px) clamp(20px, 4vw, 60px) 55px;
+}
+.sight-head a {
+  font-size: 14px;
+  color: var(--muted);
+  text-decoration: none;
+}
+.sight-head h1 {
+  font: 400 clamp(55px, 7vw, 98px) / 0.97 var(--serif);
+  letter-spacing: -0.043em;
+  margin: 24px 0 12px;
+}
+.sight-head p {
+  font: 400 clamp(17px, 1.5vw, 22px) / 1.4 var(--sans);
+  margin: 0 0 30px;
+  color: var(--muted);
+}
+.sight-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1.74fr) minmax(255px, 0.86fr);
+  gap: clamp(28px, 4.4vw, 72px);
+  align-items: start;
+}
+.sight-screen video {
+  width: 100%;
+  aspect-ratio: 16/9;
+  display: block;
+  background: #191e1a;
+  object-fit: contain;
+}
+.sight-chapters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  border-bottom: 1px solid var(--hair);
+}
+.sight-chapters button {
+  font: inherit;
+  font-size: 14px;
+  color: var(--muted);
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  min-height: 44px;
+  padding: 5px 0;
+  cursor: pointer;
+}
+.sight-chapters button[aria-current] {
+  border-bottom-color: var(--rust);
+  color: var(--rust);
+}
+.sight-copy h2 {
+  font: 400 clamp(31px, 3vw, 44px) / 1.08 var(--serif);
+  letter-spacing: -0.025em;
+  margin: 0 0 15px;
+}
+.sight-copy p,
+.sight-evidence p {
+  font: 400 16px/1.53 var(--sans);
+  margin: 0 0 14px;
+}
+.sight-copy strong {
+  font-weight: 650;
+}
+.sight-copy a,
+.sight-evidence a {
+  color: var(--rust);
+  text-underline-offset: 4px;
+}
+.sight-copy a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  font-weight: 600;
+}
+.sight-evidence {
+  border-top: 1px solid var(--hair);
+  margin: 34px 0 0;
+  max-width: 84ch;
+  color: var(--muted);
+}
+.sight-evidence summary {
+  min-height: 44px;
+  padding: 12px 0;
+  cursor: pointer;
+  color: var(--ink);
+}
+@media (max-width: 850px) {
+  .sight-body {
+    grid-template-columns: 1fr;
+  }
+  .sight-copy {
+    max-width: 65ch;
+  }
+}
+@media (max-width: 760px) {
+  .sight-entry {
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .sight-head h1 {
+    margin-top: 20px;
+  }
+  .sight-head p {
+    margin-bottom: 20px;
+  }
+  .sight-chapters {
+    gap: 0 13px;
+  }
+  .sight-chapters button {
+    font-size: 13px;
+  }
+}
+@media print {
+  .sight-entry,
+  .sight-head a,
+  .sight-chapters {
+    display: none;
+  }
+  .sight-body {
+    display: block;
+  }
+  .sight-screen {
+    max-width: 65%;
+  }
+  .sight-copy {
+    margin-top: 20px;
+  }
+}
+@media (max-width: 440px) {
+  .sight-chapters {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 18px;
+  }
+  .sight-chapters button {
+    text-align: left;
+  }
+}

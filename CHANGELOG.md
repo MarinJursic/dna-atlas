@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.2.0 · 2026-12-08
+
+- Added a narrated example showing how the atlas locates a human vision-related region on a bonobo chromosome. The standalone atlas includes the film, chapter controls and captions.
+- Published a shareable illustrated still and the coordinate projection behind it. The comparison uses a previously scored held-out query.
+
 ## 2.1.1 · 2026-12-08
 
 - Verify map selection by clicking a visible ribbon on both Linux and macOS. The README download follows the latest release.

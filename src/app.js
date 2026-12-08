@@ -45,6 +45,8 @@ let atlas,
   results,
   study,
   predictions,
+  sight,
+  sightChapters,
   transferById,
   byId,
   queryById,
@@ -55,7 +57,7 @@ const status = (message) => {
   $("#status").textContent = message;
 };
 const currentPage = () =>
-  ["atlas", "experiment", "transfer", "sources"].includes(
+  ["atlas", "experiment", "transfer", "sources", "sight"].includes(
     location.hash.slice(1),
   )
     ? location.hash.slice(1)
@@ -566,6 +568,76 @@ function drawTransfer() {
   readQuery();
 }
 
+function sightMedia(path) {
+  return document.getElementById("sight-media-" + path)?.textContent || path;
+}
+function drawSight() {
+  const block = transferById[sight.block];
+  const query = predictions.find((q) => q.id === block.id);
+  const number = (v) => v.toLocaleString("en-US");
+  view.innerHTML = `<article class="sight-story">
+    <div class="sight-head"><a href="#matches">← Region matches</a><h1>Seeing in dim light</h1>
+    <p>What does a chromosome map have to do with finding your way in the dark?</p></div>
+    <div class="sight-body"><div class="sight-screen">
+      <video id="sight-film" controls playsinline preload="metadata" aria-label="Seeing in dim light, narrated film" poster="${sightMedia("src/sight/eye.jpg")}">
+        <source src="${sightMedia("outputs/Sight-explainer.mp4")}" type="video/mp4">
+        <track kind="captions" srclang="en" label="English captions" src="${sightMedia("outputs/Sight-captions.vtt")}">
+      </video>
+      <div class="sight-chapters" aria-label="Play a chapter">${sightChapters
+        .map(
+          (ch) =>
+            `<button type="button" data-time="${ch.start}" aria-label="Play from ${ch.label}">${ch.label}</button>`,
+        )
+        .join("")}</div>
+    </div><div class="sight-copy">
+      <h2>From the eye to the map</h2>
+      <p>Step into a dark room and your eyes take time to adjust. A protein called <strong>RPE65</strong> helps cells at the back of your eye recycle a material you need to sense light again.</p>
+      <p>The gene for that protein sits on human chromosome 1. To study the same stretch in a bonobo, a researcher first needs to know where to look.</p>
+      <p>Here the model picked the published match from <strong>${query.pool} regions</strong>. The alignment shows that the stretch runs in the opposite direction. Measuring how well either species sees takes a separate experiment.</p>
+      <a id="sight-match" href="#matches">Explore this chromosome match <span aria-hidden="true">→</span></a>
+    </div></div>
+    <details class="sight-evidence"><summary>See the coordinates and sources</summary>
+      <p>Human RPE65 spans ${coordinate(sight.human)} on chromosome 1 of CHM13 v2.0. Within the published block, ${number(sight.alignedBases)} of ${number(sight.human[1] - sight.human[0])} human bases align in ${sight.linkCount} pieces. Together they span ${coordinate(sight.bonoboEnvelope)} on bonobo chromosome 1 (${block.acc}). This is a projection of the human gene’s location. The model was scored on the larger block, ${block.id}.</p>
+      <p>Coordinates count from zero and exclude the end. Eye imagery is illustrative.</p>
+      <p><a href="https://medlineplus.gov/genetics/gene/rpe65/">RPE65 and sight · MedlinePlus</a> · <a href="https://www.ncbi.nlm.nih.gov/gene/6121">Human gene annotation · NCBI</a> · <a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Published alignment · UCSC</a></p>
+    </details></article>`;
+  const film = $("#sight-film");
+  const chapters = [...view.querySelectorAll(".sight-chapters button")];
+  const showChapter = () => {
+    const next = chapters.findIndex(
+      (b) => Number(b.dataset.time) > film.currentTime + 0.02,
+    );
+    const current = next === -1 ? chapters.length - 1 : Math.max(0, next - 1);
+    chapters.forEach((b, i) =>
+      i === current
+        ? b.setAttribute("aria-current", "step")
+        : b.removeAttribute("aria-current"),
+    );
+  };
+  for (const button of chapters) {
+    button.onclick = () => {
+      const seek = () => {
+        film.currentTime = Number(button.dataset.time);
+        film
+          .play()
+          .catch(() => status("Use the film’s play control to continue."));
+      };
+      if (film.readyState >= 1) seek();
+      else film.addEventListener("loadedmetadata", seek, { once: true });
+    };
+  }
+  film.addEventListener("timeupdate", showChapter);
+  showChapter();
+  $("#sight-match").onclick = () => {
+    state.match = {
+      species: block.species,
+      chrom: block.chr,
+      selected: block.id,
+      published: true,
+    };
+  };
+}
+
 function drawSources() {
   view.innerHTML = `<article class="study-paper sources-paper"><h1>Sources</h1>
     <h2>Genome alignments</h2><p>The chromosome coordinates come from the T2T-Primates project. Chimpanzee and gorilla use the 8-way Progressive Cactus alignment. Bonobo uses the 10-way Minigraph-Cactus alignment. Both use the human CHM13 v2.0 reference.</p>
@@ -589,6 +661,7 @@ function render() {
   document.title =
     {
       matches: "Region matches",
+      sight: "Seeing in dim light",
       atlas: "Atlas",
       experiment: "Retrieval experiment",
       sources: "Data and methods",
@@ -607,6 +680,7 @@ function render() {
   if (page === "experiment") drawExperiment();
   if (page === "transfer") drawTransfer();
   if (page === "sources") drawSources();
+  if (page === "sight") drawSight();
 }
 async function loadData(name) {
   const embedded = document.getElementById("data-" + name);
@@ -617,13 +691,16 @@ async function loadData(name) {
 }
 async function start() {
   let transfer;
-  [atlas, results, study, predictions, transfer] = await Promise.all([
-    loadData("atlas"),
-    loadData("results"),
-    loadData("study"),
-    loadData("predictions"),
-    loadData("transfer"),
-  ]);
+  [atlas, results, study, predictions, transfer, sight, sightChapters] =
+    await Promise.all([
+      loadData("atlas"),
+      loadData("results"),
+      loadData("study"),
+      loadData("predictions"),
+      loadData("transfer"),
+      loadData("sight"),
+      loadData("sight-chapters"),
+    ]);
   transferById = Object.fromEntries(transfer.blocks.map((r) => [r.id, r]));
   byId = Object.fromEntries(atlas.blocks.map((r) => [r.id, r]));
   queryById = Object.fromEntries(results.queries.map((q) => [q.id, q]));

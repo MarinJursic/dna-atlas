@@ -1,0 +1,12 @@
+{
+  "symbol": "RPE65",
+  "source": "https://api.ncbi.nlm.nih.gov/datasets/v2/gene/id/6121/dataset_report",
+  "assembly": "GCF_009914755.1",
+  "release": "GCF_009914755.1-RS_2026_11",
+  "accession": "NC_060925.1",
+  "inclusive": {
+    "begin": "68306207",
+    "end": "68327339",
+    "orientation": "minus"
+  }
+}

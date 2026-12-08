@@ -6,6 +6,9 @@ import path from "node:path";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const port = Number(process.env.PORT || 4173);
 const types = {
+  ".mp4": "video/mp4",
+  ".jpg": "image/jpeg",
+  ".vtt": "text/vtt",
   ".html": "text/html",
   ".css": "text/css",
   ".js": "text/javascript",
@@ -19,13 +22,44 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, "http://localhost");
     const name = decodeURIComponent(url.pathname).slice(1) || "index.html";
     if (
-      !(name === "index.html" || /^(src|data)\/[\w./-]+$/.test(name)) ||
+      !(
+        name === "index.html" ||
+        ["outputs/Sight-explainer.mp4", "outputs/Sight-captions.vtt"].includes(
+          name,
+        ) ||
+        /^(src|data)\/[\w./-]+$/.test(name)
+      ) ||
       name.includes("..")
     ) {
       res.writeHead(404).end();
       return;
     }
     const contents = await fs.readFile(path.join(root, name));
+    if (name.endsWith(".mp4") && req.headers.range) {
+      const match = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range);
+      const size = contents.length;
+      const start =
+        match &&
+        (match[1] ? Number(match[1]) : Math.max(0, size - Number(match[2])));
+      const end =
+        match &&
+        (match[1] && match[2]
+          ? Math.min(Number(match[2]), size - 1)
+          : size - 1);
+      if (!match || (!match[1] && !match[2]) || start > end || start >= size) {
+        res.writeHead(416, { "Content-Range": "bytes */" + size }).end();
+        return;
+      }
+      res
+        .writeHead(206, {
+          "Content-Type": "video/mp4",
+          "Accept-Ranges": "bytes",
+          "Content-Range": `bytes ${start}-${end}/${size}`,
+          "Content-Length": end - start + 1,
+        })
+        .end(contents.subarray(start, end + 1));
+      return;
+    }
     res
       .writeHead(200, {
         "Content-Type": types[path.extname(name)] || "application/octet-stream",

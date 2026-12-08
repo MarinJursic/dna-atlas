@@ -20,9 +20,13 @@ match_code = (ROOT / 'src/matches.js').read_text().replace('export function ', '
 app = app.replace('import { mountMatches } from "./matches.js";', '')
 code += '\n' + match_code + '\n'
 data = ''
-for key in ('atlas','results','study','predictions','transfer'):
+for key in ('atlas','results','study','predictions','transfer','sight','sight-chapters'):
     payload = (ROOT / f'data/{key}.json').read_text().replace('<', r'\u003c')
     data += f'<script type="application/json" id="data-{key}">{payload}</script>\n'
+for media, mime in (("src/sight/eye.jpg", "image/jpeg"), ("outputs/Sight-explainer.mp4", "video/mp4"),
+                    ("outputs/Sight-captions.vtt", "text/vtt")):
+    payload = base64.b64encode((ROOT / media).read_bytes()).decode("ascii")
+    data += f'<script type="text/plain" id="sight-media-{media}">data:{mime};base64,{payload}</script>\n'
 for license_file in sorted((ROOT / 'src/fonts').glob('*OFL.txt')):
     data += '<script type="text/plain" class="font-license">'+license_file.read_text()+'</script>\n'
 html = html.replace('<script type="module" src="src/app.js"></script>',

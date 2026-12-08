@@ -1,0 +1,14 @@
+{
+  "symbol": "RPE65",
+  "block": "TB0003",
+  "human": [
+    68306206,
+    68327339
+  ],
+  "bonoboEnvelope": [
+    158421390,
+    158442454
+  ],
+  "alignedBases": 21047,
+  "linkCount": 25
+}

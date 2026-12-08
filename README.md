@@ -6,6 +6,16 @@ Pick a human chromosome region and see which ape region the model pairs it with.
 
 [Open the 12-second video](outputs/Atlas-showcase.mp4) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
 
+## What does a match tell us about sight?
+
+Step into a dark room and your eyes take time to adjust. A protein called RPE65 helps cells at the back of your eye recycle a material needed to sense light again. Its gene sits on human chromosome 1. Where should a researcher look for the matching stretch in a bonobo?
+
+[![Seeing in dim light. An eye cutaway beside a diagram of the matching human and bonobo regions.](outputs/Sight-explained.png)](outputs/Sight-explainer.mp4)
+
+The model picked the published bonobo region from five candidates. The alignment then lets us trace the human gene’s location into that region, in reverse. This gives a researcher a place to compare. How well either species sees is a separate question.
+
+[Watch the 42-second narrated film](outputs/Sight-explainer.mp4) · [Open the illustrated still](outputs/Sight-explained.png) · [Gene function and coordinate sources](docs/SIGHT.md)
+
 ## What did the model find?
 
 Each human region had one published partner among the supplied ape regions. Both methods used each target once. The baseline matched regions by length. The model also learned from their order, position and neighbors.

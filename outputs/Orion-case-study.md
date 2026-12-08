@@ -4,6 +4,10 @@ Which ape region matches a selected human chromosome region? Each side of the ci
 
 [![Text-free chromosome match recording](Atlas-preview.webp)](Atlas-showcase.mp4)
 
+## What can a match tell us?
+
+A gene on human chromosome 1 helps the eye regain sensitivity in dim light. The model found the published bonobo region containing the corresponding stretch. A 42-second film moves from a human eye to the two chromosome maps. [Watch the narrated example](Sight-explainer.mp4) · [See the illustrated plate](Sight-explained.png) · [Sources](../docs/SIGHT.md)
+
 ## Why compare against length?
 
 The first model found 79 of 106 published partners on two held-out chromosomes. Matching by exact length found 90. That result set the question for the next experiment. Would order and neighboring regions help when both methods already knew the lengths?

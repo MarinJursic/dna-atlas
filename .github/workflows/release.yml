@@ -22,4 +22,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" outputs/Comparative-Chromosome-Atlas.html outputs/Atlas-showcase.mp4 outputs/SHA256SUMS.txt
+        run: gh release upload "$RELEASE_TAG" outputs/Comparative-Chromosome-Atlas.html outputs/Atlas-showcase.mp4 outputs/Sight-explainer.mp4 outputs/Sight-explained.png outputs/Sight-captions.vtt outputs/SHA256SUMS.txt

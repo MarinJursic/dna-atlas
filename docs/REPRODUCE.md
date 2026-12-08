@@ -35,3 +35,5 @@ The recording script opens the working viewer, enters its text-free focus view, 
 - [Scoring and metrics](../scripts/study.py) · [Learned costs and assignment](../scripts/matching.py)
 - [Weights, fold losses and counts](../data/study.json) · [Held-out predictions](../data/predictions.json)
 - [Original source metadata](../data/sources.json) · [Bonobo source metadata](../data/transfer-sources.json)
+
+The [Sight story](SIGHT.md) documents how to reproduce the gene projection, narrated film, captions and illustrated still. The offline exporter embeds the completed film.

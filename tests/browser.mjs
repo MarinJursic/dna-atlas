@@ -62,6 +62,57 @@ try {
         animations: "disabled",
       });
   }
+  async function checkSight(filmOffline = false) {
+    await page.locator("a.sight-entry").click();
+    const film = page.locator("#sight-film");
+    await film.waitFor();
+    assert.equal(await page.locator("h1").innerText(), "Seeing in dim light");
+    assert.equal(await page.locator(".sight-chapters button").count(), 4);
+    if (filmOffline)
+      assert.match(
+        await film.locator("source").getAttribute("src"),
+        /^data:video\/mp4;base64,/,
+      );
+    if (
+      await film.evaluate(
+        (v) =>
+          v.canPlayType('video/mp4; codecs="avc1.42E01E, mp4a.40.2"') !== "",
+      )
+    ) {
+      await page.waitForFunction(
+        () => document.querySelector("#sight-film").readyState >= 1,
+      );
+      const duration = await film.evaluate((v) => v.duration);
+      assert.ok(duration > 40 && duration < 45);
+      await page
+        .getByRole("button", { name: "Play from Bonobo match" })
+        .click();
+      await page.waitForFunction(
+        () => document.querySelector("#sight-film").currentTime >= 25,
+      );
+      await film.evaluate((v) => v.pause());
+    }
+    await page.locator(".sight-evidence summary").click();
+    assert.match(
+      await page.locator(".sight-evidence").innerText(),
+      /21,047 of 21,133/,
+    );
+    await audit();
+    for (const width of [320, 390, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= innerWidth,
+        ),
+      );
+    }
+    await page.locator("#sight-match").click();
+    assert.equal(await page.locator("#match-query").inputValue(), "TB0003");
+    assert.equal(
+      await page.locator("#mode-published").getAttribute("aria-pressed"),
+      "true",
+    );
+  }
   await audit();
   await screenshot("Atlas-desktop");
   assert.equal(await page.locator(".fiber").count(), 14);
@@ -168,7 +219,8 @@ try {
     const bottom = Math.min(innerHeight, box.bottom);
     for (let y = Math.max(0, Math.ceil(box.top)); y < bottom; y += 3) {
       for (let x = Math.max(0, Math.ceil(box.left)); x < right; x += 3) {
-        const ribbon = document.elementFromPoint(x, y)
+        const ribbon = document
+          .elementFromPoint(x, y)
           ?.closest('.ribbon[aria-pressed="false"]');
         if (ribbon && plot.contains(ribbon)) {
           return { x, y, block: ribbon.dataset.block };
@@ -326,6 +378,8 @@ try {
     });
   await page.emulateMedia({ media: "screen" });
   // The standalone edition must work on disk with all remote requests blocked.
+  await page.locator('nav a[href="#matches"]').click();
+  await checkSight();
   await ctx.setOffline(true);
   await page.goto(
     pathToFileURL(path.join(root, "outputs/Comparative-Chromosome-Atlas.html"))
@@ -347,6 +401,8 @@ try {
   await page.locator('nav a[href="#transfer"]').click();
   await page.locator("#study-panel").waitFor();
   assert.match(await page.locator(".study-qualifier").innerText(), /6.16/);
+  await page.locator('nav a[href="#matches"]').click();
+  await checkSight(true);
   assert.deepEqual(errors, []);
   console.log(
     "Passed desktop, compact, keyboard, accessibility, print, offline, retrieval and chart checks.",

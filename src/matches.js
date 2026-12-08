@@ -91,7 +91,8 @@ export function mountMatches(
     )
       .map(([v, n]) => `<option value="${v}">${n}</option>`)
       .join("")}</select><i aria-hidden="true">⌄</i></span></span></h1>
-    <label class="catalog-label"><span>Human chromosome</span><select id="match-chrom" aria-label="Human chromosome"></select></label></div>
+    <label class="catalog-label"><span>Human chromosome</span><select id="match-chrom" aria-label="Human chromosome"></select></label>
+    <a class="sight-entry" href="#sight">How does this relate to sight? <span aria-hidden="true">→</span></a></div>
     <div class="match-art"><svg class="match-figure" viewBox="0 0 720 600" aria-label="Paired chromosome intervals in megabases. Select a ribbon to inspect its match." role="group"><g class="match-camera"><g class="arc-axes"></g><g class="arc-links"></g></g></svg></div>
     <div class="match-mode" role="group" aria-label="Correspondence shown"><button id="mode-model" aria-pressed="true">Model</button><button id="mode-published" aria-pressed="false">Published</button></div>
     <div class="match-tools"><button id="match-zoom" class="icon-key" aria-label="Zoom into match" aria-pressed="false">${glyph("zoom")}</button><button id="match-focus" class="icon-key" aria-label="Enter focus view" aria-pressed="false">${glyph("focus")}</button></div>
