@@ -7,7 +7,7 @@ authors:
     given-names: Marin
 version: 2.0.0
 date-released: 2026-12-08
-repository-code: "https://github.com/MarinJursic/comparative-chromosome-atlas"
+repository-code: "https://github.com/MarinJursic/human-ape-chromosome-atlas"
 keywords:
   - comparative genomics
   - metric learning

@@ -1,8 +1,8 @@
 # Comparative Chromosome Atlas
 
-Explore published corresponding regions across human, chimpanzee and gorilla. Then test a concrete research question on eight unseen human chromosomes and a third ape species. **When exact interval length is already informative, how much does learned neighborhood geometry add?**
+Explore matching chromosome regions in humans and great apes. Then test a concrete research question on eight unseen human chromosomes and a third ape species. **When exact interval length is already informative, how much does learned neighborhood geometry add?**
 
-[Download the offline atlas](https://github.com/MarinJursic/comparative-chromosome-atlas/releases/download/v2.0.0/Comparative-Chromosome-Atlas.html) · [Frozen protocol](docs/PROTOCOL.md) · [Mathematical methods and results](docs/STUDY.md) · [Version history](CHANGELOG.md)
+[Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.0.0/Comparative-Chromosome-Atlas.html) · [Frozen protocol](docs/PROTOCOL.md) · [Mathematical methods and results](docs/STUDY.md) · [Version history](CHANGELOG.md)
 
 ![Working atlas showing the human chromosome 12 window, two ape tracks and a selected reverse-strand span](outputs/Atlas-desktop.png)
 
@@ -21,7 +21,7 @@ The learned one-to-one assignment recovered **89/91** published bonobo partners 
 | | Learned, independent | 173/202 | 199/202 | .918 |
 | | Exact length, independent | 175/202 | 200/202 | .924 |
 
-The historical binned model recovered 79/106 partners on chromosomes 7 and 12. A subsequently checked exact-length rule recovered 90/106. That loss motivated the [protocol committed before the new evaluation](https://github.com/MarinJursic/comparative-chromosome-atlas/commit/6f63a2aecea4e558f05c837437ad4429267ae4c0). The follow-up fits a constrained metric on 129 training pairs and evaluates every candidate in 22 fresh chromosome–species catalogs. Both sides come from existing alignments, which makes lengths unusually informative. The result concerns retrieval in a complete supplied catalog.
+The historical binned model recovered 79/106 partners on chromosomes 7 and 12. A subsequently checked exact-length rule recovered 90/106. That loss motivated the [protocol committed before the new evaluation](https://github.com/MarinJursic/human-ape-chromosome-atlas/commit/6f63a2aecea4e558f05c837437ad4429267ae4c0). The follow-up fits a constrained metric on 129 training pairs and evaluates every candidate in 22 fresh chromosome–species catalogs. Both sides come from existing alignments, which makes lengths unusually informative. The result concerns retrieval in a complete supplied catalog.
 
 ## Explore the release
 

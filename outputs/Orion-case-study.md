@@ -22,4 +22,4 @@ The inspector exposes the model’s two bonobo misses. They form one swap on hum
 
 The result applies to ranking blocks in a supplied, complete alignment atlas. Every eligible query has one published partner. The interface and experiment use public coordinates and derived geometric measurements.
 
-[Offline atlas](Comparative-Chromosome-Atlas.html) · [Frozen protocol and versioned research code](https://github.com/MarinJursic/comparative-chromosome-atlas/tree/v2.0.0) · [Published alignment data](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/)
+[Offline atlas](Comparative-Chromosome-Atlas.html) · [Frozen protocol and versioned research code](https://github.com/MarinJursic/human-ape-chromosome-atlas/tree/v2.0.0) · [Published alignment data](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/)
