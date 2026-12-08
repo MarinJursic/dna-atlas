@@ -4,7 +4,7 @@ Pick a human chromosome region and see which ape region the model pairs it with.
 
 [![Silent recording of chromosome ribbons changing as a region is selected, enlarged and compared with its published partner](outputs/Atlas-preview.webp)](outputs/Atlas-showcase.mp4)
 
-[Open the 12-second video](outputs/Atlas-showcase.mp4) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.1.0/Comparative-Chromosome-Atlas.html)
+[Open the 12-second video](outputs/Atlas-showcase.mp4) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
 
 ## What did the model find?
 

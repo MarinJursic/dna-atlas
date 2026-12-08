@@ -158,18 +158,28 @@ try {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.locator('nav a[href="#atlas"]').click();
   await page.locator('[data-chr="7"]').click();
-  const point = await page.locator('[data-block="C0038"]').evaluate((node) => {
-    const box = node.getBoundingClientRect();
-    for (let y = box.top + 2; y < box.bottom; y += 3) {
-      for (let x = box.left + 2; x < box.right; x += 3) {
-        if (node.contains(document.elementFromPoint(x, y))) return { x, y };
+  // Choose an exposed ribbon in the viewport. Dense bands can cover a
+  // particular block at native pointer resolution on some renderers.
+  const map = page.locator("#plot");
+  await map.scrollIntoViewIfNeeded();
+  const point = await map.evaluate((plot) => {
+    const box = plot.getBoundingClientRect();
+    const right = Math.min(innerWidth, box.right);
+    const bottom = Math.min(innerHeight, box.bottom);
+    for (let y = Math.max(0, Math.ceil(box.top)); y < bottom; y += 3) {
+      for (let x = Math.max(0, Math.ceil(box.left)); x < right; x += 3) {
+        const ribbon = document.elementFromPoint(x, y)
+          ?.closest('.ribbon[aria-pressed="false"]');
+        if (ribbon && plot.contains(ribbon)) {
+          return { x, y, block: ribbon.dataset.block };
+        }
       }
     }
     return null;
   });
-  assert.ok(point);
+  assert.ok(point, "an unselected map ribbon is reachable by pointer");
   await page.mouse.click(point.x, point.y);
-  assert.equal(await page.locator("#block-select").inputValue(), "C0038");
+  assert.equal(await page.locator("#block-select").inputValue(), point.block);
   // Small ribbons are also available through a native selector.
   await page.selectOption("#block-select", "C0045");
   assert.match(

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.1.1 · 2026-12-08
+
+- Verify map selection by clicking a visible ribbon on both Linux and macOS. The README download follows the latest release.
+
 ## 2.1.0 · 2026-12-08
 
 - Open directly on a single chromosome match. Select a region, compare predicted and published partners and inspect the exact intervals.
