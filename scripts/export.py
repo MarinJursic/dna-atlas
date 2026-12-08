@@ -11,9 +11,14 @@ def font_data(m):
     return 'url(data:font/woff2;base64,' + base64.b64encode(data).decode() + ')'
 css = re.sub(r'url\((fonts/[^)]+)\)', font_data, css)
 html = html.replace('<link rel="stylesheet" href="src/style.css">', '<style>\n'+css+'</style>')
+match_css = (ROOT / 'src/matches.css').read_text()
+html = html.replace('<link rel="stylesheet" href="src/matches.css">', '<style>\n'+match_css+'</style>')
 code = (ROOT / 'src/geometry.js').read_text().replace('export function ', 'function ')
 app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",
              "", (ROOT / "src/app.js").read_text(), count=1)
+match_code = (ROOT / 'src/matches.js').read_text().replace('export function ', 'function ')
+app = app.replace('import { mountMatches } from "./matches.js";', '')
+code += '\n' + match_code + '\n'
 data = ''
 for key in ('atlas','results','study','predictions','transfer'):
     payload = (ROOT / f'data/{key}.json').read_text().replace('<', r'\u003c')

@@ -1,13 +1,14 @@
 {
   "name": "comparative-chromosome-atlas",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "private": true,
   "type": "module",
   "scripts": {
     "start": "node scripts/serve.mjs",
     "test": "python3 -m unittest discover -s tests -p 'test_*.py' && node --test tests/geometry.test.mjs",
     "browser-test": "node tests/browser.mjs",
-    "export": "python3 scripts/export.py"
+    "export": "python3 scripts/export.py",
+    "showcase": "node scripts/record-showcase.mjs"
   },
   "devDependencies": {
     "axe-core": "4.10.3",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0 · 2026-12-08
+
+- Open directly on a single chromosome match. Select a region, compare predicted and published partners and inspect the exact intervals.
+- Added a text-free focus view, a silent 12-second recording and an animated README preview.
+- Simplified the reading views and README. The study results come from the frozen v2.0 evaluation.
+
 ## 2.0.0 · 2026-12-08
 
 - Froze an eight-chromosome transfer protocol before scoring. Added a bonobo comparison from a separate 10-way alignment and new chimpanzee and gorilla catalogs.

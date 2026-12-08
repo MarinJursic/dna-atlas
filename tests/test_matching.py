@@ -88,3 +88,18 @@ class TransferEvidence(unittest.TestCase):
             self.assertEqual(metrics(subset), study["panels"][panel]["all"])
             self.assertEqual(metrics([r for r in subset if r["ambiguous"]]),study["panels"][panel]["ambiguous"])
         self.assertEqual(primary([r for r in rows if r["species"]=="bonobo"]),study["primary"])
+
+
+class ReadmeResults(unittest.TestCase):
+    def test_published_comparison_and_example(self):
+        readme = (ROOT / "README.md").read_text()
+        study = read("study")
+        for panel, label in (("bonobo", "Bonobo"), ("originalSpecies", "Chimpanzee and gorilla")):
+            summary = study["panels"][panel]["all"]
+            model = summary["methods"]["fullJoint"]["top1"]
+            length = summary["methods"]["exactJoint"]["top1"]
+            self.assertIn(f"| {label} | {summary['n']} | **{model}** | {length} |", readme)
+        rows = [r for r in read("transfer")["blocks"] if r["chr"] == 10 and r["species"] == "bonobo"]
+        region = sorted(rows, key=lambda r: r["h"][0])[5]
+        paired = next(q for q in read("predictions") if q["id"] == region["id"])
+        self.assertEqual((paired["id"], paired["learned"]), ("TB0033", "TB0034"))

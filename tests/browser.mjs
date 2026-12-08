@@ -38,7 +38,7 @@ try {
     errors = [];
   page.on("pageerror", (err) => errors.push(String(err)));
   await page.goto(url);
-  await page.locator("#plot svg").waitFor();
+  await page.locator(".fiber.active").waitFor();
   await page.evaluate(() => document.fonts.ready);
   async function audit() {
     await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
@@ -64,6 +64,99 @@ try {
   }
   await audit();
   await screenshot("Atlas-desktop");
+  assert.equal(await page.locator(".fiber").count(), 14);
+  assert.equal(
+    await page.locator(".fiber.active").getAttribute("data-query"),
+    "TB0010",
+  );
+  assert.equal(
+    await page.locator("#match-outcome").innerText(),
+    "Same partner",
+  );
+  const source = JSON.parse(
+    await fs.readFile(path.join(root, "data/predictions.json"), "utf8"),
+  );
+  for (const g of study.groups) {
+    await page.selectOption("#match-species", g.species);
+    await page.selectOption("#match-chrom", String(g.chrom));
+    assert.equal(await page.locator(".fiber").count(), g.n);
+    assert.deepEqual(
+      new Set(
+        await page
+          .locator("#match-query option")
+          .evaluateAll((items) => items.map((o) => o.value)),
+      ),
+      new Set(
+        source
+          .filter((q) => q.chrom === g.chrom && q.species === g.species)
+          .map((q) => q.id),
+      ),
+    );
+  }
+  await page.selectOption("#match-species", "bonobo");
+  await page.selectOption("#match-chrom", "10");
+  await page.selectOption("#match-query", "TB0033");
+  assert.equal(
+    await page.locator("#match-outcome").innerText(),
+    "Different partners",
+  );
+  await page.click("#inspect-match");
+  assert.match(
+    await page.locator("#match-data").innerText(),
+    /57,439,593–57,661,599/,
+  );
+  assert.match(
+    await page.locator("#match-data").innerText(),
+    /53,164,367–53,393,424/,
+  );
+  await page.keyboard.press("Escape");
+  const linksBefore = await page
+    .locator(".fiber.active .arc-block")
+    .getAttribute("d");
+  await page.click("#mode-published");
+  assert.notEqual(
+    await page.locator(".fiber.active .arc-block").getAttribute("d"),
+    linksBefore,
+  );
+  assert.equal(
+    await page.locator("#mode-published").getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.click("#match-focus");
+  assert.equal(
+    await page.locator("body").getAttribute("class"),
+    "match-focused",
+  );
+  await page.keyboard.press("ArrowRight");
+  assert.equal(await page.inputValue("#match-query"), "TB0034");
+  await page.keyboard.press("Space");
+  assert.equal(
+    await page.locator("#mode-model").getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.keyboard.press("Escape");
+  await page.click("#match-zoom");
+  assert.match(
+    await page.locator(".match-camera").getAttribute("transform"),
+    /scale\(1.52\)/,
+  );
+  await page.click("#match-zoom");
+  await page.selectOption("#match-chrom", "4");
+  await page.selectOption("#match-query", "TB0010");
+  for (const width of [1024, 768, 535, 390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    assert.ok(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
+    if (width === 390) {
+      await audit();
+      await screenshot("Atlas-mobile", true);
+    }
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.locator('nav a[href="#atlas"]').click();
   await page.locator('[data-chr="7"]').click();
   const point = await page.locator('[data-block="C0038"]').evaluate((node) => {
     const box = node.getBoundingClientRect();
@@ -134,11 +227,9 @@ try {
   await page.click("#locate");
   await page.waitForSelector("#plot svg");
   assert.equal(await page.locator("#block-select").inputValue(), "C0045");
-  assert.equal(
-    await page.locator('[aria-current="page"]').innerText(),
-    "Atlas",
-  );
-  await page.locator('nav a[href="#experiment"]').click();
+  assert.equal(await page.locator('[aria-current="page"]').innerText(), "Map");
+  await page.locator('nav a[href="#transfer"]').click();
+  await page.getByRole("link", { name: /Original experiment/ }).click();
   await page.selectOption("#query-filter", "all");
   await page.selectOption("#query-select", "C0034");
   await page.click("#locate");
@@ -163,6 +254,7 @@ try {
   }
   await page.selectOption("#study-panel", "bonobo");
   await page.selectOption("#study-cohort", "all");
+  await page.locator("#study-query summary").click();
   await page.selectOption("#transfer-query", "TB0033");
   assert.match(await page.locator("#transfer-readout").innerText(), /TB0034/);
   assert.match(await page.locator("#transfer-readout").innerText(), /0.709/);
@@ -177,8 +269,18 @@ try {
   );
   await audit();
   await page.setViewportSize({ width: 1440, height: 900 });
+  await page.click("#view-ribbons");
+  await page.waitForSelector(".fiber.active");
+  assert.equal(await page.inputValue("#match-chrom"), "10");
+  assert.equal(await page.inputValue("#match-query"), "TB0033");
+  await page.emulateMedia({ media: "print" });
+  assert.ok(await page.locator(".match-figure").isVisible());
+  assert.equal(await page.locator(".match-mode").isVisible(), false);
+  await page.emulateMedia({ media: "screen" });
   await page.locator('nav a[href="#sources"]').click();
-  await page.getByText("Three assemblies").waitFor();
+  await page
+    .getByRole("heading", { name: "Assemblies", exact: true })
+    .waitFor();
   await audit();
   await page.locator('nav a[href="#atlas"]').click();
   await page.locator('[data-chr="8"]').click();
@@ -199,7 +301,6 @@ try {
     );
     if (width === 390) {
       await audit();
-      await screenshot("Atlas-mobile", true);
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
@@ -220,6 +321,13 @@ try {
     pathToFileURL(path.join(root, "outputs/Comparative-Chromosome-Atlas.html"))
       .href,
   );
+  await page.locator(".fiber.active").waitFor();
+  await page.click("#mode-published");
+  assert.equal(
+    await page.locator("#mode-published").getAttribute("aria-pressed"),
+    "true",
+  );
+  await page.locator('nav a[href="#atlas"]').click();
   await page.locator("#plot svg").waitFor();
   await page.click("#zoom-in");
   assert.equal(await page.locator("#zoom-level").innerText(), "2×");
@@ -228,7 +336,7 @@ try {
   assert.equal(await page.locator("#query-select").inputValue(), "C0114");
   await page.locator('nav a[href="#transfer"]').click();
   await page.locator("#study-panel").waitFor();
-  assert.match(await page.locator(".effect").innerText(), /6.2/);
+  assert.match(await page.locator(".study-qualifier").innerText(), /6.16/);
   assert.deepEqual(errors, []);
   console.log(
     "Passed desktop, compact, keyboard, accessibility, print, offline, retrieval and chart checks.",

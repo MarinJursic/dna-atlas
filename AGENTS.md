@@ -9,3 +9,5 @@ Preserve the paper palette, serif headings, rust selection and independent megab
 Keep downloads in ignored work/. Ingest only public coordinate metadata. Hold out entire chromosomes, build candidates before scoring and keep pairing IDs, strand and alignment scores out of features. Update measured claims together with the pipeline.
 
 For the v2 benchmark, create and activate a Python environment, install requirements-research.txt, then run python scripts/transfer.py and python scripts/study.py. For no-download verification, run python scripts/verify_study.py against the committed catalogs. Keep the 6f63a2a protocol immutable. New evaluations should record their protocol before scoring. Keep the exact-length joint control alongside learned results. Refresh the offline edition and screenshots when the UI changes.
+
+The home view shows actual transfer pairings. Keep annotations and numeric scales available in normal view, and keep the recording free of visible text. Publish the MP4 and its inline preview together. Recreate both with npm run showcase and FFmpeg.

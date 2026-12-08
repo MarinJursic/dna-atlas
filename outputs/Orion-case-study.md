@@ -1,25 +1,22 @@
-# Comparative Chromosome Atlas
+# Human–Ape Chromosome Atlas
 
-A research tool for exploring how chromosome regions correspond across human and great ape genomes. Linked tracks show where each published region maps and whether its orientation reverses. A companion experiment asks how much a model can recover from coordinates alone.
+Which ape region matches a selected human chromosome region? Each side of the circle is a coordinate scale. The ribbons show the model’s choices. Switching to the published pairings reveals where they agree, where they differ and where an interval runs in reverse.
 
-![Chromosome atlas showing three independently scaled tracks](Atlas-desktop.png)
+[![Text-free chromosome match recording](Atlas-preview.webp)](Atlas-showcase.mp4)
 
-## The question changed after the first experiment
+## Why compare against length?
 
-A six-feature ranker recovered 79 of 106 published partners on two held-out human chromosomes. An exact-length rule recovered 90. Alignment blocks often have similar lengths on both sides, so the stronger comparison was whether neighboring intervals could help when both methods already had precise length information.
+The first model found 79 of 106 published partners on two held-out chromosomes. Matching by exact length found 90. That result set the question for the next experiment. Would order and neighboring regions help when both methods already knew the lengths?
 
-## From independent candidates to a joint assignment
+## What changed?
 
-The follow-up protocol fixed the features, baselines, eight new human chromosomes and statistical comparison before scoring. A nonnegative metric learned from four training chromosomes scored every human–ape interval pair. An assignment solver then gave each target to one query. To inspect any candidate, the tool computes how much the whole catalog’s minimum cost would rise if that match were required.
+The new model learned from 129 region pairs on four human chromosomes. It scored every candidate in each test group, then assigned each target to one human region. The test used eight fresh human chromosomes and included a separate bonobo alignment.
 
-![Transfer results and an inspectable bonobo miss](Atlas-transfer-study.png)
+| First-choice matches | Model | Length alone |
+| --- | ---: | ---: |
+| Bonobo | 89 / 91 | 83 / 91 |
+| Chimpanzee and gorilla | 180 / 202 | 171 / 202 |
 
-## What held up
+The two bonobo misses were one swap on human chromosome 10. The length rule got both right. Across chromosomes the average bonobo gain was 6.16 percentage points, with p = 0.25. The small sample limits how far that result can be generalized.
 
-On the separate bonobo alignment, the learned assignment recovered **89 of 91** partners at rank one, compared with **83 of 91** for exact-length assignment. Both methods recovered all 91 in the top three. Three of eight chromosomes improved and five tied. The chromosome-weighted gain was **6.16 percentage points**, with a two-sided paired sign-flip p-value of **0.25**. The project found a gain in this sample with limited evidence for a general advantage.
-
-The inspector exposes the model’s two bonobo misses. They form one swap on human chromosome 10 involving a forward and a reverse published mapping. Exact-length assignment recovered both. The atlas lets a reviewer trace that aggregate error back to intervals, orientations and source chain records.
-
-The result applies to ranking blocks in a supplied, complete alignment atlas. Every eligible query has one published partner. The interface and experiment use public coordinates and derived geometric measurements.
-
-[Offline atlas](Comparative-Chromosome-Atlas.html) · [Frozen protocol and versioned research code](https://github.com/MarinJursic/human-ape-chromosome-atlas/tree/v2.0.0) · [Published alignment data](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/)
+[Explore the atlas](Comparative-Chromosome-Atlas.html) · [Watch the film](Atlas-showcase.mp4) · [Study methods](../docs/STUDY.md) · [Published alignments](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/)

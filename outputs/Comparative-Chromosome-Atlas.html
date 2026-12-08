@@ -1283,15 +1283,770 @@ nav a:hover {
   }
 }
 </style>
+  <style>
+:root {
+  --paper: #f8f8f4;
+  --white: #fcfcf8;
+  --ink: #242825;
+  --muted: #565d55;
+  --hair: #d3d6cc;
+  --faint: #e4e6dd;
+  --rust: #a43b20;
+}
+.mast {
+  background: var(--paper);
+}
+.mast-inner {
+  height: 60px;
+  max-width: 1800px;
+  padding-inline: clamp(20px, 3.8vw, 64px);
+  gap: 26px;
+}
+.brand {
+  font-size: 15px;
+  letter-spacing: -0.04em;
+  gap: 10px;
+}
+.brand svg {
+  color: var(--ink);
+}
+nav {
+  gap: 24px;
+}
+nav a {
+  font-size: 13px;
+}
+nav a[aria-current="page"] {
+  color: var(--ink);
+}
+nav a[aria-current="page"]:after {
+  height: 1px;
+  background: var(--ink);
+}
+.print span {
+  display: none;
+}
+.print {
+  border: 0;
+  padding: 0;
+  min-width: 36px;
+  justify-content: center;
+}
+body[data-page="matches"] main {
+  max-width: none;
+  padding: 0;
+}
+body[data-page="matches"] footer {
+  display: none;
+}
+.match-studio {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  height: calc(100svh - 60px);
+  min-height: 570px;
+  max-height: 1300px;
+  overflow: hidden;
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(to right, #5264470a 1px, transparent 1px),
+    linear-gradient(to bottom, #5264470a 1px, transparent 1px);
+  background-size: clamp(56px, 6.6vw, 112px) clamp(56px, 6.6vw, 112px);
+}
+.match-intro {
+  position: absolute;
+  z-index: 2;
+  left: clamp(20px, 4.4vw, 82px);
+  top: clamp(24px, 6vh, 74px);
+  pointer-events: none;
+}
+.match-intro h1 {
+  margin: 0;
+  font: 500 clamp(54px, 6.4vw, 112px) / 0.93 var(--sans);
+  letter-spacing: -0.082em;
+}
+.species-line {
+  display: flex;
+  align-items: baseline;
+  gap: 0.12em;
+}
+.times {
+  font-weight: 300;
+  color: #70776d;
+  font-size: 0.73em;
+  letter-spacing: -0.1em;
+}
+.species-choice {
+  display: inline-flex;
+  position: relative;
+  align-items: center;
+  gap: 0.12em;
+  pointer-events: auto;
+}
+.species-choice select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  opacity: 0;
+  cursor: pointer;
+  font: 16px var(--sans);
+}
+.species-choice:focus-within {
+  outline: 2px solid var(--rust);
+  outline-offset: 3px;
+}
+.species-choice i {
+  pointer-events: none;
+}
+.species-line i {
+  align-self: center;
+  font: normal 16px var(--sans);
+  color: var(--muted);
+  margin-left: 0.1em;
+}
+.catalog-label {
+  display: flex;
+  align-items: center;
+  margin-top: 24px;
+  gap: 8px;
+  font-size: 13px;
+  pointer-events: auto;
+  width: max-content;
+}
+.catalog-label select,
+.query-step select {
+  font: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  cursor: pointer;
+  min-height: 44px;
+}
+.catalog-label select {
+  font-weight: 650;
+  padding-right: 2px;
+}
+.match-art {
+  position: absolute;
+  inset: 0 2.5% 48px 20%;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.match-figure {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 1200px;
+  overflow: hidden;
+  pointer-events: auto;
+}
+.arc-spine,
+.arc-tick {
+  fill: none;
+  stroke: #768074;
+  stroke-width: 0.7;
+}
+.arc-tick {
+  stroke-width: 0.65;
+}
+.arc-number {
+  font: 9.5px var(--mono);
+  fill: #515b51;
+  letter-spacing: -0.045em;
+}
+.arc-label {
+  font: 10.4px var(--sans);
+  fill: #485147;
+}
+.arc-block {
+  fill: none;
+  stroke: #6f7a6e;
+  stroke-width: 6.5;
+}
+.filaments {
+  fill: none;
+  stroke: #667368;
+  stroke-opacity: 0.55;
+  stroke-width: 0.67;
+}
+.fiber.active .filaments {
+  stroke: var(--rust);
+  stroke-opacity: 0.92;
+  stroke-width: 0.95;
+}
+.fiber.active .arc-block {
+  stroke: var(--rust);
+  stroke-width: 7.5;
+}
+.terminal {
+  fill: var(--paper);
+  stroke: var(--rust);
+  stroke-width: 1.55;
+}
+.fiber {
+  cursor: pointer;
+}
+.fiber-hit,
+.end-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 9;
+  pointer-events: stroke;
+}
+.end-hit {
+  stroke-width: 18;
+}
+.fiber:hover:not(.active) .filaments {
+  stroke: #353e35;
+  stroke-opacity: 0.78;
+}
+.match-mode {
+  position: absolute;
+  left: clamp(20px, 4.4vw, 82px);
+  bottom: 112px;
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.match-mode button,
+.match-reading button,
+.icon-key {
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.match-mode button {
+  font: 500 13px var(--sans);
+  min-height: 44px;
+  padding: 0 15px;
+  border-radius: 24px;
+}
+.match-mode button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--white);
+}
+.match-mode button[aria-pressed="false"]:hover,
+.icon-key:hover {
+  background: #e8ebe2;
+}
+.match-tools {
+  position: absolute;
+  right: clamp(16px, 3.8vw, 72px);
+  bottom: 106px;
+  display: flex;
+  gap: 4px;
+}
+.icon-key {
+  width: 44px;
+  height: 44px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+}
+.icon-key svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.55;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.match-foot {
+  position: absolute;
+  bottom: 0;
+  left: clamp(20px, 4.4vw, 82px);
+  right: clamp(20px, 4.4vw, 82px);
+  height: 80px;
+  border-top: 1px solid var(--hair);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.query-step,
+.match-reading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.query-step {
+  gap: 0;
+}
+.query-step .icon-key:first-child {
+  margin-left: -13px;
+}
+.query-step select {
+  padding: 0 3px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.match-reading button {
+  font: inherit;
+  min-height: 44px;
+  margin-left: 20px;
+  padding: 0 0 0 18px;
+  border-left: 1px solid var(--hair);
+}
+.match-reading b {
+  font-weight: 400;
+}
+.active-swatch {
+  width: 18px;
+  height: 2px;
+  background: var(--rust);
+}
+.match-sheet {
+  position: absolute;
+  left: clamp(20px, 4.4vw, 82px);
+  bottom: 85px;
+  width: min(400px, calc(100% - 40px));
+  border: 1px solid var(--hair);
+  background: var(--white);
+  padding: 24px;
+  z-index: 5;
+}
+.match-sheet[hidden] {
+  display: none;
+}
+.match-sheet h2 {
+  margin: 0 28px 18px 0;
+  font: normal 32px var(--serif);
+}
+.match-sheet dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1px;
+}
+.match-sheet dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.match-sheet dd {
+  margin: 0 0 9px;
+  font: 13px var(--mono);
+}
+.match-sheet p {
+  font-size: 12px;
+  color: var(--muted);
+  margin: 8px 0 0;
+}
+#close-sheet {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+body.match-focused .mast,
+body.match-focused .skip,
+.is-focused .match-intro,
+.is-focused .match-foot,
+.is-focused .match-mode,
+.is-focused .arc-number,
+.is-focused .arc-label {
+  display: none;
+}
+.match-studio.is-focused {
+  height: 100svh;
+  min-height: 0;
+  max-height: none;
+  background-image: none;
+}
+.is-focused .match-art {
+  inset: 0;
+}
+.is-focused .match-tools {
+  right: 16px;
+  bottom: 14px;
+}
+.match-studio:not(.is-focused) .match-intro {
+  animation: match-enter 0.4s ease-out both;
+}
+@keyframes match-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.intro h1 {
+  font: 500 clamp(40px, 5vw, 70px) / 1.04 var(--sans);
+  letter-spacing: -0.065em;
+}
+.intro h1 i {
+  font-style: normal;
+  color: inherit;
+}
+.eval-grid,
+.study-grid,
+.study-inspect,
+.source-grid {
+  background: transparent;
+  border-inline: 0;
+}
+@media (min-width: 761px) and (max-height: 680px) {
+  .match-studio {
+    min-height: 505px;
+  }
+  .match-mode {
+    bottom: 88px;
+  }
+  .match-tools {
+    bottom: 84px;
+  }
+  .match-foot {
+    height: 64px;
+  }
+}
+@media (max-width: 760px) {
+  .mast-inner {
+    height: 58px;
+    gap: 12px;
+    padding-inline: 18px;
+    flex-wrap: nowrap;
+    display: flex;
+  }
+  .brand {
+    font-size: 14px;
+    gap: 5px;
+    white-space: nowrap;
+    min-width: 0;
+  }
+  .brand svg {
+    width: 21px;
+    height: 21px;
+  }
+  .mast-inner nav {
+    height: 100%;
+    gap: 12px;
+    display: flex;
+    align-items: stretch;
+    width: auto;
+    order: 0;
+  }
+  nav a {
+    font-size: 12px;
+    min-height: 44px;
+  }
+  .print {
+    display: none;
+  }
+  .match-studio {
+    height: calc(100svh - 58px);
+    min-height: 645px;
+    max-height: 1100px;
+  }
+  .match-intro {
+    left: 20px;
+    top: 22px;
+    right: 20px;
+  }
+  .match-intro h1 {
+    font-size: clamp(42px, 8.5vw, 65px);
+    display: flex;
+    gap: 0.16em;
+    align-items: baseline;
+  }
+  .catalog-label {
+    margin-top: 0;
+    font-size: 12px;
+  }
+  .match-art {
+    inset: 96px -4% 125px;
+  }
+  .match-mode {
+    left: 18px;
+    bottom: 77px;
+  }
+  .match-tools {
+    right: 16px;
+    bottom: 77px;
+  }
+  .match-foot {
+    height: 61px;
+    left: 18px;
+    right: 18px;
+  }
+  .match-reading {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .match-reading button {
+    margin-left: 5px;
+    padding: 0 0 0 10px;
+  }
+  .query-step {
+    font-size: 12px;
+  }
+  .active-swatch {
+    width: 10px;
+  }
+  .match-sheet {
+    bottom: 64px;
+  }
+}
+@media (max-width: 535px) {
+  .mast-inner nav {
+    height: 100%;
+    justify-content: end;
+    margin-left: auto;
+    border: 0;
+  }
+  .mast {
+    padding: 0;
+  }
+  .mast-inner {
+    min-height: 0;
+  }
+  .mast nav a[href="#sources"] {
+    display: none;
+  }
+  .mast .brand {
+    grid-column: auto;
+  }
+  .match-art {
+    inset: 104px -10% 136px;
+  }
+  .arc-label {
+    font-size: 13px;
+  }
+  .arc-number {
+    font-size: 12px;
+  }
+}
+@media (max-width: 355px) {
+  .brand svg {
+    display: none;
+  }
+  .mast-inner {
+    padding-inline: 12px;
+  }
+  .mast-inner nav {
+    gap: 9px;
+  }
+  .match-intro h1 {
+    font-size: 37px;
+  }
+  .match-reading {
+    flex-wrap: nowrap;
+  }
+  .active-swatch {
+    display: none;
+  }
+  .query-step .icon-key {
+    width: 37px;
+  }
+  .match-foot {
+    left: 12px;
+    right: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .match-studio * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media print {
+  .match-studio,
+  .match-studio.is-focused {
+    height: 155mm;
+    min-height: 0;
+    background: white;
+    max-height: none;
+  }
+  .match-mode,
+  .match-tools,
+  .match-foot,
+  .match-sheet,
+  .catalog-label select,
+  .match-intro i {
+    display: none;
+  }
+  .match-art {
+    inset: 0 0 0 15%;
+  }
+  .match-intro {
+    top: 12mm;
+    left: 0;
+  }
+  .match-intro h1 {
+    font-size: 36pt;
+  }
+  .match-figure {
+    print-color-adjust: exact;
+  }
+}
+.workspace {
+  border: 0;
+  display: block;
+  background: transparent;
+}
+.map-pane {
+  border: 0;
+  background: transparent;
+}
+.workspace .panel {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--hair);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 14px 28px;
+  padding: 14px 0;
+}
+.panel .panel-top {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.panel .strand,
+.panel .specimen,
+.panel .record-action {
+  margin: 0;
+}
+.panel .specimen {
+  display: flex;
+  gap: 24px;
+  padding: 0;
+  border: 0;
+}
+.panel .specimen .pair {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.panel .record-action {
+  width: auto;
+  min-height: 44px;
+  background: transparent;
+  color: var(--ink);
+  border: 0;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  padding-inline: 0;
+}
+.panel .block-extra {
+  font-size: 12px;
+}
+.panel .block-extra summary,
+.summary-wrap summary {
+  cursor: pointer;
+}
+.panel .block-extra[open] {
+  flex-basis: 100%;
+}
+.map-head h2.sub {
+  font: 500 17px var(--sans);
+  margin: 0;
+}
+.map-head {
+  border: 0;
+}
+.windows {
+  border-block: 1px solid var(--hair);
+  border-inline: 0;
+}
+.window {
+  background: transparent;
+}
+.workspace .map-pane {
+  padding-inline: 0;
+}
+.study-paper {
+  max-width: 760px;
+  margin: clamp(35px, 6vw, 88px) auto 64px;
+}
+.study-paper h1 {
+  font: 500 clamp(43px, 6vw, 85px) / 1 var(--sans);
+  letter-spacing: -0.07em;
+  margin: 0 0 32px;
+}
+.study-paper h2 {
+  font: 400 31px/1.12 var(--serif);
+  margin: 34px 0 16px;
+}
+.study-paper .study-finding {
+  font: 400 clamp(24px, 3vw, 39px) / 1.22 var(--serif);
+  letter-spacing: -0.025em;
+  max-width: 36ch;
+  margin: 0 0 15px;
+}
+.study-finding strong {
+  font-weight: 400;
+  color: var(--rust);
+}
+.study-paper .study-qualifier,
+.study-query p,
+.endnote {
+  color: var(--muted);
+  max-width: 66ch;
+  font-size: 14px;
+  line-height: 1.55;
+}
+.endnote {
+  margin: 28px 0;
+}
+.study-query label {
+  display: grid;
+  gap: 5px;
+  width: max-content;
+  font-size: 13px;
+}
+.study-query select {
+  min-height: 44px;
+  color: var(--ink);
+  background: var(--white);
+  border: 1px solid var(--hair);
+}
+#transfer-readout {
+  padding-block: 14px;
+}
+.sources-paper p {
+  max-width: 66ch;
+}
+@media (max-width: 535px) {
+  .workspace .panel {
+    align-items: start;
+    gap: 12px 18px;
+  }
+  .panel .specimen {
+    flex-wrap: wrap;
+    gap: 14px;
+  }
+  .study-paper h1 {
+    margin-bottom: 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .mast-inner nav {
+    flex: 0 1 auto;
+  }
+  .mast-inner .brand {
+    flex: 0 0 auto;
+  }
+  .match-intro h1 {
+    flex-wrap: wrap;
+  }
+}
+</style>
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
   <header class="mast"><div class="mast-inner">
-    <a class="brand" href="#atlas" aria-label="Comparative Genomics, atlas home">
-      <svg viewBox="0 0 39 34" width="36" height="32" aria-hidden="true"><g fill="currentColor"><path d="M1 3h37v4H1zM1 15h37v4H1zM1 27h37v4H1z"/><path opacity=".75" d="M3 7h8l21 20h-8zM29 7h7L12 27H5z"/></g></svg>
-      Comparative Genomics
-    </a>
-    <nav aria-label="Main"><a href="#atlas">Atlas</a><a href="#experiment">Experiment</a><a href="#transfer">Transfer</a><a href="#sources">Sources</a></nav>
+    <a class="brand" href="#matches" aria-label="Chromosome atlas home"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 3C0 7 0 25 12 29M20 3C32 7 32 25 20 29M6 9C10 10 17 20 26 23M4 13C12 14 19 24 24 26M7 23C13 20 18 10 26 9"/></svg>Chromosome atlas</a>
+    <nav aria-label="Main"><a href="#matches">Matches</a><a href="#atlas">Map</a><a href="#transfer">Study</a><a href="#sources">Sources</a></nav>
     <button id="print" class="print" aria-label="Print current view"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M5 7V2h10v5M5 14H2V7h16v7h-3M5 12h10v6H5z"/><path d="M14 9h2"/></svg><span>Print view</span></button>
   </div></header>
   <main id="main" tabindex="-1"><div id="view"><p>Loading alignment atlas…</p></div></main>
@@ -1524,6 +2279,351 @@ function ribbonPath(source, dest, y1, y2, strand) {
   const mid = (y1 + y2) / 2;
   return `M${a},${y1} C${a},${mid} ${c},${mid} ${c},${y2} H${d} C${d},${mid} ${b},${mid} ${b},${y1}Z`;
 }
+
+// Both arcs use forward assembly coordinates. Only published links carry strand.
+const apeNames = { bonobo: "Bonobo", chimp: "Chimpanzee", gorilla: "Gorilla" };
+const icons = {
+  prev: "M14 5l-7 7 7 7",
+  next: "M10 5l7 7-7 7",
+  focus: "M8 3H3v5m13-5h5v5M3 16v5h5m8 0h5v-5",
+  close: "M6 6l12 12M18 6L6 18",
+  zoom: "M15.5 15.5l5 5M6.5 10h7M10 6.5v7",
+  reset: "M15.5 15.5l5 5M6.5 10h7",
+};
+function glyph(name) {
+  const circle = ["zoom", "reset"].includes(name)
+    ? '<circle cx="10" cy="10" r="7"/>'
+    : "";
+  return `<svg viewBox="0 0 24 24" aria-hidden="true">${circle}<path d="${icons[name]}"/></svg>`;
+}
+const valueMb = (n) => Number((n / 1e6).toFixed(2));
+const prettyInterval = (interval) =>
+  interval.map((n) => n.toLocaleString("en-US")).join("–");
+const point = (side, fraction, radius = 247) => {
+  const degrees =
+    side === "human" ? -104 - 152 * fraction : -76 + 152 * fraction;
+  const a = (degrees * Math.PI) / 180;
+  return [360 + radius * Math.cos(a), 300 + radius * Math.sin(a)];
+};
+const xy = (p) => p.map((n) => n.toFixed(2)).join(",");
+const lerp = (a, b, t) => a + (b - a) * t;
+function arc(side, start, end, radius) {
+  return `M${xy(point(side, start, radius))} A${radius},${radius} 0 0 ${side === "human" ? 0 : 1} ${xy(point(side, end, radius))}`;
+}
+function curve(h, a) {
+  const source = point("human", h, 239),
+    target = point("ape", a, 239);
+  const c1 = [lerp(source[0], 360, 0.85), lerp(source[1], 300, 0.78)];
+  const c2 = [lerp(target[0], 360, 0.85), lerp(target[1], 300, 0.78)];
+  return `M${xy(source)} C${xy(c1)} ${xy(c2)} ${xy(target)}`;
+}
+function extent(intervals) {
+  const lo = Math.min(...intervals.map((i) => i[0])),
+    hi = Math.max(...intervals.map((i) => i[1]));
+  const step = hi - lo > 24e6 ? 5e6 : 1e6;
+  return [Math.floor(lo / step) * step, Math.ceil(hi / step) * step];
+}
+function fraction(v, range) {
+  return (v - range[0]) / (range[1] - range[0]);
+}
+function axis(side, range, title) {
+  let marks = `<path class="arc-spine" d="${arc(side, 0, 1, 253)}"/>`;
+  const step = range[1] - range[0] > 45e6 ? 10e6 : 5e6;
+  for (let v = Math.ceil(range[0] / 1e6) * 1e6; v <= range[1]; v += 1e6) {
+    const f = fraction(v, range),
+      major = v % step === 0;
+    marks += `<path class="arc-tick" d="M${xy(point(side, f, 254))}L${xy(point(side, f, major ? 261 : 257))}"/>`;
+    if (major) {
+      const [x, y] = point(side, f, 268);
+      marks += `<text class="arc-number" x="${x}" y="${y + 3}" text-anchor="${side === "human" ? "end" : "start"}">${valueMb(v)}</text>`;
+    }
+  }
+  return `<g aria-hidden="true">${marks}<text class="arc-label" x="${side === "human" ? 208 : 512}" y="29" text-anchor="middle">${title}</text></g>`;
+}
+
+function mountMatches(
+  view,
+  predictions,
+  records,
+  announce,
+  rankIndex,
+  saved,
+) {
+  let species = saved.species ?? "bonobo",
+    chrom = saved.chrom ?? 4,
+    selected = saved.selected ?? "TB0010",
+    published = saved.published ?? false,
+    mix = Number(published);
+  let group,
+    hRange,
+    aRange,
+    zoom = false,
+    focused = false,
+    frame = 0,
+    motionStart = 0;
+  let camera = 1,
+    cameraY = 300,
+    transitionFrom = 0,
+    startScale = 1,
+    startY = 300;
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
+  view.innerHTML = `<section class="match-studio" aria-label="Chromosome match viewer">
+    <div class="match-intro"><h1>Human<span class="species-line"><span class="times" aria-hidden="true">×</span><span class="species-choice"><span id="ape-name"></span><select id="match-species" aria-label="Compare human with">${Object.entries(
+      apeNames,
+    )
+      .map(([v, n]) => `<option value="${v}">${n}</option>`)
+      .join("")}</select><i aria-hidden="true">⌄</i></span></span></h1>
+    <label class="catalog-label"><span>Human chromosome</span><select id="match-chrom" aria-label="Human chromosome"></select></label></div>
+    <div class="match-art"><svg class="match-figure" viewBox="0 0 720 600" aria-label="Paired chromosome intervals in megabases. Select a ribbon to inspect its match." role="group"><g class="match-camera"><g class="arc-axes"></g><g class="arc-links"></g></g></svg></div>
+    <div class="match-mode" role="group" aria-label="Correspondence shown"><button id="mode-model" aria-pressed="true">Model</button><button id="mode-published" aria-pressed="false">Published</button></div>
+    <div class="match-tools"><button id="match-zoom" class="icon-key" aria-label="Zoom into match" aria-pressed="false">${glyph("zoom")}</button><button id="match-focus" class="icon-key" aria-label="Enter focus view" aria-pressed="false">${glyph("focus")}</button></div>
+    <div class="match-foot"><div class="query-step"><button id="match-prev" class="icon-key" aria-label="Previous region">${glyph("prev")}</button><select id="match-query" aria-label="Human region"></select><button id="match-next" class="icon-key" aria-label="Next region">${glyph("next")}</button></div>
+    <div class="match-reading"><span class="active-swatch" aria-hidden="true"></span><span id="match-outcome"></span><button id="inspect-match" aria-expanded="false" aria-controls="match-sheet">Details <b aria-hidden="true">＋</b></button></div></div>
+    <section id="match-sheet" class="match-sheet" hidden aria-label="Selected match details"><div id="match-data"></div><button id="close-sheet" class="icon-key" aria-label="Close match details">${glyph("close")}</button></section>
+  </section>`;
+  const find = (s) => view.querySelector(s);
+  const stage = find(".match-studio"),
+    cameraG = find(".match-camera"),
+    links = find(".arc-links");
+  const button = (id, fn) => find("#" + id).addEventListener("click", fn);
+  const prediction = () => group.find((q) => q.id === selected);
+  function details() {
+    const q = prediction(),
+      h = records[q.id],
+      pick = records[q.learned],
+      hit = q.id === q.learned;
+    const ape = apeNames[species];
+    find("#match-outcome").textContent = hit
+      ? "Same partner"
+      : "Different partners";
+    find("#match-data").innerHTML = `<h2>Region ${q.id}</h2><dl>
+      <dt>Human · chr ${chrom}</dt><dd>${prettyInterval(h.h)} bp</dd>
+      <dt>Model · ${ape} chr ${pick.apeChr}</dt><dd>${prettyInterval(pick.a)} bp</dd>
+      <dt>Published · ${ape} chr ${h.apeChr}</dt><dd>${prettyInterval(h.a)} bp</dd>
+      <dt>Published strand</dt><dd>${h.strand === "-" ? "Reverse" : "Forward"}</dd>
+      <dt>Published partner’s rank</dt><dd>${q.ranks[rankIndex]} of ${q.pool}</dd></dl>
+      <p>Each arc has its own scale in Mb. A twist in the published view marks a reversed interval.</p>`;
+  }
+  function drawLinks() {
+    const layers = [];
+    for (const q of group) {
+      const h = records[q.id],
+        target = records[q.learned],
+        active = q.id === selected;
+      const source = h.h.map((v) => fraction(v, hRange));
+      const predicted = target.a.map((v) => fraction(v, aRange));
+      const actual = h.a.map((v) => fraction(v, aRange));
+      if (h.strand === "-") actual.reverse();
+      const dest = predicted.map((v, i) => lerp(v, actual[i], mix));
+      const width = Math.max(
+        source[1] - source[0],
+        Math.abs(dest[1] - dest[0]),
+      );
+      const count = Math.max(3, Math.min(80, Math.ceil(width * 308)));
+      const threads = [];
+      for (let j = 0; j < count; j++) {
+        const f = j / (count - 1);
+        threads.push(curve(lerp(...source, f), lerp(...dest, f)));
+      }
+      const center = curve(
+        (source[0] + source[1]) / 2,
+        (dest[0] + dest[1]) / 2,
+      );
+      const ends = [
+        arc("human", source[0], source[1], 245),
+        arc("ape", Math.min(...dest), Math.max(...dest), 245),
+      ].join(" ");
+      const shape = `<g class="fiber ${active ? "active" : ""}" data-query="${q.id}">
+        <path class="filaments" d="${threads.join(" ")}"/>
+        <path class="arc-block" d="${ends}"/><path class="fiber-hit" d="${center}" />
+        <path class="end-hit" d="${ends}"/>${active ? ["human", "ape"].map((s, i) => `<circle class="terminal" cx="${point(s, i ? (dest[0] + dest[1]) / 2 : (source[0] + source[1]) / 2, 245)[0]}" cy="${point(s, i ? (dest[0] + dest[1]) / 2 : (source[0] + source[1]) / 2, 245)[1]}" r="3.3"/>`).join("") : ""}</g>`;
+      if (active) layers.push(shape);
+      else layers.unshift(shape);
+    }
+    links.innerHTML = layers.join("");
+    cameraG.setAttribute(
+      "transform",
+      `translate(360 300) scale(${camera}) translate(-360 ${-cameraY})`,
+    );
+  }
+  function animate() {
+    cancelAnimationFrame(frame);
+    transitionFrom = mix;
+    startScale = camera;
+    startY = cameraY;
+    motionStart = performance.now();
+    const q = prediction(),
+      h = records[q.id],
+      a = records[published ? q.id : q.learned];
+    const y =
+      (point("human", fraction((h.h[0] + h.h[1]) / 2, hRange))[1] +
+        point("ape", fraction((a.a[0] + a.a[1]) / 2, aRange))[1]) /
+      2;
+    const targetY = zoom ? Math.min(365, Math.max(235, y)) : 300;
+    function tick(now) {
+      const t = reduced.matches
+        ? 1
+        : Math.min(1, Math.max(0, (now - motionStart) / 660));
+      const e = t * t * (3 - 2 * t);
+      mix = lerp(transitionFrom, Number(published), e);
+      camera = lerp(startScale, zoom ? 1.52 : 1, e);
+      cameraY = lerp(startY, targetY, e);
+      drawLinks();
+      if (t < 1) frame = requestAnimationFrame(tick);
+    }
+    tick(motionStart);
+  }
+  function setMode(value) {
+    if (published === value) return;
+    published = value;
+    find("#mode-model").setAttribute("aria-pressed", String(!value));
+    find("#mode-published").setAttribute("aria-pressed", String(value));
+    animate();
+    announce(
+      value ? "Showing published pairings" : "Showing model predictions",
+    );
+  }
+  function pick(id) {
+    if (!group.some((q) => q.id === id)) return;
+    selected = id;
+    find("#match-query").value = id;
+    details();
+    if (zoom) animate();
+    else drawLinks();
+    announce("Selected " + id);
+  }
+  function step(direction) {
+    const i = group.findIndex((q) => q.id === selected);
+    pick(group[(i + direction + group.length) % group.length].id);
+  }
+  function setGroup() {
+    find("#match-species").value = species;
+    find("#ape-name").textContent = apeNames[species];
+    find("h1").setAttribute("aria-label", "Human and " + apeNames[species]);
+    find("#mode-model").setAttribute("aria-pressed", String(!published));
+    find("#mode-published").setAttribute("aria-pressed", String(published));
+    cancelAnimationFrame(frame);
+    const available = predictions.filter((q) => q.species === species);
+    const chroms = [...new Set(available.map((q) => q.chrom))].sort(
+      (a, b) => a - b,
+    );
+    if (!chroms.includes(chrom)) chrom = chroms[0];
+    find("#match-chrom").innerHTML = chroms
+      .map((c) => `<option value="${c}">${c}</option>`)
+      .join("");
+    find("#match-chrom").value = chrom;
+    group = available
+      .filter((q) => q.chrom === chrom)
+      .sort((a, b) => records[a.id].h[0] - records[b.id].h[0]);
+    if (!group.some((q) => q.id === selected))
+      selected = (group.find((q) => q.learned !== q.id) || group[0]).id;
+    const first = records[group[0].id];
+    hRange = extent(group.map((q) => records[q.id].h));
+    aRange = extent(group.map((q) => records[q.id].a));
+    find(".arc-axes").innerHTML =
+      axis("human", hRange, `Human · chr ${chrom} · Mb`) +
+      axis("ape", aRange, `${apeNames[species]} · chr ${first.apeChr} · Mb`);
+    find("#match-query").innerHTML = group
+      .map(
+        (q, i) =>
+          `<option value="${q.id}">Region ${String(i + 1).padStart(2, "0")} / ${group.length}</option>`,
+      )
+      .join("");
+    find("#match-query").value = selected;
+    mix = Number(published);
+    zoom = false;
+    camera = 1;
+    cameraY = 300;
+    zoomButton();
+    details();
+    drawLinks();
+  }
+  function zoomButton() {
+    const b = find("#match-zoom");
+    b.setAttribute("aria-pressed", String(zoom));
+    b.setAttribute(
+      "aria-label",
+      zoom ? "Fit both chromosome arcs" : "Zoom into match",
+    );
+    b.innerHTML = glyph(zoom ? "reset" : "zoom");
+  }
+  function changeZoom() {
+    zoom = !zoom;
+    zoomButton();
+    animate();
+  }
+  function sheet(open) {
+    find("#match-sheet").hidden = !open;
+    find("#inspect-match").setAttribute("aria-expanded", String(open));
+    if (open) find("#close-sheet").focus();
+    else find("#inspect-match").focus();
+  }
+  function focusView(on) {
+    focused = on;
+    stage.classList.toggle("is-focused", on);
+    document.body.classList.toggle("match-focused", on);
+    find("#match-sheet").hidden = true;
+    find("#inspect-match").setAttribute("aria-expanded", "false");
+    const b = find("#match-focus");
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", on ? "Exit focus view" : "Enter focus view");
+    b.innerHTML = glyph(on ? "close" : "focus");
+    b.focus();
+    announce(
+      on
+        ? "Focus view. Left and right select regions. Space switches model and published. Escape exits."
+        : "Match viewer",
+    );
+  }
+  function keys(e) {
+    if (!focused || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === "Escape") focusView(false);
+    else if (e.key === "ArrowRight") step(1);
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.code === "Space") setMode(!published);
+    else if (e.key === "+" || e.key === "=" || e.key === "-") changeZoom();
+    else return;
+    e.preventDefault();
+  }
+  find("#match-species").onchange = (e) => {
+    species = e.target.value;
+    setGroup();
+    announce("Showing " + apeNames[species]);
+  };
+  find("#match-chrom").onchange = (e) => {
+    chrom = Number(e.target.value);
+    setGroup();
+    announce("Human chromosome " + chrom);
+  };
+  find("#match-query").onchange = (e) => pick(e.target.value);
+  links.onclick = (e) => {
+    const el = e.target.closest("[data-query]");
+    if (el) pick(el.dataset.query);
+  };
+  button("match-prev", () => step(-1));
+  button("match-next", () => step(1));
+  button("mode-model", () => setMode(false));
+  button("mode-published", () => setMode(true));
+  button("match-zoom", changeZoom);
+  button("match-focus", () => focusView(!focused));
+  button("inspect-match", () => sheet(find("#match-sheet").hidden));
+  button("close-sheet", () => sheet(false));
+  stage.addEventListener("keydown", (e) => {
+    if (!focused && e.key === "Escape" && !find("#match-sheet").hidden)
+      sheet(false);
+  });
+  window.addEventListener("keydown", keys);
+  setGroup();
+  return () => {
+    cancelAnimationFrame(frame);
+    Object.assign(saved, { species, chrom, selected, published });
+    window.removeEventListener("keydown", keys);
+    document.body.classList.remove("match-focused");
+  };
+}
+
+
+
 const $ = (selector) => document.querySelector(selector);
 const view = $("#view");
 const fmt = (value) => value.toLocaleString("en-US");
@@ -1554,6 +2654,7 @@ const state = {
   zoom: 1,
   centers: null,
   filter: "all",
+  match: {},
 };
 let atlas,
   results,
@@ -1563,19 +2664,17 @@ let atlas,
   byId,
   queryById,
   chartObserver;
-const intro = (
-  eyebrow,
-  title,
-  lead,
-) => `<div class="intro"><div><div class="eyebrow">${eyebrow}</div>
+const intro = (title, lead) => `<div class="intro"><div>
   <h1>${title}</h1></div><p class="lead">${lead}</p></div>`;
 const status = (message) => {
   $("#status").textContent = message;
 };
 const currentPage = () =>
-  ["experiment", "transfer", "sources"].includes(location.hash.slice(1))
+  ["atlas", "experiment", "transfer", "sources"].includes(
+    location.hash.slice(1),
+  )
     ? location.hash.slice(1)
-    : "atlas";
+    : "matches";
 
 function ideogram(chr, window) {
   const bands = atlas.bands[chr];
@@ -1790,11 +2889,11 @@ function renderDetail() {
   $("#panel").innerHTML =
     `<div class="panel-top"><label class="label" for="block-select">Selected block</label>
     <select class="block-select" id="block-select" aria-label="Select alignment block">${rows.map((v) => `<option value="${v.id}" ${v.id === r.id ? "selected" : ""}>${v.id}</option>`).join("")}</select></div>
-    <h2>Block ${r.id}</h2><p class="strand ${reverse ? "" : "neutral"}">${reverse ? "⇄ &nbsp; Reverse strand" : "→ &nbsp; Forward strand"}</p>
+    <p class="strand ${reverse ? "" : "neutral"}">${reverse ? "⇄ &nbsp; Reverse strand" : "→ &nbsp; Forward strand"}</p>
     <div class="specimen"><div><p>Human · chr${r.chr}</p><div class="coordinate">${coordinate(r.h)}</div></div>
     <div class="pair"><p>${species[r.species]} · chr${r.apeChr}</p><div class="coordinate">${coordinate(r.a)}</div></div></div>
-    <dl class="record-stats"><dt>Human span</dt><dd>${mb(r.h[1] - r.h[0])} Mb</dd><dt>Midpoint band</dt><dd>${r.chr}${band?.[2] || " (unmapped)"}</dd>
-    <dt>Chain / segment</dt><dd>${r.chain} / ${r.part}</dd></dl>
+    <details class="block-extra"><summary>Block details</summary><dl class="record-stats"><dt>Human span</dt><dd>${mb(r.h[1] - r.h[0])} Mb</dd><dt>Midpoint band</dt><dd>${r.chr}${band?.[2] || " (unmapped)"}</dd>
+    <dt>Chain / segment</dt><dd>${r.chain} / ${r.part}</dd></dl></details>
     ${queryById[r.id] ? '<button class="record-action" id="compare-block">Compare held-out match <span>↗</span></button>' : '<button class="record-action" id="see-training">View experiment split <span>↗</span></button>'}`;
   $("#block-select").onchange = (e) => {
     pickBlock(e.target.value, true);
@@ -1813,22 +2912,18 @@ function renderDetail() {
 }
 function drawAtlas() {
   chartObserver?.disconnect();
-  const m = study.panels.bonobo.all;
   view.innerHTML =
     intro(
-      "Human & great ape genomes",
-      "Chromosome <i>atlas</i>",
-      "Trace corresponding regions across three genomes. Select a ribbon to see where a block lands and which way it runs.",
+      "Alignment map",
+      "Select a ribbon to inspect its coordinates and direction.",
     ) +
     `<div class="windows" role="group" aria-label="Chromosome windows">${plates.map((p) => `<button class="window" data-chr="${p.chr}" aria-pressed="${p.chr === state.chr}"><span><strong><span class="long-name">Chromosome</span><span class="short-name">Chr</span> ${p.chr}</strong><small>${p.chr === state.chr && p.bounds !== state.bounds ? "Full study window" : p.title}</small></span>${ideogram(p.chr, p.chr === state.chr ? state.bounds : p.bounds)}</button>`).join("")}</div>
-    <div class="workspace"><section class="map-pane" aria-label="Alignment map"><div class="map-head"><div><h2>Alignment map</h2><p class="sub" id="map-sub"></p></div>
+    <div class="workspace"><section class="map-pane" aria-label="Alignment map"><div class="map-head"><div><h2 class="sub" id="map-sub"></h2></div>
     <div class="tools" role="group" aria-label="Linked zoom"><button id="zoom-out" aria-label="Zoom out">−</button><output id="zoom-level"></output><button id="zoom-in" aria-label="Zoom in">+</button><button class="fit" id="fit">Fit</button></div></div>
     <div class="plot" id="plot"></div><div class="legend"><span><i class="swatch"></i>Forward</span><span><i class="swatch rev"></i>Reverse</span><span><i class="swatch sel"></i>Selected</span><span class="units">Axes in Mb</span></div></section>
     <aside id="panel" class="panel" aria-label="Alignment block details"></aside></div>
     <div class="under"><span>${windowRows().length} paired blocks in this window. Coordinates use 0-based, half-open intervals.</span><a href="#sources">Track sources ↗</a><span class="print-source">Source: UCSC CGL · T2T Apes, February 2024 · Yoo et al. (2025)</span></div>
-    <div class="strip"><div><h2>Bonobo transfer</h2><p><a href="#transfer">Inspect the benchmark ↗</a></p></div>
-    <div class="stat"><b>${pct(m.methods.fullJoint.top1, m.n)}</b><small>Learned joint top 1<br>${m.methods.fullJoint.top1} of ${m.n} queries</small></div>
-    <div class="stat"><b>${pct(m.methods.exactJoint.top1, m.n)}</b><small>Exact-length joint top 1<br>${m.methods.exactJoint.top1} of ${m.n} queries</small></div></div>`;
+`;
   view
     .querySelectorAll("[data-chr]")
     .forEach((b) => (b.onclick = () => switchPlate(Number(b.dataset.chr))));
@@ -1878,18 +2973,15 @@ function drawExperiment() {
   ];
   view.innerHTML =
     intro(
-      "Coordinate-based retrieval",
       "Retrieval <i>experiment</i>",
       "Can block geometry recover a published partner? Each human interval competes against every supplied target interval on its ape chromosome.",
     ) +
     `<div class="eval-grid"><section><div class="label">Historical holdout · v1</div><h2 class="section-title">Recovery by rank</h2>
     <p class="fine">${m.n} human-to-ape queries · chromosomes 7 and 12</p>
     <table class="table"><thead><tr><th>Method</th><th>Top 1</th><th>Top 3</th></tr></thead><tbody>${methods.map(([key, name]) => `<tr class="${key === "model" ? "model" : ""}"><td>${name}</td>${[1, 3].map((k) => `<td data-metric="${key}${k}">${pct(m[key + k], m.n)}<small>${m[key + k]} / ${m.n}</small></td>`).join("")}</tr>`).join("")}</tbody></table>
-    <details class="summary-wrap" open><summary>Results by chromosome pair</summary><table class="table"><thead><tr><th>Human / ape</th><th>Support</th><th>Ranker 1 / 3</th><th>Baseline 1 / 3</th></tr></thead><tbody>${results.groups.map((g) => `<tr><td>Chr ${g.chrom} · ${species[g.species]}</td><td>${g.n}</td><td>${g.model1} / ${g.model3}</td><td>${g.baseline1} / ${g.baseline3}</td></tr>`).join("")}</tbody></table></details></section>
+    <details class="summary-wrap"><summary>Results by chromosome pair</summary><table class="table"><thead><tr><th>Human / ape</th><th>Support</th><th>Ranker 1 / 3</th><th>Baseline 1 / 3</th></tr></thead><tbody>${results.groups.map((g) => `<tr><td>Chr ${g.chrom} · ${species[g.species]}</td><td>${g.n}</td><td>${g.model1} / ${g.model3}</td><td>${g.baseline1} / ${g.baseline3}</td></tr>`).join("")}</tbody></table></details></section>
     <section id="query-panel"></section></div>
-    <div class="method-row"><article><h3>Candidate set</h3><p>Each query ranks the full catalog for its human–ape chromosome pair. Held-out catalogs contain 18–37 real intervals, including neighbors and intervals of similar length.</p></article>
-    <article><h3>Training set</h3><p>Chromosomes 3, 6, 8 and 11 supply ${results.training} queries for a linear ranker. Its six features describe midpoint, order, coarse length and neighboring lengths on each axis.</p></article>
-    <article><h3>Scope of the result</h3><p>Both interval catalogs come from the supplied atlas. Nearby queries share structure, and two held-out human chromosomes give limited evidence about performance elsewhere.</p></article></div>`;
+    <p class="endnote">The original model trained on chromosomes 3, 6, 8 and 11. Each query ranks 18–37 published intervals. <a href="#transfer">See the follow-up study ↗</a></p>`;
   showQuery();
 }
 function showQuery() {
@@ -1923,7 +3015,7 @@ function showQuery() {
     <div class="compare">${card("Model top 1", pred)}${card("Published partner", ref)}</div>
     ${comparisonScale(pred.a, ref.a)}
     <p class="query-note"><strong>${q.modelRank === 1 ? "Recovered at rank 1." : "Published partner at rank " + q.modelRank + "."}</strong> Exact length ranked it ${q.exactRank}. The position baseline ranked it ${q.baselineRank} of ${q.pool}. The published chain runs ${ref.strand === "-" ? "in reverse" : "forward"}.</p>
-    <details class="readout"><summary>Inspect the first three candidates</summary><table class="table"><thead><tr><th>Rank</th><th>Trained ranker</th><th>Exact length</th></tr></thead><tbody>${q.modelTop.map((id, i) => `<tr><td>${i + 1}</td><td>${id}</td><td>${q.exactTop[i]}</td></tr>`).join("")}</tbody></table><p>Relative-position top interval · ${coordinate(base.a)} bp</p></details>
+    <details class="readout"><summary>First three candidates</summary><table class="table"><thead><tr><th>Rank</th><th>Trained ranker</th><th>Exact length</th></tr></thead><tbody>${q.modelTop.map((id, i) => `<tr><td>${i + 1}</td><td>${id}</td><td>${q.exactTop[i]}</td></tr>`).join("")}</tbody></table><p>Relative-position top interval · ${coordinate(base.a)} bp</p></details>
     <button class="soft-action query-link" id="locate">Locate published block <span>↗</span></button>`;
   const note = {
     C0045:
@@ -2005,24 +3097,10 @@ function drawTransfer() {
           `<option value="${v}" ${v === selected ? "selected" : ""}>${n}</option>`,
       )
       .join("");
-  const delta = (value) => (value > 0 ? "+" : "") + (100 * value).toFixed(1);
-  view.innerHTML =
-    intro(
-      "Frozen transfer benchmark",
-      "Matching <i>across chromosomes</i>",
-      "Can neighboring intervals help recover a published partner when exact span length already gives a strong answer?",
-    ) +
-    `<div class="study-grid"><section class="study-panel"><div class="label">Primary endpoint · bonobo</div>
-    <h2 class="effect">${delta(primary.delta)} <small>percentage points</small></h2>
-    <p>Mean change in top-one recovery across eight human chromosomes when learned geometry replaces exact length in a one-to-one assignment.</p>
-    <div class="effect-chart" aria-label="Change in recovery by human chromosome">${primary.effects
-      .map(
-        (e) =>
-          `<div class="effect-row"><span>Chr ${e.chrom}</span><div class="effect-track"><i style="width:${(100 * Math.abs(e.delta)) / 0.25}%"></i></div><b>${delta(e.delta)}</b></div>`,
-      )
-      .join("")}</div>
-    <p class="fine">Exact paired sign-flip p = ${primary.p.toFixed(2)}. ${primary.wins} queries gained a correct match and ${primary.losses} lost one. Five chromosomes tied. Evidence for an advantage across chromosomes is limited.</p></section>
-    <section class="study-panel"><div class="label">Transfer results</div><h2 class="section-title">Recovery by method</h2>
+  view.innerHTML = `<article class="study-paper"><h1>Study notes</h1>
+    <p class="study-finding">The model found <strong>${study.panels.bonobo.all.methods.fullJoint.top1} of ${study.panels.bonobo.all.n}</strong> bonobo partners on its first try. Matching by length alone found ${study.panels.bonobo.all.methods.exactJoint.top1}.</p>
+    <p class="study-qualifier">Across eight held-out chromosomes the average gain was ${(100 * primary.delta).toFixed(2)} percentage points. Three chromosomes improved and five tied (paired sign-flip p = ${primary.p.toFixed(2)}).</p>
+    <h2>Results</h2>
     <div class="study-controls"><label>Alignment panel<select id="study-panel">${choices(
       [
         ["bonobo", "Bonobo · 10-way"],
@@ -2038,9 +3116,9 @@ function drawTransfer() {
       cohort,
     )}</select></label></div>
     <p class="fine">${summary.n} queries · ${cohort === "all" ? "complete eligible catalogs" : "at least two candidates within 5% of the human span length"}</p>
-    <table class="table">${heading}<tbody>${rows(methods.slice(0, 6))}</tbody></table>
-    <details class="summary-wrap"><summary>Feature ablations</summary><table class="table">${heading}<tbody>${rows(methods.slice(6))}</tbody></table></details></section></div>
-    <section class="study-inspect"><div><div class="label">Query inspection</div><h2 class="section-title">Read an assignment</h2>
+    <table class="table">${heading}<tbody>${rows(methods.slice(0, 2))}</tbody></table>
+    <details class="summary-wrap"><summary>Other methods and feature tests</summary><table class="table">${heading}<tbody>${rows(methods.slice(2))}</tbody></table></details>
+    <details class="summary-wrap study-query" id="study-query"><summary>Inspect an individual prediction</summary><div>
     <p>A joint match assigns each target once. The excess cost measures how much the best whole-catalog assignment changes when the published edge is required.</p>
     <label>Human query<select id="transfer-query">${choices(
       scoped.map((q) => [
@@ -2051,10 +3129,8 @@ function drawTransfer() {
         ? state.transferQuery
         : (scoped.find((q) => q.learned !== q.id) || scoped[0]).id,
     )}</select></label></div>
-    <div id="transfer-readout"></div></section>
-    <div class="method-row"><article><h3>Grouped training</h3><p>${study.training} pairs on four human chromosomes. Each regularization choice was evaluated on one training chromosome at a time. Transfer labels entered only the evaluation.</p></article>
-    <article><h3>Two alignment products</h3><p>Chimpanzee and gorilla use 8-way Progressive Cactus. Bonobo uses 10-way Minigraph-Cactus and a different species. Both products share the consortium and human reference.</p></article>
-    <article><h3>Catalog assumption</h3><p>Every query has exactly one published partner in the supplied target catalog. Missing partners, repeated endpoints and discovery from raw genomes fall outside this benchmark.</p></article></div>`;
+    <div id="transfer-readout"></div></details>
+    <p class="endnote"><a href="#experiment">Original experiment ↗</a> &nbsp;·&nbsp; <a href="#sources">Data sources ↗</a></p></article>`;
   function readQuery() {
     const q = scoped.find((x) => x.id === $("#transfer-query").value);
     const gold = transferById[q.id],
@@ -2070,7 +3146,16 @@ function drawTransfer() {
           `<article><div class="label">${n}</div><h3>${r.id}</h3><div>${r.species === "bonobo" ? "Bonobo" : species[r.species]} · chr${r.apeChr} · ${r.strand === "-" ? "reverse" : "forward"}</div><div class="coordinate">${coordinate(r.a)} bp</div></article>`,
       )
       .join("")}</div>
-    <p class="fine">Published rank ${q.ranks[study.methods.indexOf("fullJoint")]} of ${q.pool} · excess cost ${q.goldRegret.toFixed(3)} · exact-length joint choice ${q.exact}</p>`;
+    <p class="fine">Published rank ${q.ranks[study.methods.indexOf("fullJoint")]} of ${q.pool} · excess cost ${q.goldRegret.toFixed(3)} · exact-length joint choice ${q.exact}</p><button class="soft-action" id="view-ribbons">See these ribbons ↗</button>`;
+    $("#view-ribbons").onclick = () => {
+      state.match = {
+        species: q.species,
+        chrom: q.chrom,
+        selected: q.id,
+        published: false,
+      };
+      location.hash = "matches";
+    };
   }
   for (const [id, key] of [
     ["study-panel", "transferPanel"],
@@ -2097,41 +3182,42 @@ function drawTransfer() {
 }
 
 function drawSources() {
-  view.innerHTML =
-    intro(
-      "Data & methods",
-      "Atlas <i>sources</i>",
-      "Every ribbon joins two spans derived from a published UCSC chain. Coordinates and chromosome names belong to the assembly named on each track.",
-    ) +
-    `<div class="source-grid"><article><div class="label">Alignment release</div><h2>T2T ape genomes</h2>
-    <p>The February 2024 UCSC CGL release supplies the 8-way primary-assembly Cactus alignment (2023v2). This atlas reads the two hs1 chain exports for chimpanzee and gorilla.</p>
-    <p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Alignment downloads ↗</a> · <a href="https://www.nature.com/articles/s41586-025-08816-3">Yoo et al., Nature (2025) ↗</a></p></article>
-    <article><div class="label">Track identity</div><h2>Three assemblies</h2><table class="table"><thead><tr><th>Species</th><th>Assembly / accession</th></tr></thead><tbody>
-    <tr><td>Human</td><td>CHM13 v2.0 · hs1</td></tr><tr><td>Chimpanzee</td><td>${assemblies.chimp}</td></tr><tr><td>Gorilla</td><td>${assemblies.gorilla}</td></tr></tbody></table>
-    <p>Assembly reports map GenBank accessions to each ape’s own chromosome numbers.</p></article>
-    <article><div class="label">Reading the map</div><h2>Intervals and strand</h2><p>The inspector gives base pairs as [start, end). Each axis increases left to right in megabases. A ribbon twists when its published chain runs in reverse. Interior lines illustrate orientation. Zoom centers all tracks on the selected region.</p>
-    <p>Mapped human cytobands label each midpoint and supply the window ideograms. <a href="https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hs1&amp;g=cytoBand">UCSC band track ↗</a></p></article>
-    <article><div class="label">Panel construction</div><h2>From links to spans</h2><p>Within each chain, a gap of at least 10 kb on either genome starts a new span. Both spans must cover at least 100 kb. We keep same-homolog pairs wholly inside the human 30–80 Mb window on six chromosomes and remove identical ambiguous endpoints.</p>
-    <p>The ${atlas.blocks.length} retained pairs include internal gaps. Overlap and blank space reflect this selection. Reverse orientation alone does not establish an evolutionary event.</p></article>
-    <article><div class="label">Retrieval protocol</div><h2>Ranking geometry</h2><p>A listwise linear model learns six distance weights on four whole chromosomes. Candidate features use independent per-axis catalogs. Length uses half-octave bins. The experiment reports micro-averaged top-1 and top-3 recovery on two held-out chromosomes. IDs, strand and alignment scores stay outside the feature matrix.</p>
-    <p>The follow-up transfer benchmark fits continuous distances and evaluates joint assignment on eight new human chromosomes, including bonobo GCA_028858825.2 from the 10-way Minigraph-Cactus graph.</p><p><a href="#transfer">Inspect the transfer benchmark ↗</a></p></article>
-    <article><div class="label">Attribution</div><h2>Data and type</h2><p>T2T-Primates releases its project data under CC0. UCSC supplies the NCBI-derived cytobands and the assembly reports. Instrument Serif and DM Sans are distributed under the SIL Open Font License. All figures are drawn from this panel.</p>
-    <p><a href="https://github.com/marbl/Primates#data-reuse-and-license">T2T reuse terms ↗</a> · <a href="https://static.ensembl.org/info/genome/compara/index.html">Comparative genomics background ↗</a></p></article></div>`;
+  view.innerHTML = `<article class="study-paper sources-paper"><h1>Sources</h1>
+    <h2>Genome alignments</h2><p>The chromosome coordinates come from the T2T-Primates project. Chimpanzee and gorilla use the 8-way Progressive Cactus alignment. Bonobo uses the 10-way Minigraph-Cactus alignment. Both use the human CHM13 v2.0 reference.</p>
+    <p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">UCSC alignment downloads ↗</a> &nbsp;·&nbsp; <a href="https://doi.org/10.1038/s41586-025-08816-3">Yoo et al., Nature (2025) ↗</a></p>
+    <h2>Assemblies</h2><table class="table"><thead><tr><th>Species</th><th>Assembly</th></tr></thead><tbody><tr><td>Human</td><td>CHM13 v2.0 · hs1</td></tr><tr><td>Bonobo</td><td>GCA_028858825.2</td></tr><tr><td>Chimpanzee</td><td>${assemblies.chimp}</td></tr><tr><td>Gorilla</td><td>${assemblies.gorilla}</td></tr></tbody></table>
+    <h2>Reading the coordinates</h2><p>Each axis uses megabases. Details give the exact start and end in base pairs, with the end excluded. In the published view, a twisted ribbon marks a reverse-strand interval. The model predicts which interval matches. Strand comes from the source alignment.</p>
+    <p>Each span covers at least 100 kb on both assemblies. A gap of 10 kb or more splits a span. The linear map also uses human cytoband labels. <a href="https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hs1&amp;g=cytoBand">UCSC cytobands ↗</a></p>
+    <p class="endnote">T2T-Primates data are released under CC0. <a href="https://github.com/marbl/Primates#data-reuse-and-license">Reuse terms ↗</a></p></article>`;
 }
+let unmountMatches;
 function render() {
+  unmountMatches?.();
+  unmountMatches = undefined;
   chartObserver?.disconnect();
   const page = currentPage();
+  document.body.dataset.page = page;
   document.querySelectorAll("nav a").forEach((link) => {
     if (link.hash === "#" + page) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   document.title =
     {
+      matches: "Region matches",
       atlas: "Atlas",
       experiment: "Retrieval experiment",
       sources: "Data and methods",
       transfer: "Transfer benchmark",
     }[page] + " · Comparative Chromosome Atlas";
+  if (page === "matches")
+    unmountMatches = mountMatches(
+      view,
+      predictions,
+      transferById,
+      status,
+      study.methods.indexOf("fullJoint"),
+      state.match,
+    );
   if (page === "atlas") drawAtlas();
   if (page === "experiment") drawExperiment();
   if (page === "transfer") drawTransfer();

@@ -1,1 +1,2 @@
-d4b241213de3f96933ea06b40e69dd4037fb6eafed4e1ad1f6c26089ebe42536  Comparative-Chromosome-Atlas.html
+c0e2751e4d5828dd0855827a1f407f5c842781a0049b6b667ffd9c2881c4682b  Comparative-Chromosome-Atlas.html
+749a56622899c3a088678c3a896c94d8bfadf02e4d81ab1d4004f0946ec54a8c  Atlas-showcase.mp4

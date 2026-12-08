@@ -1,6 +1,9 @@
 # Design and rights
 
 
+- [Cortex](https://github.com/MarinJursic/Cortex) informed the large scientific object, sparse controls and selection in place. The arc viewer draws both scales and all ribbon geometry directly from the atlas coordinates.
+- [Gonski Data Lab on Awwwards](https://www.awwwards.com/sites/gonski-data-lab) informed the continuous plotting surface and restrained grid. [Themefire’s line study on Dribbble](https://dribbble.com/shots/24322859-Elegant-Abstract-Flowing-Lines-on-White-Background) informed the use of fine parallel strokes within each interval. The recording uses the working app’s focus view.
+
 - The [Gonski Data Lab](https://www.awwwards.com/sites/gonski-data-lab) reference led to using the live comparison as the main image.
 - [Qatar Museums Online Collection](https://www.awwwards.com/sites/online-collection) informed the window index and persistent record alongside the object being examined.
 - [Sci-Fi Bioinformatics Dashboard UI](https://dribbble.com/shots/27398378-Sci-Fi-Bioinformatics-Dashboard-UI) informed the hierarchy of plot, controls and detail. The atlas uses a paper ground, one rust accent and serif display type.

@@ -18,8 +18,8 @@ jobs:
           python3 scripts/export.py
           cd outputs
           sha256sum --check SHA256SUMS.txt
-      - name: Attach the verified HTML and its checksum
+      - name: Attach the atlas, film and checksums
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$RELEASE_TAG" outputs/Comparative-Chromosome-Atlas.html outputs/SHA256SUMS.txt
+        run: gh release upload "$RELEASE_TAG" outputs/Comparative-Chromosome-Atlas.html outputs/Atlas-showcase.mp4 outputs/SHA256SUMS.txt
