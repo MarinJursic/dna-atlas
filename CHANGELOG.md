@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2 · 2026-12-08
+
+- Restored the ribbon film to the README. A 12-second loop follows one human region to its bonobo match and shows the published reverse orientation. Optional captions explain how to read the two arcs.
+
 ## 2.2.1 · 2026-12-08
 
 - Added a narrated 30-second README walkthrough of a real match. It shows the model’s pick, the published pairing and the two chromosome locations.

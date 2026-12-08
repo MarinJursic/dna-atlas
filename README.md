@@ -1,18 +1,16 @@
 # Human–Ape Chromosome Atlas
 
-Pick a stretch of human DNA and see which region in a bonobo, chimpanzee or gorilla the model thinks matches it. The model compares the size, order and position of regions from existing genome maps. Switch to **Published** to check its choice, then open **Details** for the two locations.
+Pick a stretch of human DNA. Where is its counterpart in a great ape?
 
-[![Watch the atlas in use. The walkthrough follows a human region to its bonobo match, switches to the published map and opens the coordinates.](outputs/Atlas-walkthrough.webp)](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.1/Atlas-walkthrough.mp4)
+[![Animated chromosome map. A copper ribbon grows from the human region on the left to the model’s bonobo match on the right, then twists between the same two endpoints.](outputs/Atlas-preview.webp)](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4)
 
-[Download the 30-second narrated walkthrough](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.1/Atlas-walkthrough.mp4) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
+**Follow the copper ribbon.** The left arc is human chromosome 4. The right is bonobo chromosome 3. The ribbon reaches the region the model picked. The published map connects the same two places. Its twist shows that the DNA runs in opposite directions.
 
-## Why would someone use it?
+[Watch the 12-second loop](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4) · [English captions](outputs/Atlas-showcase.vtt) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
 
-Imagine studying **RPE65**, a human gene involved in seeing in dim light. You know its location in the human genome. Where should you look in a bonobo?
+## What is it for?
 
-The model has five bonobo regions to choose from. Its first choice agrees with the published map. A simple length comparison also gets this example right. The ribbon twists because the two stretches run in opposite directions. The two chromosome addresses give a researcher a starting point for comparing the DNA. Measuring eyesight requires a separate experiment.
-
-[See how RPE65 helps the eye](https://medlineplus.gov/genetics/gene/rpe65/) · [Watch the illustrated explanation](outputs/Sight-explainer.mp4) · [Check the coordinates and sources](docs/SIGHT.md)
+A researcher may know where a region sits in the human genome and want its address in another species. The atlas ranks possible partners from an existing alignment map by their size, order and position. Open **Details** to read the two addresses or check where the model picked the wrong region.
 
 ## What did the model find?
 

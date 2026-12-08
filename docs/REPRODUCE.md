@@ -26,9 +26,9 @@ npm run export
 
 ## Screenshots and film
 
-Run `npm run browser-test -- --capture` to refresh the screenshots. Run `npm run showcase` with FFmpeg on PATH to capture the original 12-second silent film and its animated WebP. Set FFMPEG to choose an alternate FFmpeg executable with libx264 and libwebp_anim. Set BROWSER_PATH to select a Chromium binary for either command.
+Run `npm run browser-test -- --capture` to refresh the screenshots. Run `npm run showcase` with FFmpeg on PATH to capture the 12-second ribbon film, its optional English captions and the animated README preview. Set FFMPEG to choose an alternate FFmpeg executable with libx264 and libwebp_anim. Set BROWSER_PATH to select a Chromium binary for either command.
 
-The recording script opens the working viewer, enters its text-free focus view, and operates the same controls as the interactive app. It shows a reverse interval on chromosome 4 and the two swapped bonobo partners on chromosome 10. Frames advance at 24 fps. The preview uses the same frames at 12 fps.
+The recording script opens the text-free focus view on region TB0010, human chromosome 4 and bonobo chromosome 3. It traces the selected ribbon, holds the other catalog lines still, then slows the viewer’s switch to the published orientation. It checks that both endpoint spans stay fixed while the strand reverses. The MP4 uses 30 frames per second and the preview uses 15. The visual interpolation represents block orientation.
 
 ## Where the measurements live
 
@@ -39,7 +39,7 @@ The recording script opens the working viewer, enters its text-free focus view, 
 The [Sight story](SIGHT.md) documents how to reproduce the gene projection, narrated film, captions and illustrated still. The offline exporter embeds the completed film.
 
 
-## README walkthrough
+## Earlier narrated walkthrough
 
 The 30-second tutorial records the actual RPE65 example. The cursor opens its bonobo match, clicks **Model**, switches to **Published** and opens **Details**. The recording checks the selected query, published orientation, rank and equal target coordinates. The narration uses the same [Piper voice and setup as the sight film](SIGHT.md). Rebuild it with the commands below.
 

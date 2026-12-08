@@ -2,7 +2,7 @@
 
 Which ape region matches a selected human chromosome region? Each side of the circle is a coordinate scale. The ribbons show the model’s choices. Switching to the published pairings reveals where they agree, where they differ and where an interval runs in reverse.
 
-[![Text-free chromosome match recording](Atlas-preview.webp)](Atlas-showcase.mp4)
+[![A human-to-bonobo ribbon twisting between two fixed regions](Atlas-preview.webp)](Atlas-showcase.mp4)
 
 ## What can a match tell us?
 
