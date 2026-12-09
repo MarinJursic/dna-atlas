@@ -15,10 +15,10 @@ The Matches view shows actual transfer pairings. Keep annotations and numeric sc
 
 The Sight story annotates one frozen held-out result. Use python3 scripts/sight.py to rebuild its coordinate projection and docs/SIGHT.md to regenerate its media. Preserve the difference between the human gene annotation, its alignment projection and the model’s block choice.
 
-Rebuild the strand windows with python3 scripts/strand_windows.py. Keep movements within one published ungapped link. Both readouts show one-based assembly positions. The drag recording uses scripts/record-strands.mjs.
+Rebuild the illustrative molecular templates with `python scripts/strand_model.py` in the research environment. Keep the PDB source in ignored work/. Rebuild the strand windows with python3 scripts/strand_windows.py. Keep movements within one published ungapped link. Both readouts show one-based assembly positions. The drag recording uses scripts/record-strands.mjs.
 
 The root opens the full-screen strand viewer. Keep its idle view to the two schematic helices and the picker. Vertical motion browses alignment coordinates. Horizontal rotation must preserve the selected position. Keep the offline entry point and public site in sync.
 
-Pick the visible rung or backbone under the pointer and show both linked addresses. Keep the four base colors explicitly illustrative. The coordinate catalogs contain no base identities. Spin starts on request and steps under reduced motion.
+Pick the visible rung or backbone under the pointer and show both linked addresses. Keep the four base colors explicitly illustrative. The coordinate catalogs contain no base identities. The default Spiral display rotates automatically with a slight rightward tilt. Atoms is an alternative in the picker. Preserve orientation, linked position and any pinned inspection when changing display. Reduced motion keeps the model still until the user moves it.
 
 Keep the first-load percentage tied to completed work. Both offline exports reuse the same curtain. Keep pointer motion direct, and honor reduced motion for controls, the curtain and route changes.

@@ -1,459 +1,582 @@
-// Orthographic view of two schematic DNA duplexes. A rung is one aligned position.
-const dnaPitch = 0.34;
-const dnaTurn = (Math.PI * 2) / 10.5;
-const dnaPhases = [0, Math.PI + 0.34];
-// IGV hue families in a muted finish. The repeating motif is illustrative.
-export const sceneColors = ["#829983", "#829aaf", "#c2a069", "#bb897f"];
-const dnaPigments = sceneColors.map((hex) =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)),
+import { makeSpiral, spiralGL } from "./spiral.js";
+import { dnaModel } from "./strand-model.js";
+
+// Coordinates use 10 Å per scene unit. Only the displayed addresses are genomic.
+export const sceneColors = ["#839a80", "#819cac", "#c3a063", "#bd877f"];
+const materials = [
+  "#c4c1b6",
+  "#aeb8b3",
+  "#ab9272",
+  ...sceneColors,
+  "#a9a591",
+  "#babbb1",
+];
+const rgb = materials.map((hex) =>
+  [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255),
 );
-function dnaMaterial(index, half) {
-  const motif = index % 4;
-  return half === 0 ? motif : 3 - motif;
-}
-const dnaTilt = 0.16;
+const tilt = 0.205,
+  pitch = dnaModel.rise;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 function dnaDimensions(w, h) {
-  const scale = Math.min(w * 0.135, h * 0.089, 110);
-  const gap = Math.min(w * 0.247, scale * 2.35);
+  const scale = Math.min(w * 0.181, h * 0.211, 205);
+  const gap = Math.min(w * 0.238, scale * 1.55);
   return {
     scale,
     centers: [w / 2 - gap, w / 2 + gap],
     mid: h * 0.5,
-    lean: -Math.min(0.115, (w / h) * 0.12),
-    spacing: scale * dnaPitch * Math.cos(dnaTilt),
+    lean: Math.min(0.0873, (w / h) * 0.079),
+    spacing: scale * pitch * Math.cos(tilt),
   };
 }
-function dnaVisible(offset, height, d, count) {
-  const radius = Math.ceil(
-    (height / 2 + d.scale) / (d.spacing * Math.cos(d.lean)),
-  );
-  return [
-    Math.max(0, Math.floor(offset - radius)),
-    Math.min(count - 1, Math.ceil(offset + radius)),
+function molecularGeometry(count) {
+  const groups = [],
+    centers = [],
+    ranges = [0],
+    packed = [];
+  // Each analytic capsule has a screen-facing rectangle; ends coincide for atoms.
+  const quad = [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [0, 1],
+    [1, 0],
+    [1, 1],
   ];
-}
-function dnaMesh(count) {
-  const verts = [],
-    indices = [];
-  const sides = 16,
-    smooth = 12;
-  const cross = (a, b) => [
-    a[1] * b[2] - a[2] * b[1],
-    a[2] * b[0] - a[0] * b[2],
-    a[0] * b[1] - a[1] * b[0],
-  ];
-  const unit = (a) => {
-    const d = Math.hypot(...a);
-    return a.map((v) => v / d);
-  };
-  function ring(p, u, v, r, base, kind, step) {
-    const first = verts.length / 8;
-    for (let k = 0; k < sides; k++) {
-      const angle = (k * 2 * Math.PI) / sides;
-      const n = u.map(
-        (value, i) => value * Math.cos(angle) + v[i] * Math.sin(angle),
-      );
-      verts.push(
-        p[0] + r * n[0],
-        p[1] + r * n[1],
-        p[2] + r * n[2],
-        ...n,
-        base,
-        kind,
-      );
-      if (step) {
-        const a = first + k,
-          b = first + ((k + 1) % sides);
-        indices.push(a - sides, b - sides, a, a, b - sides, b);
+  const steps = Array.from({ length: count }, (_, i) => {
+    const m = dnaModel.motifs[i % 4],
+      c = Math.cos(i * dnaModel.turn),
+      s = Math.sin(i * dnaModel.turn);
+    return {
+      m,
+      points: m.atoms.map(([x, y, z]) => [
+        c * x - s * z,
+        y + i * pitch,
+        s * x + c * z,
+      ]),
+    };
+  });
+  const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+  steps.forEach(({ m, points }, i) => {
+    const shapes = [];
+    const adj = points.map(() => [0, 0, 0]);
+    const paint = (atom) => {
+      const part = m.atoms[atom][3];
+      return part < 3 ? part : 3 + (part === 3 ? i % 4 : 3 - (i % 4));
+    };
+    function capsule(a, b, r, material, occlusion = [0, 0, 0]) {
+      shapes.push({ a, b, r, material });
+      for (const q of quad)
+        packed.push(...a, ...b, r, material, i, ...q, ...occlusion);
+    }
+    function bond(a, b, ma, mb, r) {
+      if (ma === mb) capsule(a, b, r, ma);
+      else {
+        const mid = mix(a, b, 0.5);
+        capsule(a, mid, r, ma);
+        capsule(mid, b, r, mb);
       }
     }
-  }
-  for (const phase of dnaPhases) {
-    for (let k = 0; k <= (count - 1) * smooth; k++) {
-      const i = k / smooth,
-        t = i * dnaTurn + phase;
-      const radial = [Math.cos(t), 0, Math.sin(t)];
-      const tangent = unit([
-        -dnaTurn * Math.sin(t),
-        dnaPitch,
-        dnaTurn * Math.cos(t),
-      ]);
-      // Small collars suggest repeating units. No base identities are encoded.
-      const r = 0.142 + 0.012 * Math.cos(i * 2 * Math.PI);
-      ring(
-        [radial[0], i * dnaPitch, radial[2]],
-        radial,
-        cross(tangent, radial),
-        r,
-        i,
-        0,
-        k,
-      );
+    for (const [j, k] of m.bonds) {
+      const a = points[j],
+        b = points[k],
+        length = Math.hypot(...a.map((v, l) => v - b[l]));
+      for (let l = 0; l < 3; l++) {
+        const dir = (b[l] - a[l]) / length;
+        adj[j][l] += dir * 0.5;
+        adj[k][l] -= dir * 0.5;
+      }
+      bond(a, b, paint(j), paint(k), 0.032);
     }
-  }
-  for (let i = 0; i < count; i++) {
-    const [a, b] = dnaPhases.map((phase) => [
-      Math.cos(i * dnaTurn + phase),
-      i * dnaPitch,
-      Math.sin(i * dnaTurn + phase),
-    ]);
-    const axis = unit(b.map((v, k) => v - a[k])),
-      up = [0, 1, 0],
-      side = cross(axis, up);
-    for (const [material, half] of [
-      [0, 0.493],
-      [0.507, 1],
-    ].entries()) {
-      for (const [j, t] of half.entries()) {
-        ring(
-          a.map((x, k) => x + (b[k] - x) * t),
-          up,
-          side,
-          0.084,
-          i,
-          dnaMaterial(i, material) + 1,
-          j,
+    for (let j = 0; j < points.length; j++) {
+      const material = paint(j);
+      const radius = material === 2 ? 0.085 : material < 3 ? 0.058 : 0.049;
+      capsule(points[j], points[j], radius, material, adj[j]);
+    }
+    const contactCenters = [];
+    for (const [j, k] of m.contacts) {
+      const a = points[j],
+        b = points[k];
+      contactCenters.push(mix(a, b, 0.5));
+      for (const [lo, hi] of [
+        [0.28, 0.43],
+        [0.57, 0.72],
+      ])
+        capsule(mix(a, b, lo), mix(a, b, hi), 0.015, 7);
+    }
+    centers.push(
+      [0, 1, 2].map(
+        (k) =>
+          contactCenters.reduce((sum, p) => sum + p[k], 0) /
+          contactCenters.length,
+      ),
+    );
+    const next = steps[i + 1];
+    if (next)
+      for (const [side, j] of m.next.entries()) {
+        const k = next.m.previous[side],
+          a = points[j],
+          b = next.points[k];
+        bond(a, b, paint(j), next.m.atoms[k][3], 0.038);
+      }
+    // A continuous trace through the deposited sugar C4′ positions makes the two
+    // backbones legible even when the rings are edge-on. Keep its ownership local.
+    for (let side = 0; side < 2; side++) {
+      const anchor = (j) => {
+        const step = steps[clamp(j, 0, count - 1)];
+        return step.points[step.m.sugar[side]];
+      };
+      const smooth = (j, t) => {
+        const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((n) => anchor(j + n));
+        return p1.map(
+          (v, k) =>
+            0.5 *
+            (2 * v +
+              (-p0[k] + p2[k]) * t +
+              (2 * p0[k] - 5 * v + 4 * p2[k] - p3[k]) * t * t +
+              (-p0[k] + 3 * v - 3 * p2[k] + p3[k]) * t * t * t),
         );
+      };
+      for (let f = i === 0 ? 0 : -4; f < (i === count - 1 ? 0 : 4); f++) {
+        const j = f < 0 ? i - 1 : i,
+          t = f < 0 ? 1 + f / 8 : f / 8;
+        capsule(smooth(j, t), smooth(j, t + 1 / 8), 0.093, 8);
       }
     }
+    groups.push(shapes);
+    ranges.push(packed.length / 14);
+  });
+  return { groups, centers, ranges, vertices: new Float32Array(packed) };
+}
+const cameraShader = `
+vec3 camera(vec3 p){
+ float c=cos(yaw),s=sin(yaw);vec3 a=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
+ float cy=cos(${tilt}),sy=sin(${tilt});vec3 b=vec3(a.x,cy*a.y-sy*a.z,sy*a.y+cy*a.z);
+ return vec3(cos(lean)*b.x-sin(lean)*b.y,sin(lean)*b.x+cos(lean)*b.y,b.z);
+}`;
+const vertexShader = `
+attribute vec3 p,q,occlusion;attribute float radius,material,base;attribute vec2 corner;
+uniform vec2 viewport,center;uniform float scale,yaw,lean,offset,selected;
+varying vec3 a,b,nearby;varying vec2 xy;varying float r,kind,marked,axialDepth;
+${cameraShader}
+void main(){
+ vec3 anchor=vec3(0.,offset*${pitch},0.);a=camera(p-anchor);b=camera(q-anchor);
+ r=radius;kind=material;marked=1.-step(.4,abs(base-selected));nearby=camera(occlusion);
+ xy=mix(min(a.xy,b.xy)-vec2(r),max(a.xy,b.xy)+vec2(r),corner);
+ vec2 pt=(center+scale*xy)/viewport;gl_Position=vec4(pt.x*2.-1.,1.-pt.y*2.,0.,1.);
+ axialDepth=(base-offset)*${pitch}*sin(${tilt});
+}`;
+const fragmentShader = `
+#extension GL_EXT_frag_depth : require
+precision highp float;
+varying vec3 a,b,nearby;varying vec2 xy;varying float r,kind,marked,axialDepth;
+void main(){
+ vec3 d=b-a;vec2 v=xy-a.xy;float l=dot(d.xy,d.xy);float t=0.;
+ if(l>.0000001){
+  float t0=dot(v,d.xy)/l;vec2 perp=v-t0*d.xy;
+  float inner=r*r-dot(perp,perp);if(inner<0.) discard;
+  t=clamp(t0+d.z*sqrt(inner/(l*dot(d,d))),0.,1.);
+ }else if(d.z>0.) t=1.;
+ vec3 spine=a+t*d;vec2 delta=xy-spine.xy;
+ float surface=r*r-dot(delta,delta);if(surface<0.) discard;
+ float dz=sqrt(surface),z=spine.z+dz;vec3 n=vec3(delta,dz)/r;
+ vec3 tint=${"vec3(" + rgb[0].join(",") + ")"};
+ ${rgb
+   .slice(1)
+   .map((v, i) => "if(kind>" + (i + 0.5) + ") tint=vec3(" + v.join(",") + ");")
+   .join("\n")}
+ if(kind>7.5) tint=mix(tint,vec3(.69,.42,.29),marked*.85);
+ vec3 key=normalize(vec3(-.44,-.69,.75)), fill=normalize(vec3(.82,.18,.4));
+ float light=max(dot(n,key),0.), side=max(dot(n,fill),0.);
+ float spec=pow(max(dot(n,normalize(key+vec3(0.,0.,1.))),0.),30.);
+ float ao=clamp(dot(n,nearby),0.,1.);
+ float depth=clamp((z-axialDepth+.9)*.54,0.,1.);
+ vec3 color=tint*(.53+.37*light+.13*side+.065*depth-.16*ao)+vec3(.18*spec+.034*light);
+ color=mix(vec3(.87,.86,.81),color,.84+.16*depth);
+ gl_FragColor=vec4(color,1.);gl_FragDepthEXT=.5-z*.032;
+}`;
+function molecularGL(gl, model) {
+  if (!gl || !gl.getExtension("EXT_frag_depth")) return null;
+  const program = gl.createProgram();
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, vertexShader],
+    [gl.FRAGMENT_SHADER, fragmentShader],
+  ]) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(program, sh);
+    gl.deleteShader(sh);
   }
-  const railStride = smooth * sides * 6;
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, model.vertices, gl.STATIC_DRAW);
+  const attrs = [
+    ["p", 3, 0],
+    ["q", 3, 3],
+    ["radius", 1, 6],
+    ["material", 1, 7],
+    ["base", 1, 8],
+    ["corner", 2, 9],
+    ["occlusion", 3, 11],
+  ].map(([name, n, start]) => [gl.getAttribLocation(program, name), n, start]);
+  const u = Object.fromEntries(
+    ["viewport", "center", "scale", "yaw", "lean", "offset", "selected"].map(
+      (k) => [k, gl.getUniformLocation(program, k)],
+    ),
+  );
+  gl.enable(gl.DEPTH_TEST);
   return {
-    vertices: new Float32Array(verts),
-    indices: new Uint16Array(indices),
-    railStride,
-    railLength: (count - 1) * railStride,
-    rungStride: 2 * sides * 6,
+    clear(w, h, d) {
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      for (const [a, size, start] of attrs) {
+        gl.enableVertexAttribArray(a);
+        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 56, start * 4);
+      }
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(u.viewport, w, h);
+      gl.uniform1f(u.scale, d.scale);
+      gl.uniform1f(u.lean, d.lean);
+    },
+    draw(d, side, offset, selected, yaw, lo, hi) {
+      gl.uniform2f(u.center, d.centers[side], d.mid);
+      gl.uniform1f(u.offset, offset);
+      gl.uniform1f(u.selected, selected);
+      gl.uniform1f(u.yaw, yaw);
+      gl.drawArrays(
+        gl.TRIANGLES,
+        model.ranges[lo],
+        model.ranges[hi + 1] - model.ranges[lo],
+      );
+    },
+    dispose() {
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    },
   };
 }
-
-const dnaVertexShader = `
-attribute vec3 p,n; attribute float base,kind;
-uniform vec2 viewport,center; uniform float scale,offset,angle,selected,lean;
-varying vec3 normal; varying float depth,unitKind,mark;
-vec3 camera(vec3 v){
- float c=cos(angle),s=sin(angle); vec3 a=vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z);
- float cy=cos(.16),sy=sin(.16);vec3 b=vec3(a.x,cy*a.y-sy*a.z,sy*a.y+cy*a.z);
- float ct=cos(lean),st=sin(lean);return vec3(ct*b.x-st*b.y,st*b.x+ct*b.y,b.z);
-}
-void main(){
- vec3 v=camera(p-vec3(0.,offset*.34,0.));normal=camera(n);
- vec2 pt=center+scale*v.xy;gl_Position=vec4(pt.x/viewport.x*2.-1.,1.-pt.y/viewport.y*2.,-v.z*.15,1.);
- depth=v.z; unitKind=kind;
- mark=abs(base-selected);
-}`;
-const dnaFragmentShader = `
-precision mediump float;
-varying vec3 normal; varying float depth,unitKind,mark;
-uniform vec3 pigments[4];
-void main(){
- vec3 n=normalize(normal), light=normalize(vec3(-.48,-.68,1.));
- float l=max(dot(n,light),0.), rim=pow(1.-abs(n.z),2.);
- float gloss=pow(max(dot(n,normalize(vec3(-.26,-.36,1.))),0.),30.);
- vec3 tint=vec3(.76,.77,.75);
- if(unitKind>.5) {
-   if(unitKind<1.5) tint=pigments[0];
-   else if(unitKind<2.5) tint=pigments[1];
-   else if(unitKind<3.5) tint=pigments[2];
-   else tint=pigments[3];
- } else {
-   tint=mix(tint,vec3(.65,.37,.26),1.-smoothstep(.17,.43,mark));
- }
- float shade=.68+.29*l+.045*clamp(depth,-1.,1.)+.035*rim;
- gl_FragColor=vec4(tint*shade+vec3(.09*l+.07*gloss),1.);
-}`;
-
-function dnaGL(canvas, count) {
+export function makeStrandScene(stage, count) {
+  const canvas = stage.querySelector(".strand-canvas"),
+    guide = stage.querySelector(".strand-guide");
+  const ctx = guide.getContext("2d");
   const gl = canvas.getContext("webgl", {
     alpha: true,
     antialias: true,
     premultipliedAlpha: false,
   });
-  if (!gl) return null;
-  const program = gl.createProgram();
-  const shaders = [
-    [gl.VERTEX_SHADER, dnaVertexShader],
-    [gl.FRAGMENT_SHADER, dnaFragmentShader],
-  ].map(([type, source]) => {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw Error(gl.getShaderInfoLog(shader));
-    gl.attachShader(program, shader);
-    return shader;
-  });
-  gl.linkProgram(program);
-  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
-    throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  const mesh = dnaMesh(count);
-  const vertex = gl.createBuffer(),
-    element = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, vertex);
-  gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
-  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, element);
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
-  for (const [name, size, offset] of [
-    ["p", 3, 0],
-    ["n", 3, 3],
-    ["base", 1, 6],
-    ["kind", 1, 7],
-  ]) {
-    const a = gl.getAttribLocation(program, name);
-    gl.enableVertexAttribArray(a);
-    gl.vertexAttribPointer(a, size, gl.FLOAT, false, 32, offset * 4);
-  }
-  const u = Object.fromEntries(
-    ["viewport", "center", "scale", "offset", "angle", "selected", "lean"].map(
-      (n) => [n, gl.getUniformLocation(program, n)],
-    ),
-  );
-  gl.uniform3fv(
-    gl.getUniformLocation(program, "pigments[0]"),
-    dnaPigments.flat().map((n) => n / 255),
-  );
-  gl.enable(gl.DEPTH_TEST);
-  gl.clearColor(0, 0, 0, 0);
-  return {
-    render(w, h, d, offsets, selected, angle) {
-      gl.viewport(0, 0, canvas.width, canvas.height);
+  const modes = new Map();
+  let model, gpu, mode;
+  function setMode(name) {
+    if (mode === name) return;
+    mode = name;
+    if (!modes.has(name)) {
+      const geometry =
+        name === "spiral"
+          ? makeSpiral(dnaModel, count, !gl)
+          : molecularGeometry(count);
+      let renderer;
+      try {
+        renderer =
+          name === "spiral"
+            ? spiralGL(gl, geometry, dnaModel, cameraShader, rgb.slice(3, 7))
+            : molecularGL(gl, geometry);
+      } catch (e) {
+        console.warn("Using the 2D strand renderer", e);
+      }
+      modes.set(name, { geometry, renderer });
+    }
+    ({ geometry: model, renderer: gpu } = modes.get(name));
+    if (gl && !gl.isContextLost()) {
+      for (let k = 0; k < gl.getParameter(gl.MAX_VERTEX_ATTRIBS); k++)
+        gl.disableVertexAttribArray(k);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform2f(u.viewport, w, h);
-      gl.uniform1f(u.scale, d.scale);
-      gl.uniform1f(u.lean, d.lean);
-      offsets.forEach((v, s) => {
-        gl.uniform2f(u.center, d.centers[s], d.mid);
-        gl.uniform1f(u.offset, v);
-        gl.uniform1f(u.selected, selected[s]);
-        gl.uniform1f(u.angle, angle + (s ? 0.55 : 0));
-        const [lo, hi] = dnaVisible(v, h, d, count);
-        for (const start of [0, mesh.railLength]) {
-          gl.drawElements(
-            gl.TRIANGLES,
-            (hi - lo) * mesh.railStride,
-            gl.UNSIGNED_SHORT,
-            2 * (start + lo * mesh.railStride),
-          );
-        }
-        gl.drawElements(
-          gl.TRIANGLES,
-          (hi - lo + 1) * mesh.rungStride,
-          gl.UNSIGNED_SHORT,
-          2 * (2 * mesh.railLength + lo * mesh.rungStride),
-        );
-      });
-    },
-    dispose() {
-      gl.deleteBuffer(vertex);
-      gl.deleteBuffer(element);
-      gl.deleteProgram(program);
-      shaders.forEach((s) => gl.deleteShader(s));
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
-    },
-  };
-}
-
-export function makeStrandScene(stage, count) {
-  const canvas = stage.querySelector(".strand-canvas"),
-    guide = stage.querySelector(".strand-guide");
-  let gpu;
-  try {
-    gpu = dnaGL(canvas, count);
-  } catch (e) {
-    console.warn("Using the schematic renderer", e);
+    }
+    stage.dataset.representation = name;
   }
-  const ctx = guide.getContext("2d");
-  let w, h, d, frame;
+  setMode("spiral");
   const dimensions = () => dnaDimensions(stage.clientWidth, stage.clientHeight);
-  function project(side, offset, i, x, z, angle) {
-    const a = angle + (side ? 0.55 : 0);
-    const horizontal = x * Math.cos(a) + z * Math.sin(a),
-      depth = -x * Math.sin(a) + z * Math.cos(a);
-    const vertical =
-      (i - offset) * dnaPitch * Math.cos(dnaTilt) - depth * Math.sin(dnaTilt);
-    return [
-      d.centers[side] +
-        d.scale * (horizontal * Math.cos(d.lean) - vertical * Math.sin(d.lean)),
-      d.mid +
-        d.scale * (horizontal * Math.sin(d.lean) + vertical * Math.cos(d.lean)),
-      (i - offset) * dnaPitch * Math.sin(dnaTilt) + depth * Math.cos(dnaTilt),
-    ];
+  let frame, d, w, h;
+  const sprites = new Map();
+  function sprite(color) {
+    if (sprites.has(color)) return sprites.get(color);
+    const sheet = document.createElement("canvas");
+    sheet.width = sheet.height = 48;
+    const c = sheet.getContext("2d"),
+      grad = c.createRadialGradient(17, 14, 1, 24, 24, 23);
+    const css = (factor, white) =>
+      "rgb(" +
+      color.map((v) => Math.round((v * factor + white) * 255)).join(",") +
+      ")";
+    grad.addColorStop(0, css(0.95, 0.12));
+    grad.addColorStop(0.4, css(0.97, 0.015));
+    grad.addColorStop(0.82, css(0.78, 0.02));
+    grad.addColorStop(1, css(0.65, 0.025));
+    c.fillStyle = grad;
+    c.beginPath();
+    c.arc(24, 24, 23, 0, Math.PI * 2);
+    c.fill();
+    sprites.set(color, sheet);
+    return sheet;
   }
-  function rung(side, offset, index, angle) {
-    return dnaPhases.map((phase) => {
-      const t = index * dnaTurn + phase;
-      return project(side, offset, index, Math.cos(t), Math.sin(t), angle);
-    });
+  const copper = [0.69, 0.42, 0.29];
+  function camera(side, offset, yaw) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      ct = Math.cos(tilt),
+      st = Math.sin(tilt),
+      cl = Math.cos(d.lean),
+      sl = Math.sin(d.lean);
+    return (p) => {
+      const x = p[0] * c + p[2] * s,
+        z = -p[0] * s + p[2] * c,
+        y = p[1] - offset * pitch,
+        v = y * ct - z * st;
+      return [
+        d.centers[side] + d.scale * (x * cl - v * sl),
+        d.mid + d.scale * (x * sl + v * cl),
+        d.scale * (y * st + z * ct),
+      ];
+    };
   }
-  function pick(x, y, touch = false) {
-    if (!frame) return null;
-    // A helix can hide a rung. Compare front surfaces wherever two tubes overlap.
-    let best = null,
-      nearest = Infinity,
-      front = -Infinity;
-    function segment(a, b, radius, indexA, indexB, side) {
-      const dx = b[0] - a[0],
-        dy = b[1] - a[1];
-      const length2 = dx * dx + dy * dy;
-      const t = Math.max(
-        0,
-        Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (length2 || 1)),
-      );
-      const distance = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
-      const outside = Math.max(0, distance - radius);
-      if (outside > (touch ? 9 : 3) || outside > nearest) return;
-      const depth =
-        a[2] +
-        t * (b[2] - a[2]) +
-        Math.sqrt(Math.max(0, radius * radius - distance * distance)) / d.scale;
-      if (outside === nearest && depth <= front) return;
-      nearest = outside;
-      front = depth;
-      const index = Math.round(indexA + t * (indexB - indexA));
-      best = { side, index: side && frame.reverse ? count - 1 - index : index };
-    }
-    frame.offsets.forEach((offset, side) => {
-      const axisX = d.centers[side] - (y - d.mid) * Math.tan(d.lean);
-      if (Math.abs(x - axisX) > 1.24 * d.scale + 10) return;
-      const row = offset + (y - d.mid) / (d.spacing * Math.cos(d.lean));
-      const lo = Math.max(0, Math.floor(row) - 3),
-        hi = Math.min(count - 1, Math.ceil(row) + 3);
-      if (hi < lo) return;
-      let previous = rung(side, offset, lo, frame.angle);
-      for (let i = lo; i <= hi; i++) {
-        const ends = previous;
-        segment(ends[0], ends[1], d.scale * 0.084, i, i, side);
-        if (i === hi) break;
-        // Short arcs match the continuous backbone between successive base pairs.
-        for (let k = 1; k <= 4; k++) {
-          const u = i + k / 4,
-            next = rung(side, offset, u, frame.angle);
-          for (let rail = 0; rail < 2; rail++) {
-            segment(
-              previous[rail],
-              next[rail],
-              d.scale * 0.145,
-              u - 0.25,
-              u,
-              side,
-            );
-          }
-          previous = next;
-        }
+  function software(side, selected, project, lo, hi) {
+    const items = [];
+    for (let i = lo; i <= hi; i++)
+      for (const g of model.groups[i]) {
+        const a = project(g.a),
+          b = g.a === g.b ? a : project(g.b),
+          atom = a === b;
+        items.push({
+          a,
+          b,
+          r: g.r * d.scale,
+          material: g.material,
+          accent: i === selected && g.material === 8,
+          atom,
+          z: (a[2] + b[2]) / 2 + (atom ? g.r * d.scale * 0.35 : 0),
+        });
       }
-    });
-    return best;
-  }
-  function line(a, b, color, width, dots = []) {
-    ctx.beginPath();
-    ctx.setLineDash(dots);
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  }
-  function fallback(s, o, selected, angle) {
-    const strokes = [];
-    const [lo, hi] = dnaVisible(o, h, d, count);
-    function point(i, phase) {
-      return project(
-        s,
-        o,
-        i,
-        Math.cos(i * dnaTurn + phase),
-        Math.sin(i * dnaTurn + phase),
-        angle,
-      );
-    }
-    for (const phase of dnaPhases) {
-      let p = point(lo, phase);
-      for (let i = lo; i < hi; i += 0.1) {
-        const q = point(Math.min(i + 0.1, hi), phase),
-          depth = (p[2] + q[2]) / 2;
-        const shade = Math.round(175 + Math.max(-1, Math.min(1, depth)) * 18);
-        strokes.push([
-          depth,
-          p,
-          q,
-          Math.abs(i - selected) < 0.28
-            ? "#b4765d"
-            : `rgb(${shade},${shade + 4},${shade + 8})`,
-          d.scale * 0.265,
-        ]);
-        p = q;
-      }
-    }
-    for (let i = lo; i <= hi; i++) {
-      const ends = rung(s, o, i, angle);
-      const middle = ends[0].map((v, k) => (v + ends[1][k]) / 2);
-      ends.forEach((p, half) => {
-        strokes.push([
-          (p[2] + middle[2]) / 2,
-          p,
-          middle,
-          sceneColors[dnaMaterial(i, half)],
-          d.scale * 0.16,
-        ]);
-      });
-    }
     ctx.lineCap = "round";
-    strokes
-      .sort((a, b) => a[0] - b[0])
-      .forEach(([, p, q, c, r]) => line(p, q, c, r));
+    for (const o of items.sort((a, b) => a.z - b.z)) {
+      if (o.atom) {
+        const r = (o.r * 48) / 46;
+        ctx.drawImage(
+          sprite(o.accent ? copper : rgb[o.material]),
+          o.a[0] - r,
+          o.a[1] - r,
+          2 * r,
+          2 * r,
+        );
+      } else {
+        ctx.strokeStyle = o.accent ? "#ac7965" : materials[o.material];
+        ctx.lineWidth = 2 * o.r;
+        ctx.beginPath();
+        ctx.moveTo(o.a[0], o.a[1]);
+        ctx.lineTo(o.b[0], o.b[1]);
+        ctx.stroke();
+      }
+    }
+  }
+  function drawSpiral2D(selected, project, lo, hi) {
+    const tiles = [];
+    for (let i = lo; i <= hi; i++) {
+      const points = model.projectStep(i, project);
+      for (const f of model.facesAt(i)) {
+        const poly = f.map((j) => points[j]),
+          [a, b, c] = poly;
+        const u = b.map((v, k) => v - a[k]),
+          v = c.map((n, k) => n - a[k]);
+        const n = [
+          u[1] * v[2] - u[2] * v[1],
+          u[2] * v[0] - u[0] * v[2],
+          u[0] * v[1] - u[1] * v[0],
+        ];
+        const len = Math.hypot(...n);
+        if (len < 0.01) continue;
+        const sign = n[2] >= 0 ? 1 : -1;
+        const lambert = Math.max(
+          0,
+          (sign * (-0.5 * n[0] - 0.62 * n[1] + 0.6 * n[2])) / len,
+        );
+        const part = model.parts[f[0]],
+          base =
+            part === 0
+              ? selected === i
+                ? copper
+                : rgb[0]
+              : rgb[3 + (part === 1 ? i % 4 : 3 - (i % 4))];
+        const color =
+          "rgb(" +
+          base
+            .map((x) => Math.round(x * 255 * (0.65 + 0.37 * lambert)))
+            .join(",") +
+          ")";
+        tiles.push({
+          poly,
+          color,
+          z: poly.reduce((sum, p) => sum + p[2], 0) / poly.length,
+        });
+      }
+    }
+    ctx.lineWidth = 0.7;
+    ctx.lineJoin = "round";
+    for (const { poly, color } of tiles.sort((a, b) => a.z - b.z)) {
+      ctx.beginPath();
+      ctx.moveTo(poly[0][0], poly[0][1]);
+      for (let k = 1; k < poly.length; k++) ctx.lineTo(poly[k][0], poly[k][1]);
+      ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle = color;
+      ctx.fill();
+      ctx.stroke();
+    }
   }
   function render(offset, reverse, angle, inspection = null) {
     w = stage.clientWidth;
     h = stage.clientHeight;
     if (!w || !h) return;
     d = dimensions();
-    const dpi = Math.min(devicePixelRatio || 1, 2);
+    const dpi = Math.min(Math.max(devicePixelRatio || 1, gpu ? 1.35 : 1), 2);
     for (const c of [canvas, guide]) {
-      const x = Math.round(w * dpi),
-        y = Math.round(h * dpi);
-      if (c.width !== x || c.height !== y) {
-        c.width = x;
-        c.height = y;
+      const cx = Math.round(w * dpi),
+        cy = Math.round(h * dpi);
+      if (c.width !== cx || c.height !== cy) {
+        c.width = cx;
+        c.height = cy;
       }
     }
-    const offsets = [offset, reverse ? count - 1 - offset : offset],
-      n = inspection ?? Math.round(offset),
+    const n = inspection ?? Math.round(offset),
+      offsets = [offset, reverse ? count - 1 - offset : offset],
       selected = [n, reverse ? count - 1 - n : n];
-    frame = { offsets, angle, reverse, inspection };
+    const yaws = [angle, angle + 0.55],
+      cameras = offsets.map((o, i) => camera(i, o, yaws[i]));
+    const points = selected.map((j, i) => cameras[i](model.centers[j]));
+    frame = { offset, reverse, angle, inspection, offsets, cameras };
     ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    function rungCenter(index, side) {
-      const theta = index * dnaTurn;
-      const x = (Math.cos(theta) + Math.cos(theta + dnaPhases[1])) / 2;
-      const z = (Math.sin(theta) + Math.sin(theta + dnaPhases[1])) / 2;
-      return project(side, offsets[side], index, x, z, angle);
-    }
-    const points = selected.map(rungCenter);
-    line(
-      ...points,
-      inspection === null ? "#b48775" : "#91523b",
-      inspection === null ? 1 : 1.6,
-    );
-    if (gpu && !canvas.classList.contains("lost"))
-      gpu.render(w, h, d, offsets, selected, angle);
-    else offsets.forEach((v, s) => fallback(s, v, selected[s], angle));
+    ctx.strokeStyle = inspection === null ? "#b48775" : "#91523b";
+    ctx.lineWidth = inspection === null ? 1 : 1.6;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    ctx.lineTo(points[1][0], points[1][1]);
+    ctx.stroke();
+    const active = gpu && !canvas.classList.contains("lost");
+    if (active) gpu.clear(w, h, d);
+    offsets.forEach((v, side) => {
+      const reach = Math.ceil(h / (2 * d.spacing * Math.cos(d.lean))) + 4;
+      const lo = Math.max(0, Math.floor(v - reach)),
+        hi = Math.min(count - 1, Math.ceil(v + reach));
+      if (active) gpu.draw(d, side, v, selected[side], yaws[side], lo, hi);
+      else if (mode === "spiral")
+        drawSpiral2D(selected[side], cameras[side], lo, hi);
+      else software(side, selected[side], cameras[side], lo, hi);
+    });
     return points;
   }
-  const lost = (e) => {
+  function pick(x, y, touch = false) {
+    if (!frame) return null;
+    let nearest = Infinity,
+      front = -Infinity,
+      best = null;
+    for (const [side, offset] of frame.offsets.entries()) {
+      if (
+        Math.abs(x - d.centers[side] + (y - d.mid) * Math.tan(d.lean)) >
+        d.scale * 1.35 + 10
+      )
+        continue;
+      const row = offset + (y - d.mid) / (d.spacing * Math.cos(d.lean));
+      const lo = Math.max(0, Math.floor(row) - 3),
+        hi = Math.min(count - 1, Math.ceil(row) + 3);
+      const project = frame.cameras[side];
+      if (mode === "spiral") {
+        const offsets = touch
+          ? [
+              [0, 0],
+              [0, -5],
+              [0, 5],
+              [-5, 0],
+              [5, 0],
+            ]
+          : [[0, 0]];
+        for (const [dx, dy] of offsets) {
+          const distance = Math.hypot(dx, dy);
+          if (distance > nearest) continue;
+          for (let i = lo; i <= hi; i++) {
+            const z = model.hit(i, x + dx, y + dy, project);
+            if (z !== -Infinity && (distance < nearest || z > front)) {
+              nearest = distance;
+              front = z;
+              best = { side, index: side && frame.reverse ? count - 1 - i : i };
+            }
+          }
+          if (nearest === 0) break;
+        }
+        continue;
+      }
+      for (let i = lo; i <= hi; i++)
+        for (const g of model.groups[i]) {
+          const a = project(g.a),
+            b = g.a === g.b ? a : project(g.b),
+            r = g.r * d.scale;
+          const vx = x - a[0],
+            vy = y - a[1],
+            dx = b[0] - a[0],
+            dy = b[1] - a[1],
+            dz = b[2] - a[2],
+            l = dx * dx + dy * dy;
+          const t0 = l ? (vx * dx + vy * dy) / l : 0,
+            tc = clamp(t0, 0, 1);
+          const outer = Math.max(0, Math.hypot(vx - tc * dx, vy - tc * dy) - r);
+          if (outer > (touch ? 9 : 3) || outer > nearest) continue;
+          // Front intersection of the same swept sphere drawn by the fragment shader.
+          const perp = (vx - t0 * dx) ** 2 + (vy - t0 * dy) ** 2;
+          const t =
+            l > 1e-8
+              ? clamp(
+                  t0 +
+                    dz *
+                      Math.sqrt(
+                        Math.max(0, r * r - perp) / (l * (l + dz * dz)),
+                      ),
+                  0,
+                  1,
+                )
+              : Number(dz > 0);
+          const depth =
+            a[2] +
+            t * dz +
+            Math.sqrt(
+              Math.max(0, r * r - (vx - t * dx) ** 2 - (vy - t * dy) ** 2),
+            );
+          if (outer === nearest && depth <= front) continue;
+          nearest = outer;
+          front = depth;
+          best = { side, index: side && frame.reverse ? count - 1 - i : i };
+        }
+    }
+    return best;
+  }
+  function lost(e) {
     e.preventDefault();
     canvas.classList.add("lost");
     if (frame)
-      render(frame.offsets[0], frame.reverse, frame.angle, frame.inspection);
-  };
+      render(frame.offset, frame.reverse, frame.angle, frame.inspection);
+  }
   canvas.addEventListener("webglcontextlost", lost);
   return {
     render,
     dimensions,
+    setMode,
     pick,
     dispose() {
       canvas.removeEventListener("webglcontextlost", lost);
-      gpu?.dispose();
+      for (const entry of modes.values()) entry.renderer?.dispose();
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }

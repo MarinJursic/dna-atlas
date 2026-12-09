@@ -161,34 +161,6 @@ body[data-page="strands"] footer {
   background: var(--pigment);
   box-shadow: inset 0 0 0 1px #3334;
 }
-#strand-spin {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  width: 46px;
-  margin-right: 7px;
-  flex: none;
-  border: 0;
-  border-left: 1px solid #dedfd5;
-  background: none;
-  color: #50574c;
-}
-#strand-spin:hover,
-#strand-spin[aria-pressed="true"] {
-  color: #864e35;
-  background: #f5f2e9;
-}
-#strand-spin svg {
-  width: 24px;
-  height: 24px;
-}
-.spin-stop,
-#strand-spin[aria-pressed="true"] .spin-start {
-  display: none;
-}
-#strand-spin[aria-pressed="true"] .spin-stop {
-  display: block;
-}
 #strand-open {
   display: flex;
   align-items: center;
@@ -554,7 +526,6 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
     }
   }
   .strand-menu-icon svg,
-  #strand-spin svg,
   .strand-close,
   #strand-done,
   .strand-move button {
@@ -567,19 +538,59 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-move button:active {
     transform: scale(0.97);
   }
-  #strand-spin:active svg {
-    transform: scale(0.9);
-  }
   @media (hover: hover) {
     #strand-open:hover .strand-menu-icon svg {
       transform: translateY(-2px);
     }
-    #strand-spin:hover .spin-start {
-      transform-origin: center;
-      transform: rotate(12deg);
-    }
-    .spin-start {
-      transition: transform 180ms var(--settle);
-    }
   }
+}
+
+.strand-display {
+  margin: 12px 0 16px;
+  padding: 0;
+  border: 0;
+}
+.strand-display legend {
+  margin-bottom: 5px;
+  padding: 0;
+  font: 600 10px/1.35 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #505967;
+}
+.strand-switch {
+  display: flex;
+  background: #eeeee8;
+  border: 1px solid #d5d6cd;
+  padding: 3px;
+}
+.strand-switch label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+.strand-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.strand-switch span {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  color: #51564b;
+  font: 500 14px var(--sans);
+}
+.strand-switch input:checked + span {
+  background: #fffefa;
+  color: #393c34;
+  box-shadow: 0 1px 3px #35382e24;
+}
+.strand-switch input:focus-visible + span {
+  outline: 2px solid #97593c;
+  outline-offset: -2px;
 }

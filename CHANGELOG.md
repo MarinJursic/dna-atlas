@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.7.0 · 2026-12-09
+
+- The strand viewer opens on larger, gently tilted ribbons with shaded edges and paired bases. The helices turn automatically. Reduced motion keeps them still.
+- Choose **Spiral** or **Atoms** in the picker. Both views use geometry derived from PDB 1BNA and preserve the linked addresses, orientation and pinned inspection.
+- Refreshed the offline editions, screenshots and text-free strand recording.
+
 ## 2.6.0 · 2026-12-08
 
 - A paper loading screen tracks the catalogs and first view. Its copper dial gives way to the strands when they are ready.

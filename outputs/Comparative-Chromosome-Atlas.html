@@ -2366,34 +2366,6 @@ body[data-page="strands"] footer {
   background: var(--pigment);
   box-shadow: inset 0 0 0 1px #3334;
 }
-#strand-spin {
-  display: grid;
-  place-items: center;
-  height: 44px;
-  width: 46px;
-  margin-right: 7px;
-  flex: none;
-  border: 0;
-  border-left: 1px solid #dedfd5;
-  background: none;
-  color: #50574c;
-}
-#strand-spin:hover,
-#strand-spin[aria-pressed="true"] {
-  color: #864e35;
-  background: #f5f2e9;
-}
-#strand-spin svg {
-  width: 24px;
-  height: 24px;
-}
-.spin-stop,
-#strand-spin[aria-pressed="true"] .spin-start {
-  display: none;
-}
-#strand-spin[aria-pressed="true"] .spin-stop {
-  display: block;
-}
 #strand-open {
   display: flex;
   align-items: center;
@@ -2759,7 +2731,6 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
     }
   }
   .strand-menu-icon svg,
-  #strand-spin svg,
   .strand-close,
   #strand-done,
   .strand-move button {
@@ -2772,21 +2743,61 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-move button:active {
     transform: scale(0.97);
   }
-  #strand-spin:active svg {
-    transform: scale(0.9);
-  }
   @media (hover: hover) {
     #strand-open:hover .strand-menu-icon svg {
       transform: translateY(-2px);
     }
-    #strand-spin:hover .spin-start {
-      transform-origin: center;
-      transform: rotate(12deg);
-    }
-    .spin-start {
-      transition: transform 180ms var(--settle);
-    }
   }
+}
+
+.strand-display {
+  margin: 12px 0 16px;
+  padding: 0;
+  border: 0;
+}
+.strand-display legend {
+  margin-bottom: 5px;
+  padding: 0;
+  font: 600 10px/1.35 var(--sans);
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+  color: #505967;
+}
+.strand-switch {
+  display: flex;
+  background: #eeeee8;
+  border: 1px solid #d5d6cd;
+  padding: 3px;
+}
+.strand-switch label {
+  position: relative;
+  flex: 1;
+  cursor: pointer;
+}
+.strand-switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.strand-switch span {
+  display: grid;
+  place-items: center;
+  min-height: 38px;
+  color: #51564b;
+  font: 500 14px var(--sans);
+}
+.strand-switch input:checked + span {
+  background: #fffefa;
+  color: #393c34;
+  box-shadow: 0 1px 3px #35382e24;
+}
+.strand-switch input:focus-visible + span {
+  outline: 2px solid #97593c;
+  outline-offset: -2px;
 }
 </style>
 </head>
@@ -3510,462 +3521,955 @@ function mountMatches(
   };
 }
 
-// Orthographic view of two schematic DNA duplexes. A rung is one aligned position.
-const dnaPitch = 0.34;
-const dnaTurn = (Math.PI * 2) / 10.5;
-const dnaPhases = [0, Math.PI + 0.34];
-// IGV hue families in a muted finish. The repeating motif is illustrative.
-const sceneColors = ["#829983", "#829aaf", "#c2a069", "#bb897f"];
-const dnaPigments = sceneColors.map((hex) =>
-  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)),
-);
-function dnaMaterial(index, half) {
-  const motif = index % 4;
-  return half === 0 ? motif : 3 - motif;
-}
-const dnaTilt = 0.16;
-function dnaDimensions(w, h) {
-  const scale = Math.min(w * 0.135, h * 0.089, 110);
-  const gap = Math.min(w * 0.247, scale * 2.35);
-  return {
-    scale,
-    centers: [w / 2 - gap, w / 2 + gap],
-    mid: h * 0.5,
-    lean: -Math.min(0.115, (w / h) * 0.12),
-    spacing: scale * dnaPitch * Math.cos(dnaTilt),
-  };
-}
-function dnaVisible(offset, height, d, count) {
-  const radius = Math.ceil(
-    (height / 2 + d.scale) / (d.spacing * Math.cos(d.lean)),
+// A regularized ribbon through the mean C4′ tracks of the four 1BNA motifs.
+// One bounded segment is repeated with the model's measured rise and twist.
+function makeSpiral(model, count, lowDetail = false) {
+  const turn = model.turn,
+    rise = model.rise;
+  const rails = [0, 1].map((side) =>
+    [0, 1, 2].map(
+      (k) =>
+        model.motifs.reduce((v, m) => v + m.atoms[m.sugar[side]][k], 0) /
+        model.motifs.length,
+    ),
   );
-  return [
-    Math.max(0, Math.floor(offset - radius)),
-    Math.min(count - 1, Math.ceil(offset + radius)),
-  ];
-}
-function dnaMesh(count) {
-  const verts = [],
-    indices = [];
-  const sides = 16,
-    smooth = 12;
+  const vertices = [],
+    normals = [],
+    parts = [],
+    shades = [],
+    positions = [],
+    faces = [];
+  const sides = lowDetail ? 10 : 28,
+    slices = lowDetail ? 4 : 14;
+  const unit = (v) => {
+    const l = Math.hypot(...v);
+    return v.map((n) => n / l);
+  };
   const cross = (a, b) => [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
-  const unit = (a) => {
-    const d = Math.hypot(...a);
-    return a.map((v) => v / d);
+  const put = (p, n, part, shade, along = 0) => {
+    vertices.push(p);
+    normals.push(n);
+    parts.push(part);
+    shades.push(shade);
+    positions.push(along);
   };
-  function ring(p, u, v, r, base, kind, step) {
-    const first = verts.length / 8;
-    for (let k = 0; k < sides; k++) {
-      const angle = (k * 2 * Math.PI) / sides;
-      const n = u.map(
-        (value, i) => value * Math.cos(angle) + v[i] * Math.sin(angle),
-      );
-      verts.push(
-        p[0] + r * n[0],
-        p[1] + r * n[1],
-        p[2] + r * n[2],
-        ...n,
-        base,
-        kind,
-      );
-      if (step) {
-        const a = first + k,
-          b = first + ((k + 1) % sides);
-        indices.push(a - sides, b - sides, a, a, b - sides, b);
-      }
+  function between(start) {
+    for (let j = 0; j < sides; j++) {
+      const a = start + j,
+        b = start + ((j + 1) % sides);
+      faces.push([a - sides, b - sides, b, a]);
     }
   }
-  for (const phase of dnaPhases) {
-    for (let k = 0; k <= (count - 1) * smooth; k++) {
-      const i = k / smooth,
-        t = i * dnaTurn + phase;
-      const radial = [Math.cos(t), 0, Math.sin(t)];
-      const tangent = unit([
-        -dnaTurn * Math.sin(t),
-        dnaPitch,
-        dnaTurn * Math.cos(t),
-      ]);
-      // Small collars suggest repeating units. No base identities are encoded.
-      const r = 0.142 + 0.012 * Math.cos(i * 2 * Math.PI);
-      ring(
-        [radial[0], i * dnaPitch, radial[2]],
-        radial,
-        cross(tangent, radial),
-        r,
-        i,
-        0,
-        k,
-      );
-    }
+  function section(j, u, v, power) {
+    const phi = (j * 2 * Math.PI) / sides,
+      c = Math.cos(phi),
+      s = Math.sin(phi);
+    const pow = (x, p) => Math.sign(x) * Math.abs(x) ** p;
+    return [
+      u * pow(c, power),
+      v * pow(s, power),
+      pow(c, 2 - power) / u,
+      pow(s, 2 - power) / v,
+    ];
   }
-  for (let i = 0; i < count; i++) {
-    const [a, b] = dnaPhases.map((phase) => [
-      Math.cos(i * dnaTurn + phase),
-      i * dnaPitch,
-      Math.sin(i * dnaTurn + phase),
-    ]);
-    const axis = unit(b.map((v, k) => v - a[k])),
-      up = [0, 1, 0],
-      side = cross(axis, up);
-    for (const [material, half] of [
-      [0, 0.493],
-      [0.507, 1],
-    ].entries()) {
-      for (const [j, t] of half.entries()) {
-        ring(
-          a.map((x, k) => x + (b[k] - x) * t),
-          up,
-          side,
-          0.084,
-          i,
-          dnaMaterial(i, material) + 1,
-          j,
+  function railAt(seed, t) {
+    const c = Math.cos(t * turn),
+      s = Math.sin(t * turn);
+    return [
+      c * seed[0] - s * seed[2],
+      t * rise + seed[1] * 0.45,
+      s * seed[0] + c * seed[2],
+    ];
+  }
+  const railStarts = [];
+  for (const seed of rails) {
+    railStarts.push(vertices.length);
+    for (let k = 0; k <= slices; k++) {
+      const t = k / slices - 0.5,
+        p = railAt(seed, t);
+      const radial = unit([p[0], 0, p[2]]);
+      const tangent = unit([-p[2] * turn, rise, p[0] * turn]);
+      const lateral = unit(cross(tangent, radial));
+      const start = vertices.length;
+      for (let j = 0; j < sides; j++) {
+        // A wide satin face and softly rolled edges, all with continuous normals.
+        const [x, y, nx, ny] = section(j, 0.08, 0.183, 0.66);
+        put(
+          p.map((v, l) => v + radial[l] * x + lateral[l] * y),
+          unit(radial.map((v, l) => v * nx + lateral[l] * ny)),
+          0,
+          1,
+          t * rise,
         );
       }
+      if (k) between(start);
     }
   }
-  const railStride = smooth * sides * 6;
+  const ends = rails.map((p) => railAt(p, 0));
+  const axis = unit(ends[1].map((v, k) => v - ends[0][k]));
+  const broad = unit(cross(axis, [0, 1, 0])),
+    up = unit(cross(broad, axis));
+  for (let half = 0; half < 2; half++) {
+    const begin = half === 0 ? 0.016 : 0.505,
+      end = half === 0 ? 0.495 : 0.984;
+    // The thin join separates paired bases. Round the perimeter and bevel the end faces.
+    for (const [k, [t, size, cap]] of [
+      [begin, 0.78, -1],
+      [begin + 0.008, 0.96, -0.55],
+      [begin + 0.019, 1, 0],
+      [(begin + end) / 2, 1, 0],
+      [end - 0.019, 1, 0],
+      [end - 0.008, 0.96, 0.55],
+      [end, 0.78, 1],
+    ].entries()) {
+      const p = ends[0].map((v, l) => v + (ends[1][l] - v) * t),
+        start = vertices.length;
+      for (let j = 0; j < sides; j++) {
+        const [x, y, nx, ny] = section(j, 0.14, 0.054, 0.6);
+        const radial = unit(broad.map((v, l) => v * nx + up[l] * ny));
+        const ao = 0.78 + 0.22 * Math.min(1, Math.min(t, 1 - t) / 0.23);
+        put(
+          p.map((v, l) => v + size * (broad[l] * x + up[l] * y)),
+          unit(radial.map((v, l) => v * (1 - Math.abs(cap)) + axis[l] * cap)),
+          half + 1,
+          ao,
+        );
+      }
+      if (k) between(start);
+      if (k === 0 || k === 6)
+        faces.push(Array.from({ length: sides }, (_, j) => start + j));
+    }
+  }
+  // Estimate short-range ambient occlusion from the neighboring base pairs.
+  // Samples and normals share the model frame, so the shading stays on the surface as it turns.
+  const neighbors = [];
+  for (let step = -2; step <= 2; step++) {
+    const [a, b] = rails.map((seed) => railAt(seed, step));
+    for (let k = 1; k < 7; k++)
+      neighbors.push({
+        p: a.map((v, j) => v + ((b[j] - v) * k) / 7),
+        r: 0.105,
+        part: 1,
+        step,
+      });
+    for (const seed of rails)
+      for (const t of [-0.35, 0, 0.35])
+        neighbors.push({ p: railAt(seed, step + t), r: 0.12, part: 0, step });
+  }
+  vertices.forEach((v, i) => {
+    let occlusion = 0;
+    for (const o of neighbors) {
+      if (o.step === 0 && (parts[i] === 0) === (o.part === 0)) continue;
+      const delta = o.p.map((p, k) => p - v[k]),
+        dd = delta.reduce((a, b) => a + b * b, 0);
+      if (dd < 0.002 || dd > 1.15) continue;
+      const cosine = Math.max(
+        0,
+        delta.reduce((a, b, k) => a + b * normals[i][k], 0) / Math.sqrt(dd),
+      );
+      occlusion += ((cosine * o.r * o.r) / (dd + 0.02)) * (1 - Math.min(1, dd));
+    }
+    shades[i] *= 1 - Math.min(0.25, occlusion * 0.24);
+  });
+  const packed = new Float32Array(
+    vertices.flatMap((p, i) => [
+      ...p,
+      ...normals[i],
+      parts[i],
+      shades[i],
+      positions[i],
+    ]),
+  );
+  const indices = [];
+  for (const face of faces)
+    for (let k = 1; k + 1 < face.length; k++)
+      indices.push(face[0], face[k], face[k + 1]);
+  // Explicit, one-off end faces at each boundary of the published window.
+  const bodyLength = indices.length,
+    endCaps = [],
+    boundaryFaces = [];
+  for (const k of [0, slices]) {
+    const off = indices.length;
+    const caps = railStarts.map((start) =>
+      Array.from({ length: sides }, (_, j) => start + k * sides + j),
+    );
+    for (const cap of caps)
+      for (let j = 1; j + 1 < sides; j++)
+        indices.push(cap[0], cap[j], cap[j + 1]);
+    boundaryFaces.push(faces.concat(caps));
+    endCaps.push([off, indices.length - off]);
+  }
+  const rotated = (p, c, s, y = 0) => [
+    c * p[0] - s * p[2],
+    p[1] + y,
+    s * p[0] + c * p[2],
+  ];
+  const midpoint = ends[0].map((v, k) => (v + ends[1][k]) / 2);
+  const centers = Array.from({ length: count }, (_, i) =>
+    rotated(midpoint, Math.cos(i * turn), Math.sin(i * turn), i * rise),
+  );
+  function projectStep(i, project) {
+    const c = Math.cos(i * turn),
+      s = Math.sin(i * turn);
+    // Orthographic projection is affine. Four points define all projected vertices.
+    const o = project([0, i * rise, 0]);
+    const axes = [
+      [c, 0, s],
+      [0, 1, 0],
+      [-s, 0, c],
+    ].map(([x, y, z]) => project([x, i * rise + y, z]).map((v, k) => v - o[k]));
+    return vertices.map(([x, y, z]) =>
+      [0, 1, 2].map(
+        (k) => o[k] + axes[0][k] * x + axes[1][k] * y + axes[2][k] * z,
+      ),
+    );
+  }
+  function facesAt(i) {
+    if (i === 0) return boundaryFaces[0];
+    if (i === count - 1) return boundaryFaces[1];
+    return faces;
+  }
+  function hit(i, x, y, project) {
+    const points = projectStep(i, project);
+    let best = -Infinity;
+    for (const f of facesAt(i)) {
+      const a = points[f[0]];
+      for (let k = 1; k < f.length - 1; k++) {
+        const b = points[f[k]],
+          c = points[f[k + 1]];
+        const dx = b[0] - a[0],
+          dy = b[1] - a[1],
+          ex = c[0] - a[0],
+          ey = c[1] - a[1];
+        const area = dx * ey - dy * ex;
+        if (Math.abs(area) < 1e-5) continue;
+        const u = ((x - a[0]) * ey - (y - a[1]) * ex) / area,
+          v = (dx * (y - a[1]) - dy * (x - a[0])) / area;
+        if (u >= 0 && v >= 0 && u + v <= 1)
+          best = Math.max(best, a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]));
+      }
+    }
+    return best;
+  }
   return {
-    vertices: new Float32Array(verts),
+    packed,
     indices: new Uint16Array(indices),
-    railStride,
-    railLength: (count - 1) * railStride,
-    rungStride: 2 * sides * 6,
+    bodyLength,
+    endCaps,
+    centers,
+    projectStep,
+    facesAt,
+    parts,
+    hit,
   };
 }
 
-const dnaVertexShader = `
-attribute vec3 p,n; attribute float base,kind;
-uniform vec2 viewport,center; uniform float scale,offset,angle,selected,lean;
-varying vec3 normal; varying float depth,unitKind,mark;
-vec3 camera(vec3 v){
- float c=cos(angle),s=sin(angle); vec3 a=vec3(c*v.x+s*v.z,v.y,-s*v.x+c*v.z);
- float cy=cos(.16),sy=sin(.16);vec3 b=vec3(a.x,cy*a.y-sy*a.z,sy*a.y+cy*a.z);
- float ct=cos(lean),st=sin(lean);return vec3(ct*b.x-st*b.y,st*b.x+ct*b.y,b.z);
-}
-void main(){
- vec3 v=camera(p-vec3(0.,offset*.34,0.));normal=camera(n);
- vec2 pt=center+scale*v.xy;gl_Position=vec4(pt.x/viewport.x*2.-1.,1.-pt.y/viewport.y*2.,-v.z*.15,1.);
- depth=v.z; unitKind=kind;
- mark=abs(base-selected);
-}`;
-const dnaFragmentShader = `
-precision mediump float;
-varying vec3 normal; varying float depth,unitKind,mark;
-uniform vec3 pigments[4];
-void main(){
- vec3 n=normalize(normal), light=normalize(vec3(-.48,-.68,1.));
- float l=max(dot(n,light),0.), rim=pow(1.-abs(n.z),2.);
- float gloss=pow(max(dot(n,normalize(vec3(-.26,-.36,1.))),0.),30.);
- vec3 tint=vec3(.76,.77,.75);
- if(unitKind>.5) {
-   if(unitKind<1.5) tint=pigments[0];
-   else if(unitKind<2.5) tint=pigments[1];
-   else if(unitKind<3.5) tint=pigments[2];
-   else tint=pigments[3];
- } else {
-   tint=mix(tint,vec3(.65,.37,.26),1.-smoothstep(.17,.43,mark));
- }
- float shade=.68+.29*l+.045*clamp(depth,-1.,1.)+.035*rim;
- gl_FragColor=vec4(tint*shade+vec3(.09*l+.07*gloss),1.);
-}`;
-
-function dnaGL(canvas, count) {
-  const gl = canvas.getContext("webgl", {
-    alpha: true,
-    antialias: true,
-    premultipliedAlpha: false,
-  });
+function spiralGL(gl, mesh, model, camera, pigments) {
   if (!gl) return null;
+  const vs = `
+  attribute vec3 p,n;attribute float part,shade,position;
+  uniform vec2 center,view,phase;uniform float scale,yaw,lean,delta;
+  varying vec3 normal;varying float kind,ao,depth,along;
+  ${camera}
+  vec3 twist(vec3 v){return vec3(phase.x*v.x-phase.y*v.z,v.y,phase.y*v.x+phase.x*v.z);}
+  void main(){vec3 v=camera(twist(p)+vec3(0.,delta,0.));normal=camera(twist(n));
+   kind=part;ao=shade;depth=v.z-delta*sin(.205);along=position;
+   vec2 xy=(center+scale*v.xy)/view;gl_Position=vec4(2.*xy.x-1.,1.-2.*xy.y,-v.z*.064,1.);}
+  `;
+  const fs = `precision highp float;varying vec3 normal;varying float kind,ao,depth,along;
+  uniform vec3 toneA,toneB;uniform float selected;
+  void main(){
+    vec3 n=normalize(normal),v=vec3(0.,0.,1.);float rail=1.-step(.5,kind);
+    vec3 clay=kind<.5?vec3(.785,.790,.755):(kind<1.5?toneA:toneB);
+    float band=selected*(1.-smoothstep(.027,.032,abs(along)))*rail;
+    clay=mix(clay,vec3(.70,.40,.265),band);
+    vec3 key=normalize(vec3(-.57,-.72,.88)),fill=normalize(vec3(.84,.24,.46));
+    float l=max(dot(n,key),0.),f=max(dot(n,fill),0.);
+    vec3 reflected=reflect(-v,n);
+    float strip=exp(-pow((reflected.x+.43)/.23,2.))*smoothstep(-.8,.55,reflected.z);
+    float softbox=pow(max(dot(n,normalize(key+v)),0.),19.);
+    float edge=pow(1.-clamp(n.z,0.,1.),3.);
+    vec3 col=clay*(.51+.39*l+.11*f+.06*clamp(depth,-1.,1.))*ao;
+    col+=vec3(.93,.97,1.)*(.105*softbox+rail*.085*strip+.03*edge);
+    gl_FragColor=vec4(mix(vec3(.92,.916,.885),col,.94+.06*clamp(depth,-1.,1.)),1.);
+  }`;
   const program = gl.createProgram();
-  const shaders = [
-    [gl.VERTEX_SHADER, dnaVertexShader],
-    [gl.FRAGMENT_SHADER, dnaFragmentShader],
-  ].map(([type, source]) => {
-    const shader = gl.createShader(type);
-    gl.shaderSource(shader, source);
-    gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS))
-      throw Error(gl.getShaderInfoLog(shader));
-    gl.attachShader(program, shader);
-    return shader;
-  });
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, vs],
+    [gl.FRAGMENT_SHADER, fs],
+  ]) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(program, sh);
+    gl.deleteShader(sh);
+  }
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
     throw Error(gl.getProgramInfoLog(program));
-  gl.useProgram(program);
-  const mesh = dnaMesh(count);
   const vertex = gl.createBuffer(),
     element = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, vertex);
-  gl.bufferData(gl.ARRAY_BUFFER, mesh.vertices, gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER, mesh.packed, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, element);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
-  for (const [name, size, offset] of [
+  const attrs = [
     ["p", 3, 0],
     ["n", 3, 3],
-    ["base", 1, 6],
-    ["kind", 1, 7],
-  ]) {
-    const a = gl.getAttribLocation(program, name);
-    gl.enableVertexAttribArray(a);
-    gl.vertexAttribPointer(a, size, gl.FLOAT, false, 32, offset * 4);
-  }
+    ["part", 1, 6],
+    ["shade", 1, 7],
+    ["position", 1, 8],
+  ].map(([name, size, start]) => [
+    gl.getAttribLocation(program, name),
+    size,
+    start,
+  ]);
   const u = Object.fromEntries(
-    ["viewport", "center", "scale", "offset", "angle", "selected", "lean"].map(
-      (n) => [n, gl.getUniformLocation(program, n)],
-    ),
+    [
+      "center",
+      "view",
+      "phase",
+      "scale",
+      "yaw",
+      "lean",
+      "delta",
+      "toneA",
+      "toneB",
+      "selected",
+    ].map((k) => [k, gl.getUniformLocation(program, k)]),
   );
-  gl.uniform3fv(
-    gl.getUniformLocation(program, "pigments[0]"),
-    dnaPigments.flat().map((n) => n / 255),
-  );
-  gl.enable(gl.DEPTH_TEST);
-  gl.clearColor(0, 0, 0, 0);
   return {
-    render(w, h, d, offsets, selected, angle) {
-      gl.viewport(0, 0, canvas.width, canvas.height);
+    clear(w, h, d) {
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, vertex);
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, element);
+      for (const [a, size, start] of attrs) {
+        gl.enableVertexAttribArray(a);
+        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 36, start * 4);
+      }
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.enable(gl.DEPTH_TEST);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-      gl.uniform2f(u.viewport, w, h);
+      gl.uniform2f(u.view, w, h);
       gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
-      offsets.forEach((v, s) => {
-        gl.uniform2f(u.center, d.centers[s], d.mid);
-        gl.uniform1f(u.offset, v);
-        gl.uniform1f(u.selected, selected[s]);
-        gl.uniform1f(u.angle, angle + (s ? 0.55 : 0));
-        const [lo, hi] = dnaVisible(v, h, d, count);
-        for (const start of [0, mesh.railLength]) {
-          gl.drawElements(
-            gl.TRIANGLES,
-            (hi - lo) * mesh.railStride,
-            gl.UNSIGNED_SHORT,
-            2 * (start + lo * mesh.railStride),
-          );
-        }
-        gl.drawElements(
-          gl.TRIANGLES,
-          (hi - lo + 1) * mesh.rungStride,
-          gl.UNSIGNED_SHORT,
-          2 * (2 * mesh.railLength + lo * mesh.rungStride),
+    },
+    draw(d, side, offset, selected, yaw, lo, hi) {
+      gl.uniform2f(u.center, d.centers[side], d.mid);
+      gl.uniform1f(u.yaw, yaw);
+      for (let i = lo; i <= hi; i++) {
+        gl.uniform2f(
+          u.phase,
+          Math.cos(i * model.turn),
+          Math.sin(i * model.turn),
         );
-      });
+        gl.uniform1f(u.delta, (i - offset) * model.rise);
+        gl.uniform3fv(u.toneA, pigments[i % 4]);
+        gl.uniform3fv(u.toneB, pigments[3 - (i % 4)]);
+        gl.uniform1f(u.selected, Number(i === selected));
+        gl.drawElements(gl.TRIANGLES, mesh.bodyLength, gl.UNSIGNED_SHORT, 0);
+        if (i === 0 || i === mesh.centers.length - 1) {
+          const [off, len] = mesh.endCaps[+(i !== 0)];
+          gl.drawElements(gl.TRIANGLES, len, gl.UNSIGNED_SHORT, off * 2);
+        }
+      }
     },
     dispose() {
       gl.deleteBuffer(vertex);
       gl.deleteBuffer(element);
       gl.deleteProgram(program);
-      shaders.forEach((s) => gl.deleteShader(s));
-      gl.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }
 
+// Generated by scripts/strand_model.py from CC0 PDB 1BNA.
+const dnaModel = {"pdb":"1BNA","rise":0.338518,"turn":0.614224,"motifs":[{"atoms":[[0.98904,-0.11808,0.01204,2],[1.12901,-0.16259,0.0153,1],[0.95727,-0.0026,-0.07658,1],[0.93697,-0.08876,0.16005,1],[0.91319,-0.19871,0.25,0],[0.79193,-0.16038,0.32872,0],[0.68232,-0.15405,0.23777,1],[0.79676,-0.02362,0.39653,0],[0.78412,-0.0346,0.53919,1],[0.68549,0.0556,0.32578,0],[0.59064,-0.05626,0.28781,0],[0.51087,-0.01922,0.16895,3],[0.55615,0.01348,0.04392,3],[0.45697,0.02925,-0.04544,3],[0.34542,0.00709,0.02704,3],[0.20738,0.00772,-0.00855,3],[0.16464,0.03335,-0.13539,3],[0.11913,-0.01794,0.08798,3],[0.1619,-0.04417,0.21168,3],[0.28652,-0.04853,0.25786,3],[0.37424,-0.0211,0.15808,3],[-0.89175,0.22029,0.06809,2],[-1.00848,0.24595,0.15389,1],[-0.91385,0.13417,-0.05002,1],[-0.776,0.16418,0.16152,1],[-0.73803,0.24253,0.27587,0],[-0.62833,0.16807,0.34372,0],[-0.51771,0.159,0.25481,1],[-0.66201,0.02506,0.38143,0],[-0.64511,0.00683,0.52177,1],[-0.56629,-0.05679,0.29398,0],[-0.44913,0.03944,0.28781,0],[-0.36197,0.01817,0.17053,4],[-0.22692,0.01303,0.1863,4],[-0.17587,0.02147,0.29841,4],[-0.14931,0.0022,0.07465,4],[-0.20145,-0.00221,-0.0514,4],[-0.12291,-0.01123,-0.14595,4],[-0.34016,0.00375,-0.0659,4],[-0.40486,0.00072,-0.20095,4],[-0.41993,0.01417,0.0475,4]],"bonds":[[0,1],[0,2],[0,3],[3,4],[4,5],[5,6],[5,7],[6,10],[7,8],[7,9],[9,10],[10,11],[11,12],[11,20],[12,13],[13,14],[14,15],[14,20],[15,16],[15,17],[17,18],[18,19],[19,20],[21,22],[21,23],[21,24],[24,25],[25,26],[26,27],[26,28],[27,31],[28,29],[28,30],[30,31],[31,32],[32,33],[32,40],[33,34],[33,35],[35,36],[36,37],[36,38],[38,39],[38,40]],"contacts":[[16,37],[17,35]],"sugar":[5,26],"next":[8,21],"previous":[0,29]},{"atoms":[[0.96772,-0.04178,-0.11216,2],[1.10777,-0.04332,-0.06614,1],[0.93739,0.05475,-0.21939,1],[0.87386,-0.01151,0.01315,1],[0.88596,-0.09022,0.13191,0],[0.77156,-0.04919,0.21929,0],[0.65,-0.07305,0.1495,1],[0.76916,0.09718,0.25464,0],[0.82562,0.1174,0.38441,1],[0.62235,0.13605,0.24627,0],[0.55028,0.00745,0.2112,0],[0.45631,0.0329,0.1005,3],[0.32287,0.02147,0.12112,3],[0.28425,-0.00743,0.23457,3],[0.23823,0.04023,0.01911,3],[0.28381,0.07055,-0.10263,3],[0.19684,0.08428,-0.2071,3],[0.42012,0.08398,-0.12725,3],[0.50794,0.06433,-0.0212,3],[-0.91965,0.12182,0.10182,2],[-1.04289,0.12295,0.18472,1],[-0.93469,0.07112,-0.03749,1],[-0.80842,0.03401,0.17486,1],[-0.77822,0.05353,0.31422,0],[-0.66834,-0.04384,0.34829,0],[-0.54857,-0.00445,0.27869,1],[-0.6908,-0.18952,0.30676,0],[-0.62566,-0.27627,0.39655,1],[-0.62562,-0.19262,0.16931,0],[-0.49989,-0.12123,0.2112,0],[-0.42086,-0.08249,0.09346,4],[-0.4608,-0.06759,-0.03665,4],[-0.35909,-0.03559,-0.11812,4],[-0.25229,-0.03013,-0.03542,4],[-0.1154,-0.00204,-0.06422,4],[-0.06234,0.02129,-0.17305,4],[-0.0387,-0.00615,0.04976,4],[-0.08089,-0.03348,0.17641,4],[0.01233,-0.0366,0.27554,4],[-0.20842,-0.06103,0.20336,4],[-0.2871,-0.0565,0.09352,4]],"bonds":[[0,1],[0,2],[0,3],[3,4],[4,5],[5,6],[5,7],[6,10],[7,8],[7,9],[9,10],[10,11],[11,12],[11,18],[12,13],[12,14],[14,15],[15,16],[15,17],[17,18],[19,20],[19,21],[19,22],[22,23],[23,24],[24,25],[24,26],[25,29],[26,27],[26,28],[28,29],[29,30],[30,31],[30,40],[31,32],[32,33],[33,34],[33,40],[34,35],[34,36],[36,37],[37,38],[37,39],[39,40]],"contacts":[[16,35],[14,36],[13,38]],"sugar":[5,24],"next":[8,19],"previous":[0,27]},{"atoms":[[0.95319,-0.07687,0.00253,2],[1.09424,-0.08078,0.04392,1],[0.91641,0.01772,-0.10417,1],[0.86215,-0.05167,0.12954,1],[0.87584,-0.13443,0.24564,0],[0.77667,-0.08473,0.34655,0],[0.64377,-0.09797,0.29346,1],[0.79015,0.06186,0.38532,0],[0.73568,0.08665,0.51324,1],[0.70426,0.12607,0.27772,0],[0.58528,0.03235,0.28995,0],[0.49666,0.0383,0.17137,3],[0.5269,0.07222,0.04212,3],[0.42015,0.06732,-0.03893,3],[0.32017,0.02935,0.04321,3],[0.18216,0.00946,0.01462,3],[0.12299,0.02182,-0.09227,3],[0.11269,-0.02531,0.12752,3],[0.16325,-0.04162,0.25335,3],[0.07598,-0.07298,0.35307,3],[0.29255,-0.02379,0.28008,3],[0.36334,0.01131,0.17144,3],[-0.89028,0.19462,0.07568,2],[-1.00862,0.21787,0.16148,1],[-0.91372,0.11345,-0.0457,1],[-0.77409,0.1329,0.1653,1],[-0.73165,0.20414,0.28299,0],[-0.63186,0.11524,0.3486,0],[-0.51462,0.11655,0.26761,1],[-0.67811,-0.02985,0.35402,0],[-0.70916,-0.07235,0.48818,1],[-0.56459,-0.10635,0.2868,0],[-0.44928,-0.00721,0.28995,0],[-0.36513,-0.01675,0.16864,4],[-0.23037,-0.01225,0.1817,4],[-0.18394,-0.0094,0.29598,4],[-0.15301,-0.0084,0.07227,4],[-0.20772,-0.00842,-0.04947,4],[-0.12817,-0.00052,-0.15969,4],[-0.34593,-0.01352,-0.06696,4],[-0.42589,-0.01684,0.04681,4]],"bonds":[[0,1],[0,2],[0,3],[3,4],[4,5],[5,6],[5,7],[6,10],[7,8],[7,9],[9,10],[10,11],[11,12],[11,21],[12,13],[13,14],[14,15],[14,21],[15,16],[15,17],[17,18],[18,19],[18,20],[20,21],[22,23],[22,24],[22,25],[25,26],[26,27],[27,28],[27,29],[28,32],[29,30],[29,31],[31,32],[32,33],[33,34],[33,40],[34,35],[34,36],[36,37],[37,38],[37,39],[39,40]],"contacts":[[16,38],[17,36],[19,35]],"sugar":[5,27],"next":[8,22],"previous":[0,30]},{"atoms":[[0.94633,-0.26525,0.02924,2],[1.06807,-0.29919,0.10555,1],[0.96628,-0.17147,-0.08367,1],[0.83569,-0.20931,0.13086,1],[0.79949,-0.28822,0.24664,0],[0.68409,-0.21688,0.31024,0],[0.58975,-0.19404,0.20539,1],[0.71599,-0.07781,0.36436,0],[0.71729,-0.07207,0.50904,1],[0.61613,0.01371,0.29132,0],[0.50887,-0.08606,0.25016,0],[0.42862,-0.04593,0.13139,3],[0.29265,-0.04027,0.13972,3],[0.23543,-0.05913,0.24671,3],[0.22084,-0.01973,0.02577,3],[0.28059,-0.00109,-0.09584,3],[0.20705,0.01251,-0.19379,3],[0.42026,-0.00124,-0.1027,3],[0.49198,0.02179,-0.23341,3],[0.49374,-0.02773,0.01287,3],[-0.90118,0.15049,-0.06783,2],[-1.03533,0.15087,-0.00619,1],[-0.87969,0.05168,-0.17619,1],[-0.79828,0.13651,0.05218,1],[-0.80097,0.2385,0.1538,0],[-0.71726,0.19825,0.27099,0],[-0.57936,0.19215,0.23165,1],[-0.75059,0.06314,0.33065,0],[-0.73024,0.06095,0.47175,1],[-0.6555,-0.02646,0.25161,0],[-0.5302,0.05879,0.25016,0],[-0.44592,0.032,0.12961,4],[-0.48392,0.01376,-0.00109,4],[-0.37924,-0.00071,-0.08459,4],[-0.27183,0.00884,-0.00347,4],[-0.13059,0.00378,-0.02797,4],[-0.07652,-0.0105,-0.15248,4],[-0.04967,0.01454,0.07773,4],[-0.10169,0.03159,0.19967,4],[-0.22982,0.0401,0.23572,4],[-0.30927,0.02743,0.1272,4]],"bonds":[[0,1],[0,2],[0,3],[3,4],[4,5],[5,6],[5,7],[6,10],[7,8],[7,9],[9,10],[10,11],[11,12],[11,19],[12,13],[12,14],[14,15],[15,16],[15,17],[17,18],[17,19],[20,21],[20,22],[20,23],[23,24],[24,25],[25,26],[25,27],[26,30],[27,28],[27,29],[29,30],[30,31],[31,32],[31,40],[32,33],[33,34],[34,35],[34,40],[35,36],[35,37],[37,38],[38,39],[39,40]],"contacts":[[16,36],[14,37]],"sugar":[5,25],"next":[8,20],"previous":[0,28]}]};
+
+
+
+
+// Coordinates use 10 Å per scene unit. Only the displayed addresses are genomic.
+const sceneColors = ["#839a80", "#819cac", "#c3a063", "#bd877f"];
+const materials = [
+  "#c4c1b6",
+  "#aeb8b3",
+  "#ab9272",
+  ...sceneColors,
+  "#a9a591",
+  "#babbb1",
+];
+const rgb = materials.map((hex) =>
+  [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255),
+);
+const tilt = 0.205,
+  pitch = dnaModel.rise;
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+function dnaDimensions(w, h) {
+  const scale = Math.min(w * 0.181, h * 0.211, 205);
+  const gap = Math.min(w * 0.238, scale * 1.55);
+  return {
+    scale,
+    centers: [w / 2 - gap, w / 2 + gap],
+    mid: h * 0.5,
+    lean: Math.min(0.0873, (w / h) * 0.079),
+    spacing: scale * pitch * Math.cos(tilt),
+  };
+}
+function molecularGeometry(count) {
+  const groups = [],
+    centers = [],
+    ranges = [0],
+    packed = [];
+  // Each analytic capsule has a screen-facing rectangle; ends coincide for atoms.
+  const quad = [
+    [0, 0],
+    [1, 0],
+    [0, 1],
+    [0, 1],
+    [1, 0],
+    [1, 1],
+  ];
+  const steps = Array.from({ length: count }, (_, i) => {
+    const m = dnaModel.motifs[i % 4],
+      c = Math.cos(i * dnaModel.turn),
+      s = Math.sin(i * dnaModel.turn);
+    return {
+      m,
+      points: m.atoms.map(([x, y, z]) => [
+        c * x - s * z,
+        y + i * pitch,
+        s * x + c * z,
+      ]),
+    };
+  });
+  const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+  steps.forEach(({ m, points }, i) => {
+    const shapes = [];
+    const adj = points.map(() => [0, 0, 0]);
+    const paint = (atom) => {
+      const part = m.atoms[atom][3];
+      return part < 3 ? part : 3 + (part === 3 ? i % 4 : 3 - (i % 4));
+    };
+    function capsule(a, b, r, material, occlusion = [0, 0, 0]) {
+      shapes.push({ a, b, r, material });
+      for (const q of quad)
+        packed.push(...a, ...b, r, material, i, ...q, ...occlusion);
+    }
+    function bond(a, b, ma, mb, r) {
+      if (ma === mb) capsule(a, b, r, ma);
+      else {
+        const mid = mix(a, b, 0.5);
+        capsule(a, mid, r, ma);
+        capsule(mid, b, r, mb);
+      }
+    }
+    for (const [j, k] of m.bonds) {
+      const a = points[j],
+        b = points[k],
+        length = Math.hypot(...a.map((v, l) => v - b[l]));
+      for (let l = 0; l < 3; l++) {
+        const dir = (b[l] - a[l]) / length;
+        adj[j][l] += dir * 0.5;
+        adj[k][l] -= dir * 0.5;
+      }
+      bond(a, b, paint(j), paint(k), 0.032);
+    }
+    for (let j = 0; j < points.length; j++) {
+      const material = paint(j);
+      const radius = material === 2 ? 0.085 : material < 3 ? 0.058 : 0.049;
+      capsule(points[j], points[j], radius, material, adj[j]);
+    }
+    const contactCenters = [];
+    for (const [j, k] of m.contacts) {
+      const a = points[j],
+        b = points[k];
+      contactCenters.push(mix(a, b, 0.5));
+      for (const [lo, hi] of [
+        [0.28, 0.43],
+        [0.57, 0.72],
+      ])
+        capsule(mix(a, b, lo), mix(a, b, hi), 0.015, 7);
+    }
+    centers.push(
+      [0, 1, 2].map(
+        (k) =>
+          contactCenters.reduce((sum, p) => sum + p[k], 0) /
+          contactCenters.length,
+      ),
+    );
+    const next = steps[i + 1];
+    if (next)
+      for (const [side, j] of m.next.entries()) {
+        const k = next.m.previous[side],
+          a = points[j],
+          b = next.points[k];
+        bond(a, b, paint(j), next.m.atoms[k][3], 0.038);
+      }
+    // A continuous trace through the deposited sugar C4′ positions makes the two
+    // backbones legible even when the rings are edge-on. Keep its ownership local.
+    for (let side = 0; side < 2; side++) {
+      const anchor = (j) => {
+        const step = steps[clamp(j, 0, count - 1)];
+        return step.points[step.m.sugar[side]];
+      };
+      const smooth = (j, t) => {
+        const [p0, p1, p2, p3] = [-1, 0, 1, 2].map((n) => anchor(j + n));
+        return p1.map(
+          (v, k) =>
+            0.5 *
+            (2 * v +
+              (-p0[k] + p2[k]) * t +
+              (2 * p0[k] - 5 * v + 4 * p2[k] - p3[k]) * t * t +
+              (-p0[k] + 3 * v - 3 * p2[k] + p3[k]) * t * t * t),
+        );
+      };
+      for (let f = i === 0 ? 0 : -4; f < (i === count - 1 ? 0 : 4); f++) {
+        const j = f < 0 ? i - 1 : i,
+          t = f < 0 ? 1 + f / 8 : f / 8;
+        capsule(smooth(j, t), smooth(j, t + 1 / 8), 0.093, 8);
+      }
+    }
+    groups.push(shapes);
+    ranges.push(packed.length / 14);
+  });
+  return { groups, centers, ranges, vertices: new Float32Array(packed) };
+}
+const cameraShader = `
+vec3 camera(vec3 p){
+ float c=cos(yaw),s=sin(yaw);vec3 a=vec3(c*p.x+s*p.z,p.y,-s*p.x+c*p.z);
+ float cy=cos(${tilt}),sy=sin(${tilt});vec3 b=vec3(a.x,cy*a.y-sy*a.z,sy*a.y+cy*a.z);
+ return vec3(cos(lean)*b.x-sin(lean)*b.y,sin(lean)*b.x+cos(lean)*b.y,b.z);
+}`;
+const vertexShader = `
+attribute vec3 p,q,occlusion;attribute float radius,material,base;attribute vec2 corner;
+uniform vec2 viewport,center;uniform float scale,yaw,lean,offset,selected;
+varying vec3 a,b,nearby;varying vec2 xy;varying float r,kind,marked,axialDepth;
+${cameraShader}
+void main(){
+ vec3 anchor=vec3(0.,offset*${pitch},0.);a=camera(p-anchor);b=camera(q-anchor);
+ r=radius;kind=material;marked=1.-step(.4,abs(base-selected));nearby=camera(occlusion);
+ xy=mix(min(a.xy,b.xy)-vec2(r),max(a.xy,b.xy)+vec2(r),corner);
+ vec2 pt=(center+scale*xy)/viewport;gl_Position=vec4(pt.x*2.-1.,1.-pt.y*2.,0.,1.);
+ axialDepth=(base-offset)*${pitch}*sin(${tilt});
+}`;
+const fragmentShader = `
+#extension GL_EXT_frag_depth : require
+precision highp float;
+varying vec3 a,b,nearby;varying vec2 xy;varying float r,kind,marked,axialDepth;
+void main(){
+ vec3 d=b-a;vec2 v=xy-a.xy;float l=dot(d.xy,d.xy);float t=0.;
+ if(l>.0000001){
+  float t0=dot(v,d.xy)/l;vec2 perp=v-t0*d.xy;
+  float inner=r*r-dot(perp,perp);if(inner<0.) discard;
+  t=clamp(t0+d.z*sqrt(inner/(l*dot(d,d))),0.,1.);
+ }else if(d.z>0.) t=1.;
+ vec3 spine=a+t*d;vec2 delta=xy-spine.xy;
+ float surface=r*r-dot(delta,delta);if(surface<0.) discard;
+ float dz=sqrt(surface),z=spine.z+dz;vec3 n=vec3(delta,dz)/r;
+ vec3 tint=${"vec3(" + rgb[0].join(",") + ")"};
+ ${rgb
+   .slice(1)
+   .map((v, i) => "if(kind>" + (i + 0.5) + ") tint=vec3(" + v.join(",") + ");")
+   .join("\n")}
+ if(kind>7.5) tint=mix(tint,vec3(.69,.42,.29),marked*.85);
+ vec3 key=normalize(vec3(-.44,-.69,.75)), fill=normalize(vec3(.82,.18,.4));
+ float light=max(dot(n,key),0.), side=max(dot(n,fill),0.);
+ float spec=pow(max(dot(n,normalize(key+vec3(0.,0.,1.))),0.),30.);
+ float ao=clamp(dot(n,nearby),0.,1.);
+ float depth=clamp((z-axialDepth+.9)*.54,0.,1.);
+ vec3 color=tint*(.53+.37*light+.13*side+.065*depth-.16*ao)+vec3(.18*spec+.034*light);
+ color=mix(vec3(.87,.86,.81),color,.84+.16*depth);
+ gl_FragColor=vec4(color,1.);gl_FragDepthEXT=.5-z*.032;
+}`;
+function molecularGL(gl, model) {
+  if (!gl || !gl.getExtension("EXT_frag_depth")) return null;
+  const program = gl.createProgram();
+  for (const [type, src] of [
+    [gl.VERTEX_SHADER, vertexShader],
+    [gl.FRAGMENT_SHADER, fragmentShader],
+  ]) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS))
+      throw Error(gl.getShaderInfoLog(sh));
+    gl.attachShader(program, sh);
+    gl.deleteShader(sh);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS))
+    throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const buffer = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+  gl.bufferData(gl.ARRAY_BUFFER, model.vertices, gl.STATIC_DRAW);
+  const attrs = [
+    ["p", 3, 0],
+    ["q", 3, 3],
+    ["radius", 1, 6],
+    ["material", 1, 7],
+    ["base", 1, 8],
+    ["corner", 2, 9],
+    ["occlusion", 3, 11],
+  ].map(([name, n, start]) => [gl.getAttribLocation(program, name), n, start]);
+  const u = Object.fromEntries(
+    ["viewport", "center", "scale", "yaw", "lean", "offset", "selected"].map(
+      (k) => [k, gl.getUniformLocation(program, k)],
+    ),
+  );
+  gl.enable(gl.DEPTH_TEST);
+  return {
+    clear(w, h, d) {
+      gl.useProgram(program);
+      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+      for (const [a, size, start] of attrs) {
+        gl.enableVertexAttribArray(a);
+        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 56, start * 4);
+      }
+      gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.uniform2f(u.viewport, w, h);
+      gl.uniform1f(u.scale, d.scale);
+      gl.uniform1f(u.lean, d.lean);
+    },
+    draw(d, side, offset, selected, yaw, lo, hi) {
+      gl.uniform2f(u.center, d.centers[side], d.mid);
+      gl.uniform1f(u.offset, offset);
+      gl.uniform1f(u.selected, selected);
+      gl.uniform1f(u.yaw, yaw);
+      gl.drawArrays(
+        gl.TRIANGLES,
+        model.ranges[lo],
+        model.ranges[hi + 1] - model.ranges[lo],
+      );
+    },
+    dispose() {
+      gl.deleteBuffer(buffer);
+      gl.deleteProgram(program);
+    },
+  };
+}
 function makeStrandScene(stage, count) {
   const canvas = stage.querySelector(".strand-canvas"),
     guide = stage.querySelector(".strand-guide");
-  let gpu;
-  try {
-    gpu = dnaGL(canvas, count);
-  } catch (e) {
-    console.warn("Using the schematic renderer", e);
-  }
   const ctx = guide.getContext("2d");
-  let w, h, d, frame;
+  const gl = canvas.getContext("webgl", {
+    alpha: true,
+    antialias: true,
+    premultipliedAlpha: false,
+  });
+  const modes = new Map();
+  let model, gpu, mode;
+  function setMode(name) {
+    if (mode === name) return;
+    mode = name;
+    if (!modes.has(name)) {
+      const geometry =
+        name === "spiral"
+          ? makeSpiral(dnaModel, count, !gl)
+          : molecularGeometry(count);
+      let renderer;
+      try {
+        renderer =
+          name === "spiral"
+            ? spiralGL(gl, geometry, dnaModel, cameraShader, rgb.slice(3, 7))
+            : molecularGL(gl, geometry);
+      } catch (e) {
+        console.warn("Using the 2D strand renderer", e);
+      }
+      modes.set(name, { geometry, renderer });
+    }
+    ({ geometry: model, renderer: gpu } = modes.get(name));
+    if (gl && !gl.isContextLost()) {
+      for (let k = 0; k < gl.getParameter(gl.MAX_VERTEX_ATTRIBS); k++)
+        gl.disableVertexAttribArray(k);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    }
+    stage.dataset.representation = name;
+  }
+  setMode("spiral");
   const dimensions = () => dnaDimensions(stage.clientWidth, stage.clientHeight);
-  function project(side, offset, i, x, z, angle) {
-    const a = angle + (side ? 0.55 : 0);
-    const horizontal = x * Math.cos(a) + z * Math.sin(a),
-      depth = -x * Math.sin(a) + z * Math.cos(a);
-    const vertical =
-      (i - offset) * dnaPitch * Math.cos(dnaTilt) - depth * Math.sin(dnaTilt);
-    return [
-      d.centers[side] +
-        d.scale * (horizontal * Math.cos(d.lean) - vertical * Math.sin(d.lean)),
-      d.mid +
-        d.scale * (horizontal * Math.sin(d.lean) + vertical * Math.cos(d.lean)),
-      (i - offset) * dnaPitch * Math.sin(dnaTilt) + depth * Math.cos(dnaTilt),
-    ];
+  let frame, d, w, h;
+  const sprites = new Map();
+  function sprite(color) {
+    if (sprites.has(color)) return sprites.get(color);
+    const sheet = document.createElement("canvas");
+    sheet.width = sheet.height = 48;
+    const c = sheet.getContext("2d"),
+      grad = c.createRadialGradient(17, 14, 1, 24, 24, 23);
+    const css = (factor, white) =>
+      "rgb(" +
+      color.map((v) => Math.round((v * factor + white) * 255)).join(",") +
+      ")";
+    grad.addColorStop(0, css(0.95, 0.12));
+    grad.addColorStop(0.4, css(0.97, 0.015));
+    grad.addColorStop(0.82, css(0.78, 0.02));
+    grad.addColorStop(1, css(0.65, 0.025));
+    c.fillStyle = grad;
+    c.beginPath();
+    c.arc(24, 24, 23, 0, Math.PI * 2);
+    c.fill();
+    sprites.set(color, sheet);
+    return sheet;
   }
-  function rung(side, offset, index, angle) {
-    return dnaPhases.map((phase) => {
-      const t = index * dnaTurn + phase;
-      return project(side, offset, index, Math.cos(t), Math.sin(t), angle);
-    });
+  const copper = [0.69, 0.42, 0.29];
+  function camera(side, offset, yaw) {
+    const c = Math.cos(yaw),
+      s = Math.sin(yaw),
+      ct = Math.cos(tilt),
+      st = Math.sin(tilt),
+      cl = Math.cos(d.lean),
+      sl = Math.sin(d.lean);
+    return (p) => {
+      const x = p[0] * c + p[2] * s,
+        z = -p[0] * s + p[2] * c,
+        y = p[1] - offset * pitch,
+        v = y * ct - z * st;
+      return [
+        d.centers[side] + d.scale * (x * cl - v * sl),
+        d.mid + d.scale * (x * sl + v * cl),
+        d.scale * (y * st + z * ct),
+      ];
+    };
   }
-  function pick(x, y, touch = false) {
-    if (!frame) return null;
-    // A helix can hide a rung. Compare front surfaces wherever two tubes overlap.
-    let best = null,
-      nearest = Infinity,
-      front = -Infinity;
-    function segment(a, b, radius, indexA, indexB, side) {
-      const dx = b[0] - a[0],
-        dy = b[1] - a[1];
-      const length2 = dx * dx + dy * dy;
-      const t = Math.max(
-        0,
-        Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (length2 || 1)),
-      );
-      const distance = Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy);
-      const outside = Math.max(0, distance - radius);
-      if (outside > (touch ? 9 : 3) || outside > nearest) return;
-      const depth =
-        a[2] +
-        t * (b[2] - a[2]) +
-        Math.sqrt(Math.max(0, radius * radius - distance * distance)) / d.scale;
-      if (outside === nearest && depth <= front) return;
-      nearest = outside;
-      front = depth;
-      const index = Math.round(indexA + t * (indexB - indexA));
-      best = { side, index: side && frame.reverse ? count - 1 - index : index };
-    }
-    frame.offsets.forEach((offset, side) => {
-      const axisX = d.centers[side] - (y - d.mid) * Math.tan(d.lean);
-      if (Math.abs(x - axisX) > 1.24 * d.scale + 10) return;
-      const row = offset + (y - d.mid) / (d.spacing * Math.cos(d.lean));
-      const lo = Math.max(0, Math.floor(row) - 3),
-        hi = Math.min(count - 1, Math.ceil(row) + 3);
-      if (hi < lo) return;
-      let previous = rung(side, offset, lo, frame.angle);
-      for (let i = lo; i <= hi; i++) {
-        const ends = previous;
-        segment(ends[0], ends[1], d.scale * 0.084, i, i, side);
-        if (i === hi) break;
-        // Short arcs match the continuous backbone between successive base pairs.
-        for (let k = 1; k <= 4; k++) {
-          const u = i + k / 4,
-            next = rung(side, offset, u, frame.angle);
-          for (let rail = 0; rail < 2; rail++) {
-            segment(
-              previous[rail],
-              next[rail],
-              d.scale * 0.145,
-              u - 0.25,
-              u,
-              side,
-            );
-          }
-          previous = next;
-        }
+  function software(side, selected, project, lo, hi) {
+    const items = [];
+    for (let i = lo; i <= hi; i++)
+      for (const g of model.groups[i]) {
+        const a = project(g.a),
+          b = g.a === g.b ? a : project(g.b),
+          atom = a === b;
+        items.push({
+          a,
+          b,
+          r: g.r * d.scale,
+          material: g.material,
+          accent: i === selected && g.material === 8,
+          atom,
+          z: (a[2] + b[2]) / 2 + (atom ? g.r * d.scale * 0.35 : 0),
+        });
       }
-    });
-    return best;
-  }
-  function line(a, b, color, width, dots = []) {
-    ctx.beginPath();
-    ctx.setLineDash(dots);
-    ctx.moveTo(a[0], a[1]);
-    ctx.lineTo(b[0], b[1]);
-    ctx.strokeStyle = color;
-    ctx.lineWidth = width;
-    ctx.stroke();
-  }
-  function fallback(s, o, selected, angle) {
-    const strokes = [];
-    const [lo, hi] = dnaVisible(o, h, d, count);
-    function point(i, phase) {
-      return project(
-        s,
-        o,
-        i,
-        Math.cos(i * dnaTurn + phase),
-        Math.sin(i * dnaTurn + phase),
-        angle,
-      );
-    }
-    for (const phase of dnaPhases) {
-      let p = point(lo, phase);
-      for (let i = lo; i < hi; i += 0.1) {
-        const q = point(Math.min(i + 0.1, hi), phase),
-          depth = (p[2] + q[2]) / 2;
-        const shade = Math.round(175 + Math.max(-1, Math.min(1, depth)) * 18);
-        strokes.push([
-          depth,
-          p,
-          q,
-          Math.abs(i - selected) < 0.28
-            ? "#b4765d"
-            : `rgb(${shade},${shade + 4},${shade + 8})`,
-          d.scale * 0.265,
-        ]);
-        p = q;
-      }
-    }
-    for (let i = lo; i <= hi; i++) {
-      const ends = rung(s, o, i, angle);
-      const middle = ends[0].map((v, k) => (v + ends[1][k]) / 2);
-      ends.forEach((p, half) => {
-        strokes.push([
-          (p[2] + middle[2]) / 2,
-          p,
-          middle,
-          sceneColors[dnaMaterial(i, half)],
-          d.scale * 0.16,
-        ]);
-      });
-    }
     ctx.lineCap = "round";
-    strokes
-      .sort((a, b) => a[0] - b[0])
-      .forEach(([, p, q, c, r]) => line(p, q, c, r));
+    for (const o of items.sort((a, b) => a.z - b.z)) {
+      if (o.atom) {
+        const r = (o.r * 48) / 46;
+        ctx.drawImage(
+          sprite(o.accent ? copper : rgb[o.material]),
+          o.a[0] - r,
+          o.a[1] - r,
+          2 * r,
+          2 * r,
+        );
+      } else {
+        ctx.strokeStyle = o.accent ? "#ac7965" : materials[o.material];
+        ctx.lineWidth = 2 * o.r;
+        ctx.beginPath();
+        ctx.moveTo(o.a[0], o.a[1]);
+        ctx.lineTo(o.b[0], o.b[1]);
+        ctx.stroke();
+      }
+    }
+  }
+  function drawSpiral2D(selected, project, lo, hi) {
+    const tiles = [];
+    for (let i = lo; i <= hi; i++) {
+      const points = model.projectStep(i, project);
+      for (const f of model.facesAt(i)) {
+        const poly = f.map((j) => points[j]),
+          [a, b, c] = poly;
+        const u = b.map((v, k) => v - a[k]),
+          v = c.map((n, k) => n - a[k]);
+        const n = [
+          u[1] * v[2] - u[2] * v[1],
+          u[2] * v[0] - u[0] * v[2],
+          u[0] * v[1] - u[1] * v[0],
+        ];
+        const len = Math.hypot(...n);
+        if (len < 0.01) continue;
+        const sign = n[2] >= 0 ? 1 : -1;
+        const lambert = Math.max(
+          0,
+          (sign * (-0.5 * n[0] - 0.62 * n[1] + 0.6 * n[2])) / len,
+        );
+        const part = model.parts[f[0]],
+          base =
+            part === 0
+              ? selected === i
+                ? copper
+                : rgb[0]
+              : rgb[3 + (part === 1 ? i % 4 : 3 - (i % 4))];
+        const color =
+          "rgb(" +
+          base
+            .map((x) => Math.round(x * 255 * (0.65 + 0.37 * lambert)))
+            .join(",") +
+          ")";
+        tiles.push({
+          poly,
+          color,
+          z: poly.reduce((sum, p) => sum + p[2], 0) / poly.length,
+        });
+      }
+    }
+    ctx.lineWidth = 0.7;
+    ctx.lineJoin = "round";
+    for (const { poly, color } of tiles.sort((a, b) => a.z - b.z)) {
+      ctx.beginPath();
+      ctx.moveTo(poly[0][0], poly[0][1]);
+      for (let k = 1; k < poly.length; k++) ctx.lineTo(poly[k][0], poly[k][1]);
+      ctx.closePath();
+      ctx.fillStyle = ctx.strokeStyle = color;
+      ctx.fill();
+      ctx.stroke();
+    }
   }
   function render(offset, reverse, angle, inspection = null) {
     w = stage.clientWidth;
     h = stage.clientHeight;
     if (!w || !h) return;
     d = dimensions();
-    const dpi = Math.min(devicePixelRatio || 1, 2);
+    const dpi = Math.min(Math.max(devicePixelRatio || 1, gpu ? 1.35 : 1), 2);
     for (const c of [canvas, guide]) {
-      const x = Math.round(w * dpi),
-        y = Math.round(h * dpi);
-      if (c.width !== x || c.height !== y) {
-        c.width = x;
-        c.height = y;
+      const cx = Math.round(w * dpi),
+        cy = Math.round(h * dpi);
+      if (c.width !== cx || c.height !== cy) {
+        c.width = cx;
+        c.height = cy;
       }
     }
-    const offsets = [offset, reverse ? count - 1 - offset : offset],
-      n = inspection ?? Math.round(offset),
+    const n = inspection ?? Math.round(offset),
+      offsets = [offset, reverse ? count - 1 - offset : offset],
       selected = [n, reverse ? count - 1 - n : n];
-    frame = { offsets, angle, reverse, inspection };
+    const yaws = [angle, angle + 0.55],
+      cameras = offsets.map((o, i) => camera(i, o, yaws[i]));
+    const points = selected.map((j, i) => cameras[i](model.centers[j]));
+    frame = { offset, reverse, angle, inspection, offsets, cameras };
     ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    function rungCenter(index, side) {
-      const theta = index * dnaTurn;
-      const x = (Math.cos(theta) + Math.cos(theta + dnaPhases[1])) / 2;
-      const z = (Math.sin(theta) + Math.sin(theta + dnaPhases[1])) / 2;
-      return project(side, offsets[side], index, x, z, angle);
-    }
-    const points = selected.map(rungCenter);
-    line(
-      ...points,
-      inspection === null ? "#b48775" : "#91523b",
-      inspection === null ? 1 : 1.6,
-    );
-    if (gpu && !canvas.classList.contains("lost"))
-      gpu.render(w, h, d, offsets, selected, angle);
-    else offsets.forEach((v, s) => fallback(s, v, selected[s], angle));
+    ctx.strokeStyle = inspection === null ? "#b48775" : "#91523b";
+    ctx.lineWidth = inspection === null ? 1 : 1.6;
+    ctx.beginPath();
+    ctx.moveTo(points[0][0], points[0][1]);
+    ctx.lineTo(points[1][0], points[1][1]);
+    ctx.stroke();
+    const active = gpu && !canvas.classList.contains("lost");
+    if (active) gpu.clear(w, h, d);
+    offsets.forEach((v, side) => {
+      const reach = Math.ceil(h / (2 * d.spacing * Math.cos(d.lean))) + 4;
+      const lo = Math.max(0, Math.floor(v - reach)),
+        hi = Math.min(count - 1, Math.ceil(v + reach));
+      if (active) gpu.draw(d, side, v, selected[side], yaws[side], lo, hi);
+      else if (mode === "spiral")
+        drawSpiral2D(selected[side], cameras[side], lo, hi);
+      else software(side, selected[side], cameras[side], lo, hi);
+    });
     return points;
   }
-  const lost = (e) => {
+  function pick(x, y, touch = false) {
+    if (!frame) return null;
+    let nearest = Infinity,
+      front = -Infinity,
+      best = null;
+    for (const [side, offset] of frame.offsets.entries()) {
+      if (
+        Math.abs(x - d.centers[side] + (y - d.mid) * Math.tan(d.lean)) >
+        d.scale * 1.35 + 10
+      )
+        continue;
+      const row = offset + (y - d.mid) / (d.spacing * Math.cos(d.lean));
+      const lo = Math.max(0, Math.floor(row) - 3),
+        hi = Math.min(count - 1, Math.ceil(row) + 3);
+      const project = frame.cameras[side];
+      if (mode === "spiral") {
+        const offsets = touch
+          ? [
+              [0, 0],
+              [0, -5],
+              [0, 5],
+              [-5, 0],
+              [5, 0],
+            ]
+          : [[0, 0]];
+        for (const [dx, dy] of offsets) {
+          const distance = Math.hypot(dx, dy);
+          if (distance > nearest) continue;
+          for (let i = lo; i <= hi; i++) {
+            const z = model.hit(i, x + dx, y + dy, project);
+            if (z !== -Infinity && (distance < nearest || z > front)) {
+              nearest = distance;
+              front = z;
+              best = { side, index: side && frame.reverse ? count - 1 - i : i };
+            }
+          }
+          if (nearest === 0) break;
+        }
+        continue;
+      }
+      for (let i = lo; i <= hi; i++)
+        for (const g of model.groups[i]) {
+          const a = project(g.a),
+            b = g.a === g.b ? a : project(g.b),
+            r = g.r * d.scale;
+          const vx = x - a[0],
+            vy = y - a[1],
+            dx = b[0] - a[0],
+            dy = b[1] - a[1],
+            dz = b[2] - a[2],
+            l = dx * dx + dy * dy;
+          const t0 = l ? (vx * dx + vy * dy) / l : 0,
+            tc = clamp(t0, 0, 1);
+          const outer = Math.max(0, Math.hypot(vx - tc * dx, vy - tc * dy) - r);
+          if (outer > (touch ? 9 : 3) || outer > nearest) continue;
+          // Front intersection of the same swept sphere drawn by the fragment shader.
+          const perp = (vx - t0 * dx) ** 2 + (vy - t0 * dy) ** 2;
+          const t =
+            l > 1e-8
+              ? clamp(
+                  t0 +
+                    dz *
+                      Math.sqrt(
+                        Math.max(0, r * r - perp) / (l * (l + dz * dz)),
+                      ),
+                  0,
+                  1,
+                )
+              : Number(dz > 0);
+          const depth =
+            a[2] +
+            t * dz +
+            Math.sqrt(
+              Math.max(0, r * r - (vx - t * dx) ** 2 - (vy - t * dy) ** 2),
+            );
+          if (outer === nearest && depth <= front) continue;
+          nearest = outer;
+          front = depth;
+          best = { side, index: side && frame.reverse ? count - 1 - i : i };
+        }
+    }
+    return best;
+  }
+  function lost(e) {
     e.preventDefault();
     canvas.classList.add("lost");
     if (frame)
-      render(frame.offsets[0], frame.reverse, frame.angle, frame.inspection);
-  };
+      render(frame.offset, frame.reverse, frame.angle, frame.inspection);
+  }
   canvas.addEventListener("webglcontextlost", lost);
   return {
     render,
     dimensions,
+    setMode,
     pick,
     dispose() {
       canvas.removeEventListener("webglcontextlost", lost);
-      gpu?.dispose();
+      for (const entry of modes.values()) entry.renderer?.dispose();
+      gl?.getExtension("WEBGL_lose_context")?.loseContext();
     },
   };
 }
@@ -4012,17 +4516,18 @@ function mountStrands(view, windows, records, initial, onSelect) {
     </div>
    </div>
    <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
-    <button id="strand-spin" aria-label="Spin strands" title="Spin strands" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g class="spin-start"><path d="M18 5.5C13.2 3.8 7.1 6.1 4.5 10.1c-2.8 4.3-.1 7.9 5.9 7.9 4.4 0 8.6-2 10.4-5.3M14.4 3.8 18.5 5.5l-2.9 3.1"/><path d="m11 10 3.2 2-3.2 2z" fill="currentColor" stroke="none"/></g><path class="spin-stop" d="M9 6v12m6-12v12" stroke-width="2.4"/></svg></button></div>
+    </div>
     <div class="strand-key"><span>Illustrative bases</span><span class="strand-bases" aria-label="Adenine, cytosine, guanine, thymine">${["A", "C", "G", "T"].map((letter, i) => `<span><i style="--pigment:${sceneColors[i]}"></i>${letter}</span>`).join("")}</span></div>
    </div>
    <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Select strands</h2><button class="strand-close" aria-label="Close selection">×</button></div>
+    <fieldset class="strand-display"><legend>Display</legend><div class="strand-switch"><label><input type="radio" name="representation" value="spiral" checked><span>Spiral</span></label><label><input type="radio" name="representation" value="atoms"><span>Atoms</span></label></div></fieldset>
     <div class="strand-form"><label>Compare human with<select id="strand-species"></select></label><div class="strand-selects"><label>Human chromosome<select id="strand-chrom"></select></label><label>Aligned region<select id="strand-region"></select></label></div>
     <div class="strand-direction" id="strand-orientation"></div>
     <div class="strand-readouts"><div><span id="strand-human-name"></span><output id="strand-human-bp"></output></div><div><span id="strand-ape-name"></span><output id="strand-ape-bp"></output></div></div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div>
     <div class="strand-move"><span>View angle</span><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button><button id="strand-reset">Reset</button></div></div>
     <div class="strand-footnote">Drag up or down to move. Drag sideways to turn. Hover or tap a rung for both addresses.</div>
-    <details class="strand-note"><summary>Alignment details</summary><p id="strand-proof"></p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Published coordinates ↗</a></details>
+    <details class="strand-note"><summary>Alignment details</summary><p id="strand-proof"></p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Published coordinates ↗</a> · <a href="https://www.rcsb.org/structure/1BNA">3D model · PDB 1BNA ↗</a></details>
     <div class="strand-menu-foot"><a id="strand-atlas-link" href="${onSelect ? "#matches" : "https://marinjursic.github.io/human-ape-chromosome-atlas/#matches"}">Chromosome atlas ↗</a><button id="strand-done">View strands</button></div>
    </dialog></section>`;
   const el = (s) => view.querySelector(s),
@@ -4042,30 +4547,38 @@ function mountStrands(view, windows, records, initial, onSelect) {
     );
   const getInfo = () => pin ?? hover;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  let spinning = false,
+  let pointer = null,
     animation = 0,
     lastTime = 0,
     points;
+  let infoKey = "";
   let lastCardX = 0,
     lastCardY = 0;
   function showInfo() {
     const probe = getInfo(),
       card = el("#strand-info");
     const cardWasHidden = card.hidden;
-    card.hidden = !probe;
-    targets.forEach((b, i) =>
-      b.setAttribute("aria-pressed", String(pin?.side === i)),
-    );
+    if (cardWasHidden !== !probe) card.hidden = !probe;
+    targets.forEach((b, i) => {
+      const value = String(pin?.side === i);
+      if (b.getAttribute("aria-pressed") !== value)
+        b.setAttribute("aria-pressed", value);
+    });
     if (!probe || !points) return;
-    const values = coordinates(probe.index);
-    el("#strand-index").textContent = probe.index + 1 + " / " + windows.width;
-    el("#strand-name").textContent = "Human · chr " + record.chr;
-    el("#strand-partner").textContent = names()[1] + " · chr " + record.apeChr;
-    el("#strand-address").textContent = printBp.format(values[0]) + " bp";
-    el("#strand-partner-address").textContent =
-      printBp.format(values[1]) + " bp";
-    el("#strand-human-assembly").textContent = "CHM13 v2.0";
-    el("#strand-ape-assembly").textContent = record.acc;
+    const key = record.id + "/" + probe.index;
+    if (key !== infoKey) {
+      infoKey = key;
+      const values = coordinates(probe.index);
+      el("#strand-index").textContent = probe.index + 1 + " / " + windows.width;
+      el("#strand-name").textContent = "Human · chr " + record.chr;
+      el("#strand-partner").textContent =
+        names()[1] + " · chr " + record.apeChr;
+      el("#strand-address").textContent = printBp.format(values[0]) + " bp";
+      el("#strand-partner-address").textContent =
+        printBp.format(values[1]) + " bp";
+      el("#strand-human-assembly").textContent = "CHM13 v2.0";
+      el("#strand-ape-assembly").textContent = record.acc;
+    }
     const w = stage.clientWidth,
       h = stage.clientHeight;
     const [x, y] = points[probe.side];
@@ -4138,8 +4651,7 @@ function mountStrands(view, windows, records, initial, onSelect) {
   }
   let turnFrame = 0,
     turnGoal = null,
-    dragFrame = 0,
-    spinElapsed = 0;
+    dragFrame = 0;
   function cancelTurn() {
     cancelAnimationFrame(turnFrame);
     turnGoal = null;
@@ -4165,49 +4677,33 @@ function mountStrands(view, windows, records, initial, onSelect) {
     }
     turnFrame = requestAnimationFrame(step);
   }
-  function setSpin(on) {
-    spinElapsed = 0;
-    spinning = on;
-    cancelAnimationFrame(animation);
-    lastTime = 0;
-    const control = el("#strand-spin");
-    const label = motion.matches
-      ? "Turn strands 30 degrees"
-      : on
-        ? "Pause spin"
-        : "Spin strands";
-    control.setAttribute("aria-label", label);
-    control.title = label;
-    control.setAttribute("aria-pressed", String(on));
-    if (on) animation = requestAnimationFrame(rotateFrame);
-  }
   function rotateFrame(time) {
-    if (!spinning) return;
-    if (lastTime && !getInfo() && !document.hidden) {
-      const dt = Math.min(time - lastTime, 50);
-      spinElapsed += dt;
-      const speed = 1 - (1 - Math.min(1, spinElapsed / 240)) ** 2;
-      angle = (angle + dt * speed * 0.00055) % (Math.PI * 2);
+    if (lastTime && !drag && turnGoal === null) {
+      angle = (angle + Math.min(time - lastTime, 50) * 0.00029) % (2 * Math.PI);
       draw();
+      if (pointer && !pin) {
+        const next = scene.pick(pointer[0], pointer[1]);
+        if (next?.index !== hover?.index || next?.side !== hover?.side)
+          inspect(next);
+      }
+      if (getInfo()) showInfo();
     }
     lastTime = time;
     animation = requestAnimationFrame(rotateFrame);
   }
-  function stopMotion() {
-    if (turnGoal !== null) angle = turnGoal;
-    cancelTurn();
-    setSpin(false);
-    paint();
+  function syncMotion() {
+    cancelAnimationFrame(animation);
+    lastTime = 0;
+    if (motion.matches && turnGoal !== null) {
+      angle = turnGoal;
+      cancelTurn();
+      paint();
+    }
+    if (!document.hidden && !motion.matches)
+      animation = requestAnimationFrame(rotateFrame);
   }
-  motion.addEventListener("change", stopMotion);
-  el("#strand-spin").onclick = () => {
-    cancelTurn();
-    pin = hover = null;
-    if (motion.matches) angle += Math.PI / 6;
-    setSpin(!motion.matches && !spinning);
-    paint();
-  };
-  setSpin(false);
+  motion.addEventListener("change", syncMotion);
+  document.addEventListener("visibilitychange", syncMotion);
   function setOptions(select, items, value) {
     select.replaceChildren(...items.map(([v, t]) => new Option(t, v)));
     select.value = String(value);
@@ -4215,6 +4711,7 @@ function mountStrands(view, windows, records, initial, onSelect) {
   const shortId = (b) => b.id.slice(-4);
   function choose(b, update = true) {
     cancelTurn();
+    pointer = null;
     record = b;
     offset = limit / 2;
     pin = null;
@@ -4268,7 +4765,7 @@ function mountStrands(view, windows, records, initial, onSelect) {
       b.acc +
       ". Each rung represents one of " +
       windows.width +
-      " aligned positions in a gap-free stretch. Addresses count from 1. The colors illustrate A–T and C–G pairs. The published data contain coordinates only.";
+      " aligned positions in a gap-free stretch. Addresses count from 1. The molecular shape repeats base pairs from the crystal structure 1BNA. The colors illustrate A–T and C–G pairs. The published data contain coordinates only.";
     if (update) onSelect?.(b);
     paint();
     if (update && !motion.matches) {
@@ -4294,10 +4791,18 @@ function mountStrands(view, windows, records, initial, onSelect) {
       ),
     );
   el("#strand-region").onchange = (e) => choose(records[e.target.value]);
+  el(".strand-display").onchange = (event) => {
+    scene.setMode(event.target.value);
+    paint();
+    if (!motion.matches)
+      stage.animate([{ opacity: 0.55 }, { opacity: 1 }], {
+        duration: 220,
+        easing: "ease-out",
+      });
+  };
   el("#strand-open").onclick = () => {
-    pin = null;
     hover = null;
-    setSpin(false);
+    pointer = null;
     paint();
     dialog.showModal();
   };
@@ -4339,7 +4844,6 @@ function mountStrands(view, windows, records, initial, onSelect) {
     b.onblur = () => inspect(null);
     b.onclick = (e) => {
       if (e.detail !== 0) return;
-      setSpin(false);
       pin = pin?.side === side ? null : { side, index: Math.round(offset) };
       hover = null;
       paint();
@@ -4349,7 +4853,6 @@ function mountStrands(view, windows, records, initial, onSelect) {
       const sign = side && record.strand === "-" ? -1 : 1;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
-        setSpin(false);
         turnBy(((e.key === "ArrowLeft" ? -1 : 1) * Math.PI) / 12);
         return;
       }
@@ -4364,7 +4867,6 @@ function mountStrands(view, windows, records, initial, onSelect) {
         hover = null;
       } else return;
       e.preventDefault();
-      setSpin(false);
       if (e.key !== "Escape") {
         const probe = { side, index: Math.round(offset) };
         if (pin) pin = probe;
@@ -4376,8 +4878,8 @@ function mountStrands(view, windows, records, initial, onSelect) {
   stage.onpointerdown = (e) => {
     if (drag || !e.isPrimary || e.button !== 0) return;
     cancelTurn();
-    setSpin(false);
     const rect = stage.getBoundingClientRect();
+    pointer = null;
     const hit = scene.pick(
       e.clientX - rect.left,
       e.clientY - rect.top,
@@ -4400,7 +4902,8 @@ function mountStrands(view, windows, records, initial, onSelect) {
     if (!drag) {
       if (e.pointerType !== "touch") {
         const rect = stage.getBoundingClientRect();
-        inspect(scene.pick(e.clientX - rect.left, e.clientY - rect.top));
+        pointer = [e.clientX - rect.left, e.clientY - rect.top];
+        inspect(scene.pick(...pointer));
       }
       return;
     }
@@ -4454,18 +4957,23 @@ function mountStrands(view, windows, records, initial, onSelect) {
     if (stage.hasPointerCapture(e.pointerId))
       stage.releasePointerCapture(e.pointerId);
   }
-  stage.onpointerleave = () => inspect(null);
+  stage.onpointerleave = () => {
+    pointer = null;
+    inspect(null);
+  };
   stage.onpointerup = finish;
   stage.onpointercancel = finish;
   stage.onlostpointercapture = finish;
   choose(record, false);
+  syncMotion();
   const observe = new ResizeObserver(paint);
   observe.observe(stage);
   return () => {
     cancelTurn();
     cancelAnimationFrame(dragFrame);
-    setSpin(false);
-    motion.removeEventListener("change", stopMotion);
+    cancelAnimationFrame(animation);
+    motion.removeEventListener("change", syncMotion);
+    document.removeEventListener("visibilitychange", syncMotion);
     observe.disconnect();
     if (dialog.open) dialog.close();
     scene.dispose();

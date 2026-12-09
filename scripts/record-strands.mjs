@@ -33,15 +33,27 @@ try {
   const body = await target.boundingBox(),
     x = body.x + body.width / 2,
     y = body.y + body.height / 2;
-  const scale = Math.min(box.width * 0.135, box.height * 0.089, 110);
+  const scale = body.width / 2;
   const clip = {
-    x: Math.floor(box.width / 2 - 4.35 * scale),
+    x: Math.floor(box.width * 0.065),
     y: 0,
-    width: Math.ceil(8.7 * scale),
+    width: Math.floor(box.width * 0.87),
     height: box.height,
   };
   await page.screenshot({ path: file("Linked-strands-desktop.png") });
-  await page.mouse.move(x, y - 3 * scale * 0.34);
+  await page.click("#strand-open");
+  await page.getByRole("radio", { name: "Atoms", exact: true }).check();
+  await page.click("#strand-done");
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: file("Linked-strands-atoms.png") });
+  await page.click("#strand-open");
+  await page.getByRole("radio", { name: "Spiral", exact: true }).check();
+  await page.click("#strand-done");
+  // Find a visible molecular surface three aligned rows above the center.
+  for (let dx = 0; dx < scale; dx += 3) {
+    await page.mouse.move(x + dx, y - 3 * scale * 0.3385);
+    if (await page.locator("#strand-info").isVisible()) break;
+  }
   assert.ok(await page.locator("#strand-info").isVisible());
   assert.doesNotMatch(await page.locator("#strand-index").innerText(), /^61 /);
   await page.screenshot({ path: file("Linked-strands-inspect.png") });
@@ -125,6 +137,15 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.mouse.move(0, 0);
   await page.locator("#strand-open").evaluate((b) => b.blur());
+  await page.waitForFunction(
+    () =>
+      document.querySelector(".strand-canvas").width ===
+      Math.round(390 * devicePixelRatio),
+  );
+  await page.evaluate(
+    () =>
+      new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
+  );
   await page.screenshot({ path: file("Linked-strands-mobile.png") });
 } finally {
   if (encoder && encoder.exitCode === null) encoder.kill();

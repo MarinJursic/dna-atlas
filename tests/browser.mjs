@@ -1,3 +1,4 @@
+import { dnaModel } from "../src/strand-model.js";
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import fs from "node:fs/promises";
@@ -113,30 +114,51 @@ try {
       "true",
     );
   }
-  // Project a point on a known rung independently of the hit tester.
-  async function rungPoint(view, side, index, angle, offset = 60) {
+  // Project the frontmost deposited atom in this paired motif independently of picking.
+  async function rungPoint(
+    view,
+    side,
+    index,
+    angle,
+    mode = "spiral",
+    offset = 60,
+  ) {
     const { x, y, width, height } = await view
       .locator(".strand-stage")
       .boundingBox();
-    const scale = Math.min(width * 0.135, height * 0.089, 110),
-      gap = Math.min(width * 0.247, scale * 2.35);
-    const lean = -Math.min(0.115, (width / height) * 0.12),
-      yaw = angle + (side ? 0.55 : 0);
-    const phase = (index * 2 * Math.PI) / 10.5;
-    const px = (Math.cos(phase) + Math.cos(phase + Math.PI + 0.34)) / 2;
-    const pz = (Math.sin(phase) + Math.sin(phase + Math.PI + 0.34)) / 2;
-    const horizontal = px * Math.cos(yaw) + pz * Math.sin(yaw);
-    const depth = -px * Math.sin(yaw) + pz * Math.cos(yaw);
-    const vertical =
-      (index - offset) * 0.34 * Math.cos(0.16) - depth * Math.sin(0.16);
+    const scale = Math.min(width * 0.181, height * 0.211, 205),
+      gap = Math.min(width * 0.238, scale * 1.55);
+    const lean = Math.min(0.0873, (width / height) * 0.079),
+      tilt = 0.205;
+    const turn = index * dnaModel.turn - angle - (side ? 0.55 : 0),
+      c = Math.cos(turn),
+      s = Math.sin(turn);
+    const rails = [0, 1].map((side) =>
+      [0, 1, 2].map(
+        (k) =>
+          dnaModel.motifs.reduce((v, m) => v + m.atoms[m.sugar[side]][k], 0) /
+          4,
+      ),
+    );
+    const rung = rails[0].map(
+      (v, k) => (0.72 * v + 0.28 * rails[1][k]) * (k === 1 ? 0.45 : 1),
+    );
+    const points = mode === "atoms" ? dnaModel.motifs[index % 4].atoms : [rung];
+    const projected = points.map(([u, height, z]) => {
+      const px = c * u - s * z,
+        pz = s * u + c * z,
+        py = height + (index - offset) * dnaModel.rise;
+      const vertical = py * Math.cos(tilt) - pz * Math.sin(tilt);
+      return [
+        px * Math.cos(lean) - vertical * Math.sin(lean),
+        px * Math.sin(lean) + vertical * Math.cos(lean),
+        py * Math.sin(tilt) + pz * Math.cos(tilt),
+      ];
+    });
+    projected.sort((a, b) => b[2] - a[2]);
     return [
-      x +
-        width / 2 +
-        (side ? gap : -gap) +
-        scale * (horizontal * Math.cos(lean) - vertical * Math.sin(lean)),
-      y +
-        height / 2 +
-        scale * (horizontal * Math.sin(lean) + vertical * Math.cos(lean)),
+      x + width / 2 + (side ? gap : -gap) + scale * projected[0][0],
+      y + height / 2 + scale * projected[0][1],
     ];
   }
   async function checkLoaderAndMotion() {
@@ -233,7 +255,7 @@ try {
       );
     }
     for (const [side, i] of [
-      [0, 55],
+      [0, 56],
       [1, 65],
       [0, 62],
     ]) {
@@ -243,28 +265,63 @@ try {
     assert.equal(await page.locator("#strand-offset").inputValue(), "60");
     await page.mouse.move(2, 2);
     assert.ok(await page.locator("#strand-info").isHidden());
-    await page.click("#strand-spin"); // Reduced motion advances one 30-degree step.
+    assert.equal(await page.locator("#strand-spin").count(), 0);
+    const setRepresentation = async (v, name) => {
+      await v.click("#strand-open");
+      await v.getByRole("radio", { name, exact: true }).check();
+      await v.click("#strand-done");
+      assert.equal(
+        await v.locator(".strand-stage").getAttribute("data-representation"),
+        name.toLowerCase(),
+      );
+    };
     assert.equal(
-      await page.locator("#strand-spin").getAttribute("aria-pressed"),
-      "false",
+      await page.locator('.strand-display [value="spiral"]').isChecked(),
+      true,
     );
-    await page.mouse.move(
-      ...(await rungPoint(page, 1, 65, 0.25 + Math.PI / 6)),
+    const hit = await rungPoint(page, 0, 56, 0.25);
+    await page.mouse.click(...hit);
+    await page.mouse.move(2, 2);
+    await readPair(page, 56);
+    const sliderBefore = await page.locator("#strand-offset").inputValue();
+    const beforeSwitch = await page.locator(".strand-stage").screenshot();
+    await setRepresentation(page, "Atoms");
+    await readPair(page, 56);
+    assert.equal(
+      await page.locator("#strand-offset").inputValue(),
+      sliderBefore,
     );
-    await readPair(page, 55);
+    assert.notDeepEqual(
+      await page.locator(".strand-stage").screenshot(),
+      beforeSwitch,
+    );
+    await page.locator(".strand-object").first().press("Escape");
+    const atom = await rungPoint(page, 1, 64, 0.25, "atoms");
+    await page.mouse.click(...atom);
+    await readPair(page, 56);
+    await setRepresentation(page, "Spiral");
+    await readPair(page, 56);
+    await page.mouse.move(2, 2);
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.click("#strand-spin");
-    assert.equal(
-      await page.locator("#strand-spin").getAttribute("aria-label"),
-      "Pause spin",
-    );
     const scene = page.locator(".strand-stage");
     const frame = await scene.screenshot();
-    await page.waitForTimeout(120);
-    assert.notDeepEqual(await scene.screenshot(), frame);
-    await page.click("#strand-spin");
+    await page.waitForTimeout(200);
+    assert.notDeepEqual(
+      await scene.screenshot(),
+      frame,
+      "rotation starts without a play control",
+    );
+    await readPair(page, 56);
     assert.equal(await page.locator("#strand-offset").inputValue(), "60");
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.locator(".strand-object").first().press("Escape");
+    const still = await scene.screenshot();
+    await page.waitForTimeout(100);
+    assert.deepEqual(
+      await scene.screenshot(),
+      still,
+      "reduced motion stops automatic rotation",
+    );
 
     const touch = await browser.newContext({
       hasTouch: true,
@@ -281,10 +338,12 @@ try {
       });
       const mobile = await touch.newPage();
       await mobile.goto(url);
-      const point = await rungPoint(mobile, 0, 42, 0.25);
+      const point = await rungPoint(mobile, 0, 47, 0.25);
       await mobile.touchscreen.tap(...point);
-      await readPair(mobile, 42);
+      await readPair(mobile, 47);
       assert.ok(await mobile.locator("#strand-info").isVisible());
+      await setRepresentation(mobile, "Atoms");
+      await readPair(mobile, 47);
       await mobile.touchscreen.tap(195, 10);
       assert.ok(await mobile.locator("#strand-info").isHidden());
     } finally {
@@ -321,7 +380,13 @@ try {
       y = box.y + box.height / 2;
     await page.mouse.move(x, y);
     await page.mouse.down();
-    await page.mouse.move(x, y + 72, { steps: 5 });
+    const scale = Math.min(
+      (await stage.boundingBox()).width * 0.181,
+      box.height * 0.211,
+      205,
+    );
+    const twoRungs = 2 * scale * dnaModel.rise * Math.cos(0.205);
+    await page.mouse.move(x, y + twoRungs, { steps: 5 });
     await page.mouse.up();
     assert.ok((await number("#strand-human-bp")) < h);
     const value = await range.inputValue();
@@ -338,7 +403,8 @@ try {
       before,
       "rotation changes the rendering",
     );
-    await human.click();
+    await human.focus();
+    await human.press("Enter");
     await page.mouse.move(1, 1);
     assert.match(
       await page.locator("#strand-info").innerText(),

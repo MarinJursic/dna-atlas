@@ -40,17 +40,18 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     </div>
    </div>
    <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
-    <button id="strand-spin" aria-label="Spin strands" title="Spin strands" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><g class="spin-start"><path d="M18 5.5C13.2 3.8 7.1 6.1 4.5 10.1c-2.8 4.3-.1 7.9 5.9 7.9 4.4 0 8.6-2 10.4-5.3M14.4 3.8 18.5 5.5l-2.9 3.1"/><path d="m11 10 3.2 2-3.2 2z" fill="currentColor" stroke="none"/></g><path class="spin-stop" d="M9 6v12m6-12v12" stroke-width="2.4"/></svg></button></div>
+    </div>
     <div class="strand-key"><span>Illustrative bases</span><span class="strand-bases" aria-label="Adenine, cytosine, guanine, thymine">${["A", "C", "G", "T"].map((letter, i) => `<span><i style="--pigment:${sceneColors[i]}"></i>${letter}</span>`).join("")}</span></div>
    </div>
    <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Select strands</h2><button class="strand-close" aria-label="Close selection">×</button></div>
+    <fieldset class="strand-display"><legend>Display</legend><div class="strand-switch"><label><input type="radio" name="representation" value="spiral" checked><span>Spiral</span></label><label><input type="radio" name="representation" value="atoms"><span>Atoms</span></label></div></fieldset>
     <div class="strand-form"><label>Compare human with<select id="strand-species"></select></label><div class="strand-selects"><label>Human chromosome<select id="strand-chrom"></select></label><label>Aligned region<select id="strand-region"></select></label></div>
     <div class="strand-direction" id="strand-orientation"></div>
     <div class="strand-readouts"><div><span id="strand-human-name"></span><output id="strand-human-bp"></output></div><div><span id="strand-ape-name"></span><output id="strand-ape-bp"></output></div></div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div>
     <div class="strand-move"><span>View angle</span><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button><button id="strand-reset">Reset</button></div></div>
     <div class="strand-footnote">Drag up or down to move. Drag sideways to turn. Hover or tap a rung for both addresses.</div>
-    <details class="strand-note"><summary>Alignment details</summary><p id="strand-proof"></p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Published coordinates ↗</a></details>
+    <details class="strand-note"><summary>Alignment details</summary><p id="strand-proof"></p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Published coordinates ↗</a> · <a href="https://www.rcsb.org/structure/1BNA">3D model · PDB 1BNA ↗</a></details>
     <div class="strand-menu-foot"><a id="strand-atlas-link" href="${onSelect ? "#matches" : "https://marinjursic.github.io/human-ape-chromosome-atlas/#matches"}">Chromosome atlas ↗</a><button id="strand-done">View strands</button></div>
    </dialog></section>`;
   const el = (s) => view.querySelector(s),
@@ -70,30 +71,38 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     );
   const getInfo = () => pin ?? hover;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
-  let spinning = false,
+  let pointer = null,
     animation = 0,
     lastTime = 0,
     points;
+  let infoKey = "";
   let lastCardX = 0,
     lastCardY = 0;
   function showInfo() {
     const probe = getInfo(),
       card = el("#strand-info");
     const cardWasHidden = card.hidden;
-    card.hidden = !probe;
-    targets.forEach((b, i) =>
-      b.setAttribute("aria-pressed", String(pin?.side === i)),
-    );
+    if (cardWasHidden !== !probe) card.hidden = !probe;
+    targets.forEach((b, i) => {
+      const value = String(pin?.side === i);
+      if (b.getAttribute("aria-pressed") !== value)
+        b.setAttribute("aria-pressed", value);
+    });
     if (!probe || !points) return;
-    const values = coordinates(probe.index);
-    el("#strand-index").textContent = probe.index + 1 + " / " + windows.width;
-    el("#strand-name").textContent = "Human · chr " + record.chr;
-    el("#strand-partner").textContent = names()[1] + " · chr " + record.apeChr;
-    el("#strand-address").textContent = printBp.format(values[0]) + " bp";
-    el("#strand-partner-address").textContent =
-      printBp.format(values[1]) + " bp";
-    el("#strand-human-assembly").textContent = "CHM13 v2.0";
-    el("#strand-ape-assembly").textContent = record.acc;
+    const key = record.id + "/" + probe.index;
+    if (key !== infoKey) {
+      infoKey = key;
+      const values = coordinates(probe.index);
+      el("#strand-index").textContent = probe.index + 1 + " / " + windows.width;
+      el("#strand-name").textContent = "Human · chr " + record.chr;
+      el("#strand-partner").textContent =
+        names()[1] + " · chr " + record.apeChr;
+      el("#strand-address").textContent = printBp.format(values[0]) + " bp";
+      el("#strand-partner-address").textContent =
+        printBp.format(values[1]) + " bp";
+      el("#strand-human-assembly").textContent = "CHM13 v2.0";
+      el("#strand-ape-assembly").textContent = record.acc;
+    }
     const w = stage.clientWidth,
       h = stage.clientHeight;
     const [x, y] = points[probe.side];
@@ -166,8 +175,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   }
   let turnFrame = 0,
     turnGoal = null,
-    dragFrame = 0,
-    spinElapsed = 0;
+    dragFrame = 0;
   function cancelTurn() {
     cancelAnimationFrame(turnFrame);
     turnGoal = null;
@@ -193,49 +201,33 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     }
     turnFrame = requestAnimationFrame(step);
   }
-  function setSpin(on) {
-    spinElapsed = 0;
-    spinning = on;
-    cancelAnimationFrame(animation);
-    lastTime = 0;
-    const control = el("#strand-spin");
-    const label = motion.matches
-      ? "Turn strands 30 degrees"
-      : on
-        ? "Pause spin"
-        : "Spin strands";
-    control.setAttribute("aria-label", label);
-    control.title = label;
-    control.setAttribute("aria-pressed", String(on));
-    if (on) animation = requestAnimationFrame(rotateFrame);
-  }
   function rotateFrame(time) {
-    if (!spinning) return;
-    if (lastTime && !getInfo() && !document.hidden) {
-      const dt = Math.min(time - lastTime, 50);
-      spinElapsed += dt;
-      const speed = 1 - (1 - Math.min(1, spinElapsed / 240)) ** 2;
-      angle = (angle + dt * speed * 0.00055) % (Math.PI * 2);
+    if (lastTime && !drag && turnGoal === null) {
+      angle = (angle + Math.min(time - lastTime, 50) * 0.00029) % (2 * Math.PI);
       draw();
+      if (pointer && !pin) {
+        const next = scene.pick(pointer[0], pointer[1]);
+        if (next?.index !== hover?.index || next?.side !== hover?.side)
+          inspect(next);
+      }
+      if (getInfo()) showInfo();
     }
     lastTime = time;
     animation = requestAnimationFrame(rotateFrame);
   }
-  function stopMotion() {
-    if (turnGoal !== null) angle = turnGoal;
-    cancelTurn();
-    setSpin(false);
-    paint();
+  function syncMotion() {
+    cancelAnimationFrame(animation);
+    lastTime = 0;
+    if (motion.matches && turnGoal !== null) {
+      angle = turnGoal;
+      cancelTurn();
+      paint();
+    }
+    if (!document.hidden && !motion.matches)
+      animation = requestAnimationFrame(rotateFrame);
   }
-  motion.addEventListener("change", stopMotion);
-  el("#strand-spin").onclick = () => {
-    cancelTurn();
-    pin = hover = null;
-    if (motion.matches) angle += Math.PI / 6;
-    setSpin(!motion.matches && !spinning);
-    paint();
-  };
-  setSpin(false);
+  motion.addEventListener("change", syncMotion);
+  document.addEventListener("visibilitychange", syncMotion);
   function setOptions(select, items, value) {
     select.replaceChildren(...items.map(([v, t]) => new Option(t, v)));
     select.value = String(value);
@@ -243,6 +235,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   const shortId = (b) => b.id.slice(-4);
   function choose(b, update = true) {
     cancelTurn();
+    pointer = null;
     record = b;
     offset = limit / 2;
     pin = null;
@@ -296,7 +289,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
       b.acc +
       ". Each rung represents one of " +
       windows.width +
-      " aligned positions in a gap-free stretch. Addresses count from 1. The colors illustrate A–T and C–G pairs. The published data contain coordinates only.";
+      " aligned positions in a gap-free stretch. Addresses count from 1. The molecular shape repeats base pairs from the crystal structure 1BNA. The colors illustrate A–T and C–G pairs. The published data contain coordinates only.";
     if (update) onSelect?.(b);
     paint();
     if (update && !motion.matches) {
@@ -322,10 +315,18 @@ export function mountStrands(view, windows, records, initial, onSelect) {
       ),
     );
   el("#strand-region").onchange = (e) => choose(records[e.target.value]);
+  el(".strand-display").onchange = (event) => {
+    scene.setMode(event.target.value);
+    paint();
+    if (!motion.matches)
+      stage.animate([{ opacity: 0.55 }, { opacity: 1 }], {
+        duration: 220,
+        easing: "ease-out",
+      });
+  };
   el("#strand-open").onclick = () => {
-    pin = null;
     hover = null;
-    setSpin(false);
+    pointer = null;
     paint();
     dialog.showModal();
   };
@@ -367,7 +368,6 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     b.onblur = () => inspect(null);
     b.onclick = (e) => {
       if (e.detail !== 0) return;
-      setSpin(false);
       pin = pin?.side === side ? null : { side, index: Math.round(offset) };
       hover = null;
       paint();
@@ -377,7 +377,6 @@ export function mountStrands(view, windows, records, initial, onSelect) {
       const sign = side && record.strand === "-" ? -1 : 1;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
-        setSpin(false);
         turnBy(((e.key === "ArrowLeft" ? -1 : 1) * Math.PI) / 12);
         return;
       }
@@ -392,7 +391,6 @@ export function mountStrands(view, windows, records, initial, onSelect) {
         hover = null;
       } else return;
       e.preventDefault();
-      setSpin(false);
       if (e.key !== "Escape") {
         const probe = { side, index: Math.round(offset) };
         if (pin) pin = probe;
@@ -404,8 +402,8 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   stage.onpointerdown = (e) => {
     if (drag || !e.isPrimary || e.button !== 0) return;
     cancelTurn();
-    setSpin(false);
     const rect = stage.getBoundingClientRect();
+    pointer = null;
     const hit = scene.pick(
       e.clientX - rect.left,
       e.clientY - rect.top,
@@ -428,7 +426,8 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     if (!drag) {
       if (e.pointerType !== "touch") {
         const rect = stage.getBoundingClientRect();
-        inspect(scene.pick(e.clientX - rect.left, e.clientY - rect.top));
+        pointer = [e.clientX - rect.left, e.clientY - rect.top];
+        inspect(scene.pick(...pointer));
       }
       return;
     }
@@ -482,18 +481,23 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     if (stage.hasPointerCapture(e.pointerId))
       stage.releasePointerCapture(e.pointerId);
   }
-  stage.onpointerleave = () => inspect(null);
+  stage.onpointerleave = () => {
+    pointer = null;
+    inspect(null);
+  };
   stage.onpointerup = finish;
   stage.onpointercancel = finish;
   stage.onlostpointercapture = finish;
   choose(record, false);
+  syncMotion();
   const observe = new ResizeObserver(paint);
   observe.observe(stage);
   return () => {
     cancelTurn();
     cancelAnimationFrame(dragFrame);
-    setSpin(false);
-    motion.removeEventListener("change", stopMotion);
+    cancelAnimationFrame(animation);
+    motion.removeEventListener("change", syncMotion);
+    document.removeEventListener("visibilitychange", syncMotion);
     observe.disconnect();
     if (dialog.open) dialog.close();
     scene.dispose();
