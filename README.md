@@ -8,13 +8,13 @@ Choose **Atoms** in the species picker to try this view. [Open the atlas](https:
 
 ## Compare two species
 
-Choose any two of six species by their silhouettes. Drag to move along a published alignment. Drag sideways to rotate. Hover or tap a base to keep it in color while both helices turn gray. The two labels show the aligned letters and their chromosome addresses.
+Choose any two of six species by their silhouettes. Drag to move along a published alignment. Drag sideways to rotate. Hover or tap a base to see it and its aligned counterpart in color. The detail card opens beside the selected spot. The two labels show the aligned letters and their chromosome addresses.
 
 In the **PAX6** window, cat and dog share **119 of 121 letters (98.3%)**. In the **SOX2** window, they share **121 of 121 (100%)**. Each percentage describes the selected stretch. [Windows, assemblies and sources](docs/SPECIES.md)
 
 In the opening window, **120 of 121 letters match**. Choose **Next difference** in the picker. At human chromosome 4 position **46,900,004**, the letter is **T**. The aligned bonobo letter is **C**, read on the reverse strand of chromosome 3 at **80,937,731**.
 
-[![The human and bonobo helices turn, move together along the alignment and turn gray around one selected base.](outputs/Linked-strands.webp)](https://marinjursic.github.io/human-ape-chromosome-atlas/)
+[![The human and bonobo helices turn, move together along the alignment and turn gray around two linked bases.](outputs/Linked-strands.webp)](https://marinjursic.github.io/human-ape-chromosome-atlas/)
 
 In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. The two six-species windows and all 293 human–ape windows work offline.
 

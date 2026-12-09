@@ -204,6 +204,23 @@ try {
     await act();
     return view.evaluate(() => window.renderedColors);
   }
+  async function checkCardPosition(view, [x, y]) {
+    const box = await view.locator("#strand-info").boundingBox();
+    assert.ok(box);
+    const reachX = Math.max(box.x - x, x - (box.x + box.width), 0);
+    const reachY = Math.max(box.y - y, y - (box.y + box.height), 0);
+    assert.ok(
+      Math.hypot(reachX, reachY) < 34,
+      "the inspector stays beside the picked position",
+    );
+    const viewport = view.viewportSize();
+    assert.ok(
+      box.x >= 0 &&
+        box.y >= 0 &&
+        box.x + box.width <= viewport.width &&
+        box.y + box.height <= viewport.height,
+    );
+  }
   async function checkLoaderAndMotion() {
     const preview = await browser.newContext({
       viewport: { width: 1280, height: 800 },
@@ -331,9 +348,13 @@ try {
         await view.locator("#strand-agreement").innerText(),
         letters[0][i] === apeRow[i] ? "Same base" : "Different bases",
       );
-      assert.deepEqual(
-        await view.locator(".strand-base-tag").allTextContents(),
-        [letters[0][i], apeRow[i]],
+      const [leftTag, rightTag] = await view
+        .locator(".strand-base-tag")
+        .allTextContents();
+      assert.ok(
+        (leftTag === letters[0][i] && rightTag === apeRow[i]) ||
+          (leftTag === cmp[letters[0][i]] && rightTag === cmp[apeRow[i]]),
+        "the visible letters follow the same duplex half on both helices",
       );
 
       assert.equal(
@@ -357,20 +378,24 @@ try {
       await page.mouse.move(...(await rungPoint(page, side, i, 0.25)));
       await readPair(page, expected);
     }
+    const inspectPoint = await rungPoint(page, 0, 56, 0.25);
     assert.equal(await page.locator("#strand-offset").inputValue(), "60");
-    const leftFocus = await readFocusColors(page, "pointermove", async () =>
-      page.mouse.move(...(await rungPoint(page, 0, 56, 0.25))),
+    const leftFocus = await readFocusColors(page, "pointermove", () =>
+      page.mouse.move(...inspectPoint),
     );
+    await checkCardPosition(page, inspectPoint);
     assert.ok(
-      leftFocus[0] > 0 && leftFocus[1] === 0,
-      "only the picked human base retains pigment",
+      leftFocus.every((n) => n > 0),
+      "the picked human base and its aligned counterpart retain pigment: " +
+        leftFocus,
     );
     const rightFocus = await readFocusColors(page, "pointermove", async () =>
       page.mouse.move(...(await rungPoint(page, 1, 65, 0.25))),
     );
     assert.ok(
-      rightFocus[1] > 0 && rightFocus[0] === 0,
-      "focus follows the picked bonobo base",
+      rightFocus.every((n) => n > 0),
+      "the picked bonobo base and its aligned counterpart retain pigment: " +
+        rightFocus,
     );
     const restored = await readFocusColors(page, "pointermove", () =>
       page.mouse.move(2, 2),
@@ -415,10 +440,15 @@ try {
     const atomFocus = await readFocusColors(page, "pointerup", () =>
       page.mouse.click(...atom),
     );
-    assert.equal(
-      atomFocus[0],
-      0,
-      "the other atomic model is neutral during inspection",
+    assert.ok(atomFocus[1] > 0, "the picked atom keeps its element color");
+    assert.ok(
+      await page.locator(".strand-base-tag").evaluateAll((tags) =>
+        tags.every((tag) => {
+          const rect = tag.getBoundingClientRect();
+          return rect.width > 0 && getComputedStyle(tag).opacity === "1";
+        }),
+      ),
+      "both aligned letters stay marked even when a bond or atom is hidden by the helix",
     );
     await readPair(page, 56);
     assert.match(
@@ -476,10 +506,11 @@ try {
         mobile.touchscreen.tap(...point),
       );
       assert.ok(
-        tapFocus[0] > 0 && tapFocus[1] === 0,
-        "software picking also isolates a single colored feature",
+        tapFocus.every((n) => n > 0),
+        "software picking also keeps the linked features colored: " + tapFocus,
       );
       await readPair(mobile, 47);
+      await checkCardPosition(mobile, point);
       assert.ok(await mobile.locator("#strand-info").isVisible());
       await setRepresentation(mobile, "Atoms");
       await readPair(mobile, 47);

@@ -27,7 +27,7 @@ images = {p.stem: "data:image/svg+xml;base64," + base64.b64encode(p.read_bytes()
 strand_code = strand_code.replace('import { strandNames, strandCatalog } from "./species.js";', species_code)
 strand_code = "const animalImages = " + json.dumps(images, sort_keys=True) + ";\n" + strand_code.replace('src/species/${key}.svg', '${animalImages[key]}')
 reference_code = (ROOT / "src/reference.js").read_text().replace("export const ", "const ").replace("export function ", "function ")
-strand_code = strand_code.replace('import { alignedReferences, compareBases } from "./reference.js";', '')
+strand_code = strand_code.replace('import { alignedReferences, compareBases, complement } from "./reference.js";', '')
 strand_code = reference_code + "\n" + scene_code + "\n" + strand_code.replace("export function ", "function ")
 code = (ROOT / 'src/geometry.js').read_text().replace('export function ', 'function ')
 app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",

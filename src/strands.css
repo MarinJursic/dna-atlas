@@ -1,5 +1,5 @@
 body[data-page="strands"] {
-  background: #fafbf9;
+  background: #fff;
 }
 body[data-page="strands"] main {
   width: 100%;
@@ -15,6 +15,11 @@ body[data-page="strands"],
   --sans: Manrope, Arial, sans-serif;
   --mono: Manrope, Arial, sans-serif;
   --serif: Sora, Manrope, Arial, sans-serif;
+  --strand-ink: #0f172a;
+  --strand-strong: #020617;
+  --strand-muted: #475569;
+  --strand-line: rgb(15 23 42 / 8%);
+  -webkit-font-smoothing: antialiased;
 }
 .strand-room {
   position: relative;
@@ -25,9 +30,12 @@ body[data-page="strands"],
   min-height: 290px;
   overflow: hidden;
   font-family: var(--sans);
-  color: #18202a;
-  background-color: #f8f8f4;
-  background-image: radial-gradient(ellipse at 50% 42%, #fdfcf8, #f5f5ee 92%);
+  color: var(--strand-ink);
+  background:
+    radial-gradient(circle at 50% 42%, rgb(112 163 215 / 9%), transparent 28%),
+    linear-gradient(rgb(15 23 42 / 4.05%) 1px, transparent 1px) 0 0 / 78px 78px,
+    linear-gradient(90deg, rgb(15 23 42 / 4.05%) 1px, transparent 1px) 0 0 / 78px 78px,
+    #fff;
 }
 .strand-stage,
 .strand-canvas,
@@ -77,8 +85,8 @@ body[data-page="strands"],
   z-index: 1;
   width: min(227px, calc(100% - 24px));
   padding: 14px 16px;
-  color: #333731;
-  background: #fffffcf7;
+  color: var(--strand-ink);
+  background: rgb(255 255 255 / 97%);
   border: 0;
   border-radius: 14px;
   box-shadow: 0 4px 18px #373c3110;
@@ -96,7 +104,7 @@ body[data-page="strands"],
 .strand-info-head,
 .strand-key {
   justify-content: space-between;
-  color: #575e54;
+  color: var(--strand-muted);
   font: 500 11px/1.35 var(--sans);
 }
 #strand-index {
@@ -107,7 +115,7 @@ body[data-page="strands"],
   display: grid;
   padding-top: 9px;
   margin-top: 9px;
-  border-top: 1px solid #e1e2d9;
+  border-top: 1px solid var(--strand-line);
 }
 .strand-location > span {
   font-size: 12px;
@@ -119,7 +127,7 @@ body[data-page="strands"],
 }
 .strand-location small {
   font: 400 10px/1.4 var(--mono);
-  color: #5a6258;
+  color: var(--strand-muted);
 }
 .strand-dock-copy > span,
 .strand-form label,
@@ -129,7 +137,7 @@ body[data-page="strands"],
   font: 600 10px/1.35 var(--sans);
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: #505967;
+  color: var(--strand-muted);
 }
 .strand-readouts output {
   font: 500 13px/1.5 var(--mono);
@@ -144,7 +152,7 @@ body[data-page="strands"],
   border: 0;
   border-radius: 40px;
   overflow: hidden;
-  background: #fffffcf7;
+  background: rgb(255 255 255 / 97%);
   box-shadow:
     0 6px 30px #30332813,
     0 1px 3px #30332810;
@@ -189,7 +197,7 @@ body[data-page="strands"],
 .strand-mark {
   width: 27px;
   height: 30px;
-  color: #333d47;
+  color: var(--strand-ink);
   flex: none;
 }
 .strand-dock-copy {
@@ -205,7 +213,7 @@ body[data-page="strands"],
 }
 .strand-menu-icon {
   margin-left: auto;
-  color: #545a50;
+  color: var(--strand-muted);
   display: grid;
   place-items: center;
   width: 30px;
@@ -222,7 +230,7 @@ body[data-page="strands"],
   box-sizing: border-box;
   overflow: auto;
   background: #fff;
-  color: #17202a;
+  color: var(--strand-strong);
   padding: 20px 24px;
   border: 0;
   border-radius: 23px;
@@ -231,7 +239,7 @@ body[data-page="strands"],
   margin: 0 auto;
 }
 #strand-picker::backdrop {
-  background: #e8e8e48f;
+  background: rgb(226 232 240 / 56%);
   backdrop-filter: blur(3px);
 }
 .strand-dialog-head,
@@ -349,7 +357,7 @@ body[data-page="strands"],
 #strand-done {
   min-height: 44px;
   border: 0;
-  background: #18202a;
+  background: var(--strand-strong);
   color: white;
   padding: 0 18px;
   font: 500 14px var(--sans);
@@ -384,8 +392,8 @@ body[data-page="strands"],
   z-index: 1000;
   display: grid;
   place-items: center;
-  background: #f8f8f4;
-  color: #33382e;
+  background: #fff;
+  color: var(--strand-strong);
 }
 body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   visibility: hidden;
@@ -393,12 +401,11 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 .load-instrument {
   display: grid;
   justify-items: center;
-  gap: 18px;
 }
 .load-dial {
   display: grid;
   place-items: center;
-  width: clamp(110px, 10vw, 138px);
+  width: 144px;
   aspect-ratio: 1;
 }
 .load-dial > * {
@@ -407,43 +414,35 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 .load-dial svg {
   width: 100%;
 }
-.load-ticks {
-  stroke: #bfbeb1;
-  stroke-width: 2;
-  stroke-dasharray: 0.13 0.87;
-}
 .load-track {
-  stroke: #d7d8cd;
-  stroke-width: 1;
+  stroke: rgb(15 23 42 / 8%);
+  stroke-width: 1.5;
 }
 .load-arc {
-  stroke: #945d43;
-  stroke-width: 1.8;
-  stroke-dasharray: 100;
+  stroke: rgb(15 23 42 / 88%);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
   stroke-dashoffset: 100;
 }
 .load-count {
   display: flex;
   align-items: baseline;
-  gap: 2px;
-  font: 400 42px/1 var(--serif);
-  font-variant-numeric: tabular-nums;
+  gap: 4px;
+  font: 400 30px/36px var(--serif);
+  letter-spacing: -0.05em;
 }
 .load-count small {
-  font: 400 12px var(--mono);
-  color: #69705f;
-}
-.load-label {
-  font: 500 10px/1.3 var(--sans);
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
+  font: inherit;
+  font-size: 16px;
+  color: #94a3b8;
 }
 #atlas-loader.load-leaving {
   pointer-events: none;
 }
 .load-leaving .load-instrument {
   opacity: 0;
-  transition: opacity 170ms ease-out;
+  transition: opacity 240ms ease-out;
 }
 .load-error,
 #atlas-loader[data-failed] .load-instrument {
@@ -497,7 +496,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   }
   .strand-info.following {
     transition:
-      transform 105ms var(--settle),
+      transform 65ms ease-out,
       opacity 120ms ease-out;
   }
   @starting-style {
@@ -568,7 +567,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   font: 600 10px/1.35 var(--sans);
   text-transform: uppercase;
   letter-spacing: 0.13em;
-  color: #505967;
+  color: var(--strand-muted);
 }
 .strand-switch {
   display: flex;
@@ -624,7 +623,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   padding: 8px 11px 9px;
   border: 0;
   background: transparent;
-  color: #33392f;
+  color: var(--strand-ink);
 }
 .strand-identity:last-child {
   text-align: right;
@@ -640,14 +639,15 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 .strand-info {
   box-sizing: border-box;
-  width: min(247px, calc(100% - 24px));
+  width: min(238px, calc(100% - 24px));
+  border: 1px solid var(--strand-line);
   padding: 13px 15px 11px;
-  box-shadow: 0 7px 25px #313c2f14;
+  box-shadow: 0 7px 25px rgb(15 23 42 / 12%);
 }
 #strand-agreement {
   display: block;
   margin-top: 5px;
-  color: #3a3f34;
+  color: var(--strand-strong);
   font: 550 19px/1.23 var(--serif);
 }
 .strand-location {
@@ -663,7 +663,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 .strand-location > small {
   grid-column: 1 / -1;
-  color: #606555;
+  color: var(--strand-muted);
 }
 .strand-letters {
   grid-column: 1 / -1;
@@ -672,7 +672,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   margin: 4px 0 0;
   text-align: center;
   font: 400 15px/1.7 var(--mono);
-  color: #575d52;
+  color: var(--strand-muted);
 }
 .strand-letters span {
   border: 0;
@@ -686,7 +686,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 #strand-reading {
   font: 400 10px/1.5 var(--sans);
-  color: #555b50;
+  color: var(--strand-muted);
   margin: 8px 0 0;
 }
 .strand-differences {
@@ -698,7 +698,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 #strand-summary {
   font: 500 11px/1.4 var(--sans);
-  color: #53594e;
+  color: var(--strand-muted);
 }
 #strand-next-difference {
   min-height: 34px;
@@ -722,14 +722,14 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-identity {
     padding: 5px 8px;
     gap: 3px;
-    background: rgb(249 248 243 / 95%);
+    background: rgb(255 255 255 / 95%);
     border-radius: 5px;
   }
   .strand-identity small {
     font-size: 9px;
   }
   .strand-info {
-    width: min(245px, calc(100% - 24px));
+    width: min(222px, calc(100% - 24px));
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -772,10 +772,10 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  background: #fffdf6f5;
-  color: #694730;
-  border: 0;
-  box-shadow: 0 1px 6px #4e45382a;
+  background: #fff;
+  color: var(--strand-strong);
+  border: 1.5px solid var(--base-tag-color, #64748b);
+  box-shadow: 0 1px 6px rgb(15 23 42 / 12%);
   border-radius: 50%;
   font: 500 13px/1 var(--mono);
   opacity: 0;
@@ -817,7 +817,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   grid-row: 2;
 }
 .strand-dock-copy > span {
-  color: #555b53;
+  color: var(--strand-muted);
   font: 550 11px/1.2 var(--sans);
   letter-spacing: 0;
   text-transform: none;
@@ -838,10 +838,10 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   min-width: 0;
   border-radius: 12px;
   padding-right: 5px;
-  background: #f4f4ef;
+  background: #f8fafc;
 }
 .species-slot.editing {
-  background: #eaece3;
+  background: #e2e8f0;
 }
 .species-slot select {
   font: 650 13px var(--sans);
@@ -856,7 +856,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 #strand-swap {
   background: transparent;
   border: 0;
-  color: #55594f;
+  color: var(--strand-muted);
   border-radius: 8px;
   min-height: 44px;
 }
@@ -881,7 +881,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 .strand-direction {
   padding: 0;
   font: 550 11px/1.4 var(--sans);
-  color: #555b53;
+  color: var(--strand-muted);
   text-transform: none;
   letter-spacing: 0.01em;
 }
@@ -908,10 +908,10 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   height: 32px;
 }
 .species-gallery button:enabled:hover {
-  background: #f5f5f0;
+  background: #f1f5f9;
 }
 .species-gallery button[aria-pressed="true"] {
-  background: #eaece3;
+  background: #e2e8f0;
 }
 .species-gallery button:disabled {
   opacity: 0.55;

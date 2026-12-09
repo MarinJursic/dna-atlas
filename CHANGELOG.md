@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.11.0 · Linked inspection
+
+- Hover or tap to color the picked feature and the feature at the aligned position. Both DNA letters stay visible, and the card opens beside the inspection point.
+- Spiral uses slimmer backbones and bases. The viewer adopts Cortex’s white grid, dark text, Sora and Manrope, and its black loading ring.
+
 ## 2.10.1 · High-resolution Spiral
 
 - Spiral draws at the display’s pixel density within an eight-megapixel budget. The desktop still and seven-second film are captured at 3840 × 2160.

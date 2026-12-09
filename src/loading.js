@@ -16,6 +16,7 @@ export function createAtlasLoader() {
     displayed = value;
     number.textContent = Math.round(value);
     arc.style.strokeDashoffset = String(100 - value);
+    arc.style.strokeLinecap = value >= 99.9 ? "butt" : "round";
   }
 
   function remove() {
@@ -36,8 +37,8 @@ export function createAtlasLoader() {
     }
     curtain.classList.add("load-leaving");
     const lift = curtain.animate(
-      [{ transform: "translateY(0)" }, { transform: "translateY(-101%)" }],
-      { duration: 640, easing: "cubic-bezier(.65,0,.24,1)", fill: "forwards" },
+      [{ transform: "translateY(0)" }, { transform: "translateY(-105%)" }],
+      { duration: 1700, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" },
     );
     lift.finished.then(remove, remove);
   }
@@ -55,7 +56,7 @@ export function createAtlasLoader() {
     const from = displayed,
       start = performance.now();
     function tick(time) {
-      const t = Math.min(1, Math.max(0, (time - start) / 240));
+      const t = Math.min(1, Math.max(0, (time - start) / 480));
       display(t === 1 ? target : from + (target - from) * (1 - (1 - t) ** 3));
       if (t < 1) frame = requestAnimationFrame(tick);
       else if (ready) reveal();

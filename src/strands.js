@@ -1,4 +1,4 @@
-import { alignedReferences, compareBases } from "./reference.js";
+import { alignedReferences, compareBases, complement } from "./reference.js";
 import { makeStrandScene, sceneColors, elementColors } from "./strand-scene.js";
 import { strandNames, strandCatalog } from "./species.js";
 const speciesArt = (key) =>
@@ -146,9 +146,6 @@ export function mountStrands(
       const values = coordinates(probe.index);
       const h = aligned[0][probe.index],
         a = aligned[1][probe.index];
-      tags.forEach((tag, side) => {
-        tag.textContent = aligned[side][probe.index];
-      });
       el("#strand-agreement").textContent = compareBases(h, a);
       const strips = [el("#strand-human-letters"), el("#strand-ape-letters")];
       strips.forEach((strip, side) => {
@@ -180,7 +177,19 @@ export function mountStrands(
     const w = stage.clientWidth,
       h = stage.clientHeight;
     const scale = scene.dimensions().scale;
+    const complementary =
+      probe.half != null &&
+      probe.half !== Number(probe.side === 1 && record.strand === "-");
     tags.forEach((tag, side) => {
+      const reading = aligned[side][probe.index];
+      const letter = complementary ? complement(reading) : reading;
+      if (tag.textContent !== letter) {
+        tag.textContent = letter;
+        tag.style.setProperty(
+          "--base-tag-color",
+          sceneColors["ACGT".indexOf(letter)] || "#64748b",
+        );
+      }
       const px = bounded(
         points[side][0] + (side ? -1 : 1) * scale * 0.96,
         17,
@@ -189,22 +198,25 @@ export function mountStrands(
       const py = bounded(points[side][1], 16, h - 16);
       tag.style.transform = `translate3d(${px}px, ${py}px, 0)`;
     });
-    const [x, y] = points[probe.side];
-    const left = probe.side
-      ? x + scene.dimensions().scale * 1.25
-      : x - scene.dimensions().scale * 1.25 - card.offsetWidth;
-    const compact = w < 700;
-    const top = compact
-      ? y < h / 2
-        ? h - card.offsetHeight - 132
-        : 14
-      : y - card.offsetHeight / 2;
-    const px = bounded(
-      compact ? (w - card.offsetWidth) / 2 : left,
-      10,
-      w - card.offsetWidth - 10,
-    );
-    const py = bounded(top, 10, h - card.offsetHeight - 10);
+    const [x, y] = (!pin && pointer) || points[probe.side];
+    const inset = 12,
+      gap = 14;
+    const minY = 62,
+      maxY = Math.max(minY, h - card.offsetHeight - 98);
+    const maxX = w - card.offsetWidth - inset;
+    const outward = probe.side ? x + gap : x - gap - card.offsetWidth;
+    const above = y - gap - card.offsetHeight,
+      below = y + gap;
+    const beside = outward >= inset && outward <= maxX;
+    let px = beside ? outward : x - card.offsetWidth / 2;
+    let py = beside ? y - 24 : below <= maxY ? below : above;
+    if (!beside && py < minY) {
+      // Short viewports may have room beside the hit only toward the center.
+      px = probe.side ? x - gap - card.offsetWidth : x + gap;
+      py = y - 24;
+    }
+    px = bounded(px, inset, Math.max(inset, maxX));
+    py = bounded(py, minY, maxY);
     // Keep an inspected pair attached to its helix when switching sides or windows.
     card.classList.toggle(
       "following",
@@ -221,15 +233,17 @@ export function mountStrands(
     points = scene.render(offset, record.strand === "-", angle, getInfo());
   }
   function inspect(next) {
+    if (pin) return;
     if (
-      pin ||
-      (next?.index === hover?.index &&
-        next?.side === hover?.side &&
-        next?.feature === hover?.feature &&
-        next?.component === hover?.component &&
-        next?.atom === hover?.atom)
-    )
+      next?.index === hover?.index &&
+      next?.side === hover?.side &&
+      next?.feature === hover?.feature &&
+      next?.component === hover?.component &&
+      next?.atom === hover?.atom
+    ) {
+      if (next && pointer) showInfo();
       return;
+    }
     hover = next;
     draw();
     showInfo();

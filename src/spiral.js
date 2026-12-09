@@ -93,8 +93,8 @@ export function makeSpiral(model, count, lowDetail = false) {
         const lateral = unit(cross([-p[2] * turn, rise, p[0] * turn], radial));
         const mount = 0.5 + 0.5 * Math.cos(t * 2 * Math.PI);
         const row = profile.map(([x, y], j) => {
-          const u = 0.053 + 0.012 * mount,
-            v = 0.096 + 0.022 * mount;
+          const u = 0.046 + 0.01 * mount,
+            v = 0.071 + 0.019 * mount;
           const prev = profile[(j + profile.length - 1) % profile.length],
             next = profile[(j + 1) % profile.length];
           const n = unit(
@@ -217,9 +217,9 @@ export function makeSpiral(model, count, lowDetail = false) {
       );
       const drawBase = (names) =>
         plate(
-          ring(names).map((p) => mix(ringCenter, p, 1.14)),
+          ring(names).map((p) => mix(ringCenter, p, 1.08)),
           base,
-          0.032,
+          0.026,
           true,
         );
       drawBase(six);
@@ -282,8 +282,14 @@ export function makeSpiral(model, count, lowDetail = false) {
       return [start, triangles.length - start];
     });
     const edgeFaces = caps.map((cap) => faces.concat(cap));
+    const anchors = [];
+    for (let part = 0; part <= 8; part++) {
+      const points = vertices.filter((_, i) => parts[i] === part);
+      if (points.length) anchors[part] = mean(points);
+    }
     return {
       vertices,
+      anchors,
       parts,
       shades,
       packed,
@@ -317,6 +323,9 @@ export function makeSpiral(model, count, lowDetail = false) {
   const centers = Array.from({ length: count }, (_, i) =>
     rotate(center, Math.cos(i * turn), Math.sin(i * turn), i * rise),
   );
+  function pointAt(point, i) {
+    return rotate(point, Math.cos(i * turn), Math.sin(i * turn), i * rise);
+  }
   function projectStep(shape, i, project) {
     const c = Math.cos(i * turn),
       s = Math.sin(i * turn),
@@ -335,7 +344,8 @@ export function makeSpiral(model, count, lowDetail = false) {
   function hit(shape, i, x, y, project) {
     const points = projectStep(shape, i, project);
     let depth = -Infinity,
-      part = -1;
+      part = -1,
+      point;
     for (const face of shape.facesAt(i)) {
       const a = points[face[0]];
       for (let j = 1; j < face.length - 1; j++) {
@@ -354,16 +364,24 @@ export function makeSpiral(model, count, lowDetail = false) {
         if (z > depth) {
           depth = z;
           part = shape.parts[face[0]];
+          const origin = shape.vertices[face[0]];
+          point = origin.map(
+            (p, k) =>
+              p +
+              u * (shape.vertices[face[j]][k] - p) +
+              v * (shape.vertices[face[j + 1]][k] - p),
+          );
         }
       }
     }
-    return { depth, part };
+    return { depth, part, point: point && pointAt(point, i) };
   }
   return {
     packed: new Float32Array(packed),
     indices: new Uint16Array(indices),
     forBase,
     centers,
+    pointAt,
     projectStep,
     hit,
   };
@@ -630,7 +648,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
-    draw(d, side, offset, selected, yaw, lo, hi, letters, inspection) {
+    draw(d, side, offset, selected, yaw, lo, hi, letters, feature) {
       gl.uniform2f(u.center, d.centers[side], d.mid);
       gl.uniform1f(u.yaw, yaw);
       gl.uniform1f(u.offsetHeight, offset * model.rise);
@@ -638,7 +656,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
         u.reach,
         Math.max(offset - lo, hi - offset) * model.rise + 0.25,
       );
-      gl.uniform1f(u.feature, inspection?.feature ?? -1);
+      gl.uniform1f(u.feature, feature ?? -1);
       gl.uniform1f(u.hasShadow, shadowsReady ? 1 : 0);
       gl.uniform1i(u.shadowMap, 0);
       function renderSteps(lightPass) {
@@ -660,11 +678,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
             );
             gl.uniform1f(
               u.focus,
-              inspection
-                ? side === inspection.side && i === selected
-                  ? 2
-                  : 1
-                : 0,
+              feature === null ? 0 : i === selected ? 2 : 1,
             );
           }
           gl.drawElements(

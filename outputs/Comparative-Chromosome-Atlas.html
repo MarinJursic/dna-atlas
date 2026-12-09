@@ -2216,7 +2216,7 @@ body.match-focused .skip,
 </style>
   <style>
 body[data-page="strands"] {
-  background: #fafbf9;
+  background: #fff;
 }
 body[data-page="strands"] main {
   width: 100%;
@@ -2232,6 +2232,11 @@ body[data-page="strands"],
   --sans: Manrope, Arial, sans-serif;
   --mono: Manrope, Arial, sans-serif;
   --serif: Sora, Manrope, Arial, sans-serif;
+  --strand-ink: #0f172a;
+  --strand-strong: #020617;
+  --strand-muted: #475569;
+  --strand-line: rgb(15 23 42 / 8%);
+  -webkit-font-smoothing: antialiased;
 }
 .strand-room {
   position: relative;
@@ -2242,9 +2247,12 @@ body[data-page="strands"],
   min-height: 290px;
   overflow: hidden;
   font-family: var(--sans);
-  color: #18202a;
-  background-color: #f8f8f4;
-  background-image: radial-gradient(ellipse at 50% 42%, #fdfcf8, #f5f5ee 92%);
+  color: var(--strand-ink);
+  background:
+    radial-gradient(circle at 50% 42%, rgb(112 163 215 / 9%), transparent 28%),
+    linear-gradient(rgb(15 23 42 / 4.05%) 1px, transparent 1px) 0 0 / 78px 78px,
+    linear-gradient(90deg, rgb(15 23 42 / 4.05%) 1px, transparent 1px) 0 0 / 78px 78px,
+    #fff;
 }
 .strand-stage,
 .strand-canvas,
@@ -2294,8 +2302,8 @@ body[data-page="strands"],
   z-index: 1;
   width: min(227px, calc(100% - 24px));
   padding: 14px 16px;
-  color: #333731;
-  background: #fffffcf7;
+  color: var(--strand-ink);
+  background: rgb(255 255 255 / 97%);
   border: 0;
   border-radius: 14px;
   box-shadow: 0 4px 18px #373c3110;
@@ -2313,7 +2321,7 @@ body[data-page="strands"],
 .strand-info-head,
 .strand-key {
   justify-content: space-between;
-  color: #575e54;
+  color: var(--strand-muted);
   font: 500 11px/1.35 var(--sans);
 }
 #strand-index {
@@ -2324,7 +2332,7 @@ body[data-page="strands"],
   display: grid;
   padding-top: 9px;
   margin-top: 9px;
-  border-top: 1px solid #e1e2d9;
+  border-top: 1px solid var(--strand-line);
 }
 .strand-location > span {
   font-size: 12px;
@@ -2336,7 +2344,7 @@ body[data-page="strands"],
 }
 .strand-location small {
   font: 400 10px/1.4 var(--mono);
-  color: #5a6258;
+  color: var(--strand-muted);
 }
 .strand-dock-copy > span,
 .strand-form label,
@@ -2346,7 +2354,7 @@ body[data-page="strands"],
   font: 600 10px/1.35 var(--sans);
   letter-spacing: 0.13em;
   text-transform: uppercase;
-  color: #505967;
+  color: var(--strand-muted);
 }
 .strand-readouts output {
   font: 500 13px/1.5 var(--mono);
@@ -2361,7 +2369,7 @@ body[data-page="strands"],
   border: 0;
   border-radius: 40px;
   overflow: hidden;
-  background: #fffffcf7;
+  background: rgb(255 255 255 / 97%);
   box-shadow:
     0 6px 30px #30332813,
     0 1px 3px #30332810;
@@ -2406,7 +2414,7 @@ body[data-page="strands"],
 .strand-mark {
   width: 27px;
   height: 30px;
-  color: #333d47;
+  color: var(--strand-ink);
   flex: none;
 }
 .strand-dock-copy {
@@ -2422,7 +2430,7 @@ body[data-page="strands"],
 }
 .strand-menu-icon {
   margin-left: auto;
-  color: #545a50;
+  color: var(--strand-muted);
   display: grid;
   place-items: center;
   width: 30px;
@@ -2439,7 +2447,7 @@ body[data-page="strands"],
   box-sizing: border-box;
   overflow: auto;
   background: #fff;
-  color: #17202a;
+  color: var(--strand-strong);
   padding: 20px 24px;
   border: 0;
   border-radius: 23px;
@@ -2448,7 +2456,7 @@ body[data-page="strands"],
   margin: 0 auto;
 }
 #strand-picker::backdrop {
-  background: #e8e8e48f;
+  background: rgb(226 232 240 / 56%);
   backdrop-filter: blur(3px);
 }
 .strand-dialog-head,
@@ -2566,7 +2574,7 @@ body[data-page="strands"],
 #strand-done {
   min-height: 44px;
   border: 0;
-  background: #18202a;
+  background: var(--strand-strong);
   color: white;
   padding: 0 18px;
   font: 500 14px var(--sans);
@@ -2601,8 +2609,8 @@ body[data-page="strands"],
   z-index: 1000;
   display: grid;
   place-items: center;
-  background: #f8f8f4;
-  color: #33382e;
+  background: #fff;
+  color: var(--strand-strong);
 }
 body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   visibility: hidden;
@@ -2610,12 +2618,11 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 .load-instrument {
   display: grid;
   justify-items: center;
-  gap: 18px;
 }
 .load-dial {
   display: grid;
   place-items: center;
-  width: clamp(110px, 10vw, 138px);
+  width: 144px;
   aspect-ratio: 1;
 }
 .load-dial > * {
@@ -2624,43 +2631,35 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 .load-dial svg {
   width: 100%;
 }
-.load-ticks {
-  stroke: #bfbeb1;
-  stroke-width: 2;
-  stroke-dasharray: 0.13 0.87;
-}
 .load-track {
-  stroke: #d7d8cd;
-  stroke-width: 1;
+  stroke: rgb(15 23 42 / 8%);
+  stroke-width: 1.5;
 }
 .load-arc {
-  stroke: #945d43;
-  stroke-width: 1.8;
-  stroke-dasharray: 100;
+  stroke: rgb(15 23 42 / 88%);
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-dasharray: 100 100;
   stroke-dashoffset: 100;
 }
 .load-count {
   display: flex;
   align-items: baseline;
-  gap: 2px;
-  font: 400 42px/1 var(--serif);
-  font-variant-numeric: tabular-nums;
+  gap: 4px;
+  font: 400 30px/36px var(--serif);
+  letter-spacing: -0.05em;
 }
 .load-count small {
-  font: 400 12px var(--mono);
-  color: #69705f;
-}
-.load-label {
-  font: 500 10px/1.3 var(--sans);
-  text-transform: uppercase;
-  letter-spacing: 0.16em;
+  font: inherit;
+  font-size: 16px;
+  color: #94a3b8;
 }
 #atlas-loader.load-leaving {
   pointer-events: none;
 }
 .load-leaving .load-instrument {
   opacity: 0;
-  transition: opacity 170ms ease-out;
+  transition: opacity 240ms ease-out;
 }
 .load-error,
 #atlas-loader[data-failed] .load-instrument {
@@ -2714,7 +2713,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   }
   .strand-info.following {
     transition:
-      transform 105ms var(--settle),
+      transform 65ms ease-out,
       opacity 120ms ease-out;
   }
   @starting-style {
@@ -2785,7 +2784,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   font: 600 10px/1.35 var(--sans);
   text-transform: uppercase;
   letter-spacing: 0.13em;
-  color: #505967;
+  color: var(--strand-muted);
 }
 .strand-switch {
   display: flex;
@@ -2841,7 +2840,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   padding: 8px 11px 9px;
   border: 0;
   background: transparent;
-  color: #33392f;
+  color: var(--strand-ink);
 }
 .strand-identity:last-child {
   text-align: right;
@@ -2857,14 +2856,15 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 .strand-info {
   box-sizing: border-box;
-  width: min(247px, calc(100% - 24px));
+  width: min(238px, calc(100% - 24px));
+  border: 1px solid var(--strand-line);
   padding: 13px 15px 11px;
-  box-shadow: 0 7px 25px #313c2f14;
+  box-shadow: 0 7px 25px rgb(15 23 42 / 12%);
 }
 #strand-agreement {
   display: block;
   margin-top: 5px;
-  color: #3a3f34;
+  color: var(--strand-strong);
   font: 550 19px/1.23 var(--serif);
 }
 .strand-location {
@@ -2880,7 +2880,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 .strand-location > small {
   grid-column: 1 / -1;
-  color: #606555;
+  color: var(--strand-muted);
 }
 .strand-letters {
   grid-column: 1 / -1;
@@ -2889,7 +2889,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   margin: 4px 0 0;
   text-align: center;
   font: 400 15px/1.7 var(--mono);
-  color: #575d52;
+  color: var(--strand-muted);
 }
 .strand-letters span {
   border: 0;
@@ -2903,7 +2903,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 #strand-reading {
   font: 400 10px/1.5 var(--sans);
-  color: #555b50;
+  color: var(--strand-muted);
   margin: 8px 0 0;
 }
 .strand-differences {
@@ -2915,7 +2915,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 #strand-summary {
   font: 500 11px/1.4 var(--sans);
-  color: #53594e;
+  color: var(--strand-muted);
 }
 #strand-next-difference {
   min-height: 34px;
@@ -2939,14 +2939,14 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-identity {
     padding: 5px 8px;
     gap: 3px;
-    background: rgb(249 248 243 / 95%);
+    background: rgb(255 255 255 / 95%);
     border-radius: 5px;
   }
   .strand-identity small {
     font-size: 9px;
   }
   .strand-info {
-    width: min(245px, calc(100% - 24px));
+    width: min(222px, calc(100% - 24px));
   }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -2989,10 +2989,10 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   display: grid;
   place-items: center;
   box-sizing: border-box;
-  background: #fffdf6f5;
-  color: #694730;
-  border: 0;
-  box-shadow: 0 1px 6px #4e45382a;
+  background: #fff;
+  color: var(--strand-strong);
+  border: 1.5px solid var(--base-tag-color, #64748b);
+  box-shadow: 0 1px 6px rgb(15 23 42 / 12%);
   border-radius: 50%;
   font: 500 13px/1 var(--mono);
   opacity: 0;
@@ -3034,7 +3034,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   grid-row: 2;
 }
 .strand-dock-copy > span {
-  color: #555b53;
+  color: var(--strand-muted);
   font: 550 11px/1.2 var(--sans);
   letter-spacing: 0;
   text-transform: none;
@@ -3055,10 +3055,10 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   min-width: 0;
   border-radius: 12px;
   padding-right: 5px;
-  background: #f4f4ef;
+  background: #f8fafc;
 }
 .species-slot.editing {
-  background: #eaece3;
+  background: #e2e8f0;
 }
 .species-slot select {
   font: 650 13px var(--sans);
@@ -3073,7 +3073,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 #strand-swap {
   background: transparent;
   border: 0;
-  color: #55594f;
+  color: var(--strand-muted);
   border-radius: 8px;
   min-height: 44px;
 }
@@ -3098,7 +3098,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 .strand-direction {
   padding: 0;
   font: 550 11px/1.4 var(--sans);
-  color: #555b53;
+  color: var(--strand-muted);
   text-transform: none;
   letter-spacing: 0.01em;
 }
@@ -3125,10 +3125,10 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   height: 32px;
 }
 .species-gallery button:enabled:hover {
-  background: #f5f5f0;
+  background: #f1f5f9;
 }
 .species-gallery button[aria-pressed="true"] {
-  background: #eaece3;
+  background: #e2e8f0;
 }
 .species-gallery button:disabled {
   opacity: 0.55;
@@ -3169,10 +3169,9 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   <div id="atlas-loader">
     <div class="load-instrument" role="progressbar" aria-label="Loading chromosome atlas" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
       <div class="load-dial" aria-hidden="true">
-        <svg viewBox="0 0 128 128" fill="none"><circle class="load-ticks" cx="64" cy="64" r="59" pathLength="60"/><circle class="load-track" cx="64" cy="64" r="51"/><circle class="load-arc" cx="64" cy="64" r="51" pathLength="100" transform="rotate(-90 64 64)"/></svg>
+        <svg viewBox="0 0 120 120" fill="none"><circle class="load-track" cx="60" cy="60" r="44"/><circle class="load-arc" cx="60" cy="60" r="44" pathLength="100" transform="rotate(-90 60 60)"/></svg>
         <span class="load-count"><span class="load-number">0</span><small>%</small></span>
       </div>
-      <span class="load-label" aria-hidden="true">Chromosome atlas</span>
     </div>
     <div class="load-error" role="alert"><p>The atlas couldn’t open.</p><a href="">Try again</a></div>
   </div>
@@ -3663,6 +3662,7 @@ function createAtlasLoader() {
     displayed = value;
     number.textContent = Math.round(value);
     arc.style.strokeDashoffset = String(100 - value);
+    arc.style.strokeLinecap = value >= 99.9 ? "butt" : "round";
   }
 
   function remove() {
@@ -3683,8 +3683,8 @@ function createAtlasLoader() {
     }
     curtain.classList.add("load-leaving");
     const lift = curtain.animate(
-      [{ transform: "translateY(0)" }, { transform: "translateY(-101%)" }],
-      { duration: 640, easing: "cubic-bezier(.65,0,.24,1)", fill: "forwards" },
+      [{ transform: "translateY(0)" }, { transform: "translateY(-105%)" }],
+      { duration: 1700, easing: "cubic-bezier(.22,1,.36,1)", fill: "forwards" },
     );
     lift.finished.then(remove, remove);
   }
@@ -3702,7 +3702,7 @@ function createAtlasLoader() {
     const from = displayed,
       start = performance.now();
     function tick(time) {
-      const t = Math.min(1, Math.max(0, (time - start) / 240));
+      const t = Math.min(1, Math.max(0, (time - start) / 480));
       display(t === 1 ? target : from + (target - from) * (1 - (1 - t) ** 3));
       if (t < 1) frame = requestAnimationFrame(tick);
       else if (ready) reveal();
@@ -4193,8 +4193,8 @@ function makeSpiral(model, count, lowDetail = false) {
         const lateral = unit(cross([-p[2] * turn, rise, p[0] * turn], radial));
         const mount = 0.5 + 0.5 * Math.cos(t * 2 * Math.PI);
         const row = profile.map(([x, y], j) => {
-          const u = 0.053 + 0.012 * mount,
-            v = 0.096 + 0.022 * mount;
+          const u = 0.046 + 0.01 * mount,
+            v = 0.071 + 0.019 * mount;
           const prev = profile[(j + profile.length - 1) % profile.length],
             next = profile[(j + 1) % profile.length];
           const n = unit(
@@ -4317,9 +4317,9 @@ function makeSpiral(model, count, lowDetail = false) {
       );
       const drawBase = (names) =>
         plate(
-          ring(names).map((p) => mix(ringCenter, p, 1.14)),
+          ring(names).map((p) => mix(ringCenter, p, 1.08)),
           base,
-          0.032,
+          0.026,
           true,
         );
       drawBase(six);
@@ -4382,8 +4382,14 @@ function makeSpiral(model, count, lowDetail = false) {
       return [start, triangles.length - start];
     });
     const edgeFaces = caps.map((cap) => faces.concat(cap));
+    const anchors = [];
+    for (let part = 0; part <= 8; part++) {
+      const points = vertices.filter((_, i) => parts[i] === part);
+      if (points.length) anchors[part] = mean(points);
+    }
     return {
       vertices,
+      anchors,
       parts,
       shades,
       packed,
@@ -4417,6 +4423,9 @@ function makeSpiral(model, count, lowDetail = false) {
   const centers = Array.from({ length: count }, (_, i) =>
     rotate(center, Math.cos(i * turn), Math.sin(i * turn), i * rise),
   );
+  function pointAt(point, i) {
+    return rotate(point, Math.cos(i * turn), Math.sin(i * turn), i * rise);
+  }
   function projectStep(shape, i, project) {
     const c = Math.cos(i * turn),
       s = Math.sin(i * turn),
@@ -4435,7 +4444,8 @@ function makeSpiral(model, count, lowDetail = false) {
   function hit(shape, i, x, y, project) {
     const points = projectStep(shape, i, project);
     let depth = -Infinity,
-      part = -1;
+      part = -1,
+      point;
     for (const face of shape.facesAt(i)) {
       const a = points[face[0]];
       for (let j = 1; j < face.length - 1; j++) {
@@ -4454,16 +4464,24 @@ function makeSpiral(model, count, lowDetail = false) {
         if (z > depth) {
           depth = z;
           part = shape.parts[face[0]];
+          const origin = shape.vertices[face[0]];
+          point = origin.map(
+            (p, k) =>
+              p +
+              u * (shape.vertices[face[j]][k] - p) +
+              v * (shape.vertices[face[j + 1]][k] - p),
+          );
         }
       }
     }
-    return { depth, part };
+    return { depth, part, point: point && pointAt(point, i) };
   }
   return {
     packed: new Float32Array(packed),
     indices: new Uint16Array(indices),
     forBase,
     centers,
+    pointAt,
     projectStep,
     hit,
   };
@@ -4730,7 +4748,7 @@ function spiralGL(gl, mesh, model, camera, pigments) {
       gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
-    draw(d, side, offset, selected, yaw, lo, hi, letters, inspection) {
+    draw(d, side, offset, selected, yaw, lo, hi, letters, feature) {
       gl.uniform2f(u.center, d.centers[side], d.mid);
       gl.uniform1f(u.yaw, yaw);
       gl.uniform1f(u.offsetHeight, offset * model.rise);
@@ -4738,7 +4756,7 @@ function spiralGL(gl, mesh, model, camera, pigments) {
         u.reach,
         Math.max(offset - lo, hi - offset) * model.rise + 0.25,
       );
-      gl.uniform1f(u.feature, inspection?.feature ?? -1);
+      gl.uniform1f(u.feature, feature ?? -1);
       gl.uniform1f(u.hasShadow, shadowsReady ? 1 : 0);
       gl.uniform1i(u.shadowMap, 0);
       function renderSteps(lightPass) {
@@ -4760,11 +4778,7 @@ function spiralGL(gl, mesh, model, camera, pigments) {
             );
             gl.uniform1f(
               u.focus,
-              inspection
-                ? side === inspection.side && i === selected
-                  ? 2
-                  : 1
-                : 0,
+              feature === null ? 0 : i === selected ? 2 : 1,
             );
           }
           gl.drawElements(
@@ -4904,18 +4918,53 @@ function molecularGeometry(letters) {
       part,
       occlusion = [0, 0, 0],
       atomName = "",
+      half = 0,
+      bondKey = "",
     ) {
       const feature = shapes.length;
-      shapes.push({ a, b, r, material, part, atomName, feature });
+      shapes.push({
+        a,
+        b,
+        r,
+        material,
+        part,
+        atomName,
+        half,
+        bondKey,
+        feature,
+      });
       for (const q of quad)
         packed.push(...a, ...b, r, material, i, ...q, ...occlusion, feature);
     }
-    function bond(a, b, ma, mb, pa, pb, r) {
-      if (ma === mb && pa === pb) capsule(a, b, r, ma, pa);
+    const halfOf = (j) => Number(j >= m.next[1]);
+    function bond(a, b, ma, mb, pa, pb, r, half, names = []) {
+      const key = names.slice().sort().join("/");
+      if (ma === mb && pa === pb)
+        capsule(a, b, r, ma, pa, undefined, "", half, key);
       else {
         const mid = mix(a, b, 0.5);
-        capsule(a, mid, r, ma, pa);
-        capsule(mid, b, r, mb, pb);
+        capsule(
+          a,
+          mid,
+          r,
+          ma,
+          pa,
+          undefined,
+          "",
+          half,
+          key && key + "/" + names[0],
+        );
+        capsule(
+          mid,
+          b,
+          r,
+          mb,
+          pb,
+          undefined,
+          "",
+          half,
+          key && key + "/" + names[1],
+        );
       }
     }
     for (const [j, k] of m.bonds) {
@@ -4936,6 +4985,8 @@ function molecularGeometry(letters) {
         partAt(j),
         partAt(k),
         0.032,
+        halfOf(j),
+        [m.names[j], m.names[k]],
       );
     }
     for (let j = 0; j < points.length; j++) {
@@ -4950,6 +5001,7 @@ function molecularGeometry(letters) {
         partAt(j),
         adj[j],
         m.names[j],
+        halfOf(j),
       );
     }
     const contactCenters = [];
@@ -4979,6 +5031,7 @@ function molecularGeometry(letters) {
           partAt(j),
           next.m.atoms[k][3],
           0.038,
+          side,
         );
       }
     groups.push(shapes);
@@ -5095,12 +5148,12 @@ function molecularGL(gl, model) {
       gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
-    draw(d, side, offset, selected, yaw, lo, hi, letters, inspection) {
+    draw(d, side, offset, selected, yaw, lo, hi, letters, feature) {
       gl.uniform2f(u.center, d.centers[side], d.mid);
       gl.uniform1f(u.offset, offset);
-      gl.uniform1f(u.selected, side === inspection?.side ? selected : -1);
-      gl.uniform1f(u.element, inspection?.feature ?? -1);
-      gl.uniform1f(u.inspection, inspection ? 1 : 0);
+      gl.uniform1f(u.selected, feature === null ? -1 : selected);
+      gl.uniform1f(u.element, feature ?? -1);
+      gl.uniform1f(u.inspection, feature === null ? 0 : 1);
       gl.uniform1f(u.yaw, yaw);
       gl.drawArrays(
         gl.TRIANGLES,
@@ -5214,7 +5267,7 @@ function makeStrandScene(stage, count, letters) {
       ];
     };
   }
-  function software(side, selected, project, lo, hi, inspection) {
+  function software(side, selected, project, lo, hi, feature) {
     const items = [];
     for (let i = lo; i <= hi; i++)
       for (const g of model.groups[side * count + i]) {
@@ -5226,13 +5279,7 @@ function makeStrandScene(stage, count, letters) {
           b,
           r: g.r * d.scale,
           material: g.material,
-          quiet:
-            inspection &&
-            !(
-              side === inspection.side &&
-              i === selected &&
-              (inspection.feature == null || inspection.feature === g.feature)
-            ),
+          quiet: feature !== null && (i !== selected || feature !== g.feature),
           atom,
           z: (a[2] + b[2]) / 2 + (atom ? g.r * d.scale * 0.35 : 0),
         });
@@ -5264,7 +5311,7 @@ function makeStrandScene(stage, count, letters) {
       }
     }
   }
-  function drawSpiral2D(side, selected, project, lo, hi, inspection) {
+  function drawSpiral2D(side, selected, project, lo, hi, feature) {
     const tiles = [];
     for (let i = lo; i <= hi; i++) {
       const shape = model.forBase(letters[side][i]);
@@ -5289,10 +5336,7 @@ function makeStrandScene(stage, count, letters) {
         const code = "ACGT".indexOf(letters[side][i]);
         const part = shape.parts[f[0]];
         const isBase = part === 1 || part === 2;
-        const active =
-          side === inspection?.side &&
-          i === selected &&
-          (inspection.feature == null || inspection.feature === part);
+        const active = i === selected && feature === part;
         let base = isBase
           ? spiralPigments[code < 0 ? 4 : part === 1 ? code : 3 - code]
           : part === 0 || part === 3
@@ -5300,7 +5344,7 @@ function makeStrandScene(stage, count, letters) {
             : part < 6
               ? [0.8, 0.77, 0.68]
               : [0.55, 0.54, 0.49];
-        if (active && !isBase && inspection.feature != null) base = copper;
+        if (active && !isBase) base = copper;
         // Approximate the studio reflections when WebGL is unavailable.
         const nx = (sign * n[0]) / len,
           ny = (sign * n[1]) / len,
@@ -5327,7 +5371,7 @@ function makeStrandScene(stage, count, letters) {
 
         const color =
           "rgb(" +
-          (inspection && !active ? quietTone(tone) : tone)
+          (feature !== null && !active ? quietTone(tone) : tone)
             .map((v) => Math.round(v * 255))
             .join(",") +
           ")";
@@ -5349,6 +5393,54 @@ function makeStrandScene(stage, count, letters) {
       ctx.fill();
       ctx.stroke();
     }
+  }
+  function alignedFeatures(probe, indices, reverse) {
+    const own = probe.side,
+      other = 1 - own;
+    const features = [null, null];
+    if (mode === "spiral") {
+      const picked = probe.feature ?? (reverse && own ? 2 : 1);
+      const oppositeHalf = [3, 2, 1, 0, 5, 4];
+      features[own] = picked;
+      // The order of Watson–Crick contacts can differ between pairs.
+      const linked =
+        picked >= 6
+          ? reverse && other
+            ? 2
+            : 1
+          : reverse
+            ? oppositeHalf[picked]
+            : picked;
+      const shape = model.forBase(letters[other][indices[other]]);
+      features[other] = shape.anchors[linked] ? linked : linked === 2 ? 3 : 0;
+      const source = model.forBase(letters[own][indices[own]]);
+      if (!source.anchors[picked]) features[own] = picked === 2 ? 3 : 0;
+    } else {
+      const ownGroup = model.groups[own * count + indices[own]];
+      const picked = ownGroup[probe.feature];
+      const half = picked?.half ?? Number(reverse && own === 1);
+      const atomAt = (group, side, name) =>
+        group.find((g) => g.half === side && g.atomName === name);
+      const anchor = (group, side, name) =>
+        atomAt(group, side, name) ?? atomAt(group, side, "C4'");
+      const otherGroup = model.groups[other * count + indices[other]];
+      const otherHalf = reverse ? 1 - half : half;
+      const matching = picked?.atomName
+        ? atomAt(otherGroup, otherHalf, picked.atomName)
+        : picked?.bondKey
+          ? otherGroup.find(
+              (g) => g.half === otherHalf && g.bondKey === picked.bondKey,
+            )
+          : undefined;
+      // A different base may lack the specific atom or bond. Use a shared
+      // landmark in that nucleotide instead of implying exact chemistry.
+      const landmark = picked && picked.part < 3 ? "C4'" : "N1";
+      features[own] = (picked ?? anchor(ownGroup, half, landmark)).feature;
+      features[other] = (
+        matching ?? anchor(otherGroup, otherHalf, landmark)
+      ).feature;
+    }
+    return features;
   }
   function render(offset, reverse, angle, inspection = null) {
     w = stage.clientWidth;
@@ -5375,24 +5467,37 @@ function makeStrandScene(stage, count, letters) {
         c.height = cy;
       }
     }
-    if (inspection && mode === "spiral" && inspection.feature == null)
-      inspection = {
-        ...inspection,
-        feature: reverse && inspection.side ? 2 : 1,
-      };
-    const n = inspection?.index ?? Math.round(offset),
-      offsets = [offset, reverse ? count - 1 - offset : offset],
-      selected = [n, reverse ? count - 1 - n : n];
-    const yaws = [angle, angle + 0.55],
-      cameras = offsets.map((o, i) => camera(i, o, yaws[i]));
-    const points = selected.map((j, i) =>
-      cameras[i](model.centers[j + (mode === "atoms" ? count * i : 0)]),
-    );
+    const n = inspection?.index ?? Math.round(offset);
+    const offsets = [offset, reverse ? count - 1 - offset : offset];
+    const selected = [n, reverse ? count - 1 - n : n];
+    const yaws = [angle, angle + 0.55];
+    const cameras = offsets.map((o, i) => camera(i, o, yaws[i]));
+    const features = inspection
+      ? alignedFeatures(inspection, selected, reverse)
+      : [null, null];
+    const points = selected.map((index, side) => {
+      const group = side * count + index;
+      let point = model.centers[mode === "atoms" ? group : index];
+      if (inspection) {
+        if (mode === "spiral") {
+          const anchor = model.forBase(letters[side][index]).anchors[
+            features[side]
+          ];
+          if (anchor) point = model.pointAt(anchor, index);
+        } else {
+          const shape = model.groups[group][features[side]];
+          if (shape) point = shape.a.map((v, k) => (v + shape.b[k]) / 2);
+        }
+        if (side === inspection.side && inspection.point)
+          point = inspection.point;
+      }
+      return cameras[side](point);
+    });
     frame = { offset, reverse, angle, inspection, offsets, cameras };
     ctx.setTransform(guide.width / w, 0, 0, guide.height / h, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    if (mode === "spiral" && inspection !== null) {
-      ctx.strokeStyle = "#767b776b";
+    if (inspection) {
+      ctx.strokeStyle = "rgba(15, 23, 42, .29)";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(points[0][0], points[0][1]);
@@ -5405,8 +5510,7 @@ function makeStrandScene(stage, count, letters) {
       const reach = Math.ceil(h / (2 * d.spacing * Math.cos(d.lean))) + 4;
       const lo = Math.max(0, Math.floor(v - reach)),
         hi = Math.min(count - 1, Math.ceil(v + reach));
-      const mark =
-        mode === "atoms" && inspection === null ? -1 : selected[side];
+      const mark = selected[side];
       if (active)
         gpu.draw(
           d,
@@ -5417,11 +5521,11 @@ function makeStrandScene(stage, count, letters) {
           lo,
           hi,
           letters[side],
-          inspection,
+          features[side],
         );
       else if (mode === "spiral")
-        drawSpiral2D(side, selected[side], cameras[side], lo, hi, inspection);
-      else software(side, mark, cameras[side], lo, hi, inspection);
+        drawSpiral2D(side, mark, cameras[side], lo, hi, features[side]);
+      else software(side, mark, cameras[side], lo, hi, features[side]);
     });
     return points;
   }
@@ -5454,7 +5558,11 @@ function makeStrandScene(stage, count, letters) {
           const distance = Math.hypot(dx, dy);
           if (distance > nearest) continue;
           for (let i = lo; i <= hi; i++) {
-            const { depth: z, part } = model.hit(
+            const {
+              depth: z,
+              part,
+              point,
+            } = model.hit(
               model.forBase(letters[side][i]),
               i,
               x + dx,
@@ -5468,6 +5576,8 @@ function makeStrandScene(stage, count, letters) {
                 side,
                 index: side && frame.reverse ? count - 1 - i : i,
                 feature: part,
+                half: part === 1 || part === 2 ? part - 1 : undefined,
+                point,
                 component:
                   part === 0 || part === 3
                     ? "Backbone"
@@ -5529,6 +5639,8 @@ function makeStrandScene(stage, count, letters) {
             side,
             index: side && frame.reverse ? count - 1 - i : i,
             feature: g.feature,
+            half: g.part >= 3 ? g.half : undefined,
+            point: g.a.map((v, k) => v + t * (g.b[k] - v)),
             atom: g.atomName,
             component:
               g.part < 3 ? "Backbone" : "ACGT"[g.part - 3] || "Unresolved base",
@@ -5775,9 +5887,6 @@ function mountStrands(
       const values = coordinates(probe.index);
       const h = aligned[0][probe.index],
         a = aligned[1][probe.index];
-      tags.forEach((tag, side) => {
-        tag.textContent = aligned[side][probe.index];
-      });
       el("#strand-agreement").textContent = compareBases(h, a);
       const strips = [el("#strand-human-letters"), el("#strand-ape-letters")];
       strips.forEach((strip, side) => {
@@ -5809,7 +5918,19 @@ function mountStrands(
     const w = stage.clientWidth,
       h = stage.clientHeight;
     const scale = scene.dimensions().scale;
+    const complementary =
+      probe.half != null &&
+      probe.half !== Number(probe.side === 1 && record.strand === "-");
     tags.forEach((tag, side) => {
+      const reading = aligned[side][probe.index];
+      const letter = complementary ? complement(reading) : reading;
+      if (tag.textContent !== letter) {
+        tag.textContent = letter;
+        tag.style.setProperty(
+          "--base-tag-color",
+          sceneColors["ACGT".indexOf(letter)] || "#64748b",
+        );
+      }
       const px = bounded(
         points[side][0] + (side ? -1 : 1) * scale * 0.96,
         17,
@@ -5818,22 +5939,25 @@ function mountStrands(
       const py = bounded(points[side][1], 16, h - 16);
       tag.style.transform = `translate3d(${px}px, ${py}px, 0)`;
     });
-    const [x, y] = points[probe.side];
-    const left = probe.side
-      ? x + scene.dimensions().scale * 1.25
-      : x - scene.dimensions().scale * 1.25 - card.offsetWidth;
-    const compact = w < 700;
-    const top = compact
-      ? y < h / 2
-        ? h - card.offsetHeight - 132
-        : 14
-      : y - card.offsetHeight / 2;
-    const px = bounded(
-      compact ? (w - card.offsetWidth) / 2 : left,
-      10,
-      w - card.offsetWidth - 10,
-    );
-    const py = bounded(top, 10, h - card.offsetHeight - 10);
+    const [x, y] = (!pin && pointer) || points[probe.side];
+    const inset = 12,
+      gap = 14;
+    const minY = 62,
+      maxY = Math.max(minY, h - card.offsetHeight - 98);
+    const maxX = w - card.offsetWidth - inset;
+    const outward = probe.side ? x + gap : x - gap - card.offsetWidth;
+    const above = y - gap - card.offsetHeight,
+      below = y + gap;
+    const beside = outward >= inset && outward <= maxX;
+    let px = beside ? outward : x - card.offsetWidth / 2;
+    let py = beside ? y - 24 : below <= maxY ? below : above;
+    if (!beside && py < minY) {
+      // Short viewports may have room beside the hit only toward the center.
+      px = probe.side ? x - gap - card.offsetWidth : x + gap;
+      py = y - 24;
+    }
+    px = bounded(px, inset, Math.max(inset, maxX));
+    py = bounded(py, minY, maxY);
     // Keep an inspected pair attached to its helix when switching sides or windows.
     card.classList.toggle(
       "following",
@@ -5850,15 +5974,17 @@ function mountStrands(
     points = scene.render(offset, record.strand === "-", angle, getInfo());
   }
   function inspect(next) {
+    if (pin) return;
     if (
-      pin ||
-      (next?.index === hover?.index &&
-        next?.side === hover?.side &&
-        next?.feature === hover?.feature &&
-        next?.component === hover?.component &&
-        next?.atom === hover?.atom)
-    )
+      next?.index === hover?.index &&
+      next?.side === hover?.side &&
+      next?.feature === hover?.feature &&
+      next?.component === hover?.component &&
+      next?.atom === hover?.atom
+    ) {
+      if (next && pointer) showInfo();
       return;
+    }
     hover = next;
     draw();
     showInfo();
