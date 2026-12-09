@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.1 · DNA Atlas
+
+- Shortened the project name to DNA Atlas and updated the site, repository links, and offline editions.
+
 ## 2.13.0 · Compare up to four species
 
 - Pick two, three, or four linked strands. The shared PAX6 and SOX2 windows support group inspection, linked motion and mismatch navigation in both Spiral and Atoms.
@@ -111,4 +115,4 @@
 
 ## 1.0.0 · 2026-12-08
 
-Initial atlas with linked tracks, three chromosome windows, the six-feature historical ranker and a standalone offline edition. [Original revision](https://github.com/MarinJursic/comparative-chromosome-atlas/commit/2ff9fdc154f167d8d0fa6f7f7522615c4aed75f0)
+Initial atlas with linked tracks, three chromosome windows, the six-feature historical ranker and a standalone offline edition. [Original revision](https://github.com/MarinJursic/dna-atlas/commit/2ff9fdc154f167d8d0fa6f7f7522615c4aed75f0)

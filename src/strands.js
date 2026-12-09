@@ -104,7 +104,7 @@ export function mountStrands(
       return `<div><span${key ? ` id="${key}-name"` : ""}></span><output${key ? ` id="${key}-bp"` : ""}></output></div>`;
     })}</div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div></details></div>
-    <div class="strand-menu-foot"><a id="strand-atlas-link" aria-label="Chromosome atlas" title="Chromosome atlas" href="${onSelect ? "#matches" : "https://marinjursic.github.io/comparative-chromosome-atlas/#matches"}">${atlasIcon}</a><button type="button" id="strand-done">View strands</button></div>
+    <div class="strand-menu-foot"><a id="strand-atlas-link" aria-label="Chromosome atlas" title="Chromosome atlas" href="${onSelect ? "#matches" : "https://comparative-chromosome-atlas.vercel.app/#matches"}">${atlasIcon}</a><button type="button" id="strand-done">View strands</button></div>
    </dialog></section>`;
   const el = (s) => view.querySelector(s),
     stage = el(".strand-stage"),

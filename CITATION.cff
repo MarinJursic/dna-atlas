@@ -1,13 +1,13 @@
 cff-version: 1.2.0
 message: "To cite this software and its coordinate retrieval benchmark, use this record."
-title: Comparative Chromosome Atlas
+title: DNA Atlas
 type: software
 authors:
   - family-names: Jursic
     given-names: Marin
-version: 2.13.0
+version: 2.13.1
 date-released: 2026-12-09
-repository-code: "https://github.com/MarinJursic/comparative-chromosome-atlas"
+repository-code: "https://github.com/MarinJursic/dna-atlas"
 keywords:
   - comparative genomics
   - metric learning

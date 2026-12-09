@@ -1,4 +1,4 @@
-# Comparative Chromosome Atlas
+# DNA Atlas
 
 Start with npm start on Node 22+, or open outputs/Comparative-Chromosome-Atlas.html. Rebuild the dataset with python3 scripts/prepare.py and the metrics with python3 scripts/evaluate.py. Run npm run export after changing data, code or fonts.
 

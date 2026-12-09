@@ -1,4 +1,4 @@
-# Comparative Chromosome Atlas
+# DNA Atlas
 
 ![Atoms view of aligned human and bonobo DNA, shown side by side as two ball-and-stick helices.](outputs/Linked-strands-atoms.png)
 
@@ -20,17 +20,17 @@ In the opening window, **120 of 121 letters match**. Choose the **≠** button b
 
 In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. The two six-species windows and all 293 human–ape windows work offline.
 
-[Explore on Vercel](https://comparative-chromosome-atlas.vercel.app/) · [Download the offline viewer](https://github.com/MarinJursic/comparative-chromosome-atlas/releases/latest/download/Linked-DNA-strands.html) · [Full-resolution still](outputs/Linked-strands-desktop.png) · [Watch in 4K](https://github.com/MarinJursic/comparative-chromosome-atlas/releases/latest/download/Linked-strands.mp4)
+[Explore on Vercel](https://comparative-chromosome-atlas.vercel.app/) · [Download the offline viewer](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-DNA-strands.html) · [Full-resolution still](outputs/Linked-strands-desktop.png) · [Watch in 4K](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-strands.mp4)
 
 ## What is it for?
 
 A researcher may know where a region sits in the human genome and want its address in another species. The atlas ranks possible partners from an existing alignment map by their size, order and position. Open **Details** to read the two addresses or check where the model picked the wrong region.
 
-[![A copper ribbon connects the human region on the left to the model’s bonobo match on the right, then twists between the same two endpoints.](outputs/Atlas-preview.webp)](https://github.com/MarinJursic/comparative-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4)
+[![A copper ribbon connects the human region on the left to the model’s bonobo match on the right, then twists between the same two endpoints.](outputs/Atlas-preview.webp)](https://github.com/MarinJursic/dna-atlas/releases/download/v2.2.2/Atlas-showcase.mp4)
 
 The left arc is human chromosome 4. The right is bonobo chromosome 3. The ribbon reaches the region the model picked. The published map connects the same two places. Its twist shows that the DNA runs in opposite directions.
 
-[Watch the 12-second loop](https://github.com/MarinJursic/comparative-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4) · [English captions](outputs/Atlas-showcase.vtt) · [Download the offline atlas](https://github.com/MarinJursic/comparative-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
+[Watch the 12-second loop](https://github.com/MarinJursic/dna-atlas/releases/download/v2.2.2/Atlas-showcase.mp4) · [English captions](outputs/Atlas-showcase.vtt) · [Download the offline atlas](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
 
 ## What did the model find?
 

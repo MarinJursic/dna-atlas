@@ -1,6 +1,6 @@
 {
-  "name": "comparative-chromosome-atlas",
-  "version": "2.13.0",
+  "name": "dna-atlas",
+  "version": "2.13.1",
   "private": true,
   "type": "module",
   "scripts": {

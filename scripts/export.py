@@ -62,7 +62,7 @@ windows = json.loads((ROOT / "data/strand-windows.json").read_text())
 records = {b["id"]: b for b in json.loads((ROOT / "data/transfer.json").read_text())["blocks"]
            if b["id"] in windows["starts"]}
 windows["starts"] = {key: windows["starts"][key] for key in records}
-sample = html[:html.index("<body ")].replace("<title>Comparative Chromosome Atlas</title>", "<title>Linked DNA strands</title>")
+sample = html[:html.index("<body ")].replace("<title>DNA Atlas</title>", "<title>Linked DNA strands · DNA Atlas</title>")
 # Reuse the initial curtain markup from the public entry point.
 sample += html[html.index('<body '):html.index('  <a class="skip"')]
 sample += '<main id="main" aria-busy="true"><div id="view"></div></main>'
