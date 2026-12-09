@@ -5,17 +5,16 @@ import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-html = (ROOT / 'index.html').read_text()
+viewer_shell = (ROOT / 'index.html').read_text()
 css = (ROOT / 'src/style.css').read_text()
 def font_data(m):
     data = (ROOT / 'src' / m[1]).read_bytes()
     return 'url(data:font/woff2;base64,' + base64.b64encode(data).decode() + ')'
 css = re.sub(r'url\((fonts/[^)]+)\)', font_data, css)
-html = html.replace('<link rel="stylesheet" href="src/style.css">', '<style>\n'+css+'</style>')
-match_css = (ROOT / 'src/matches.css').read_text()
-html = html.replace('<link rel="stylesheet" href="src/matches.css">', '<style>\n'+match_css+'</style>')
+viewer_shell = viewer_shell.replace('<link rel="stylesheet" href="src/style.css">', '<style>\n'+css+'</style>')
 strand_css = (ROOT / 'src/strands.css').read_text()
-html = html.replace('<link rel="stylesheet" href="src/strands.css">', '<style>\n'+strand_css+'</style>')
+strand_link = '<link rel="stylesheet" href="src/strands.css">'
+script_tag = re.search(r'<script type="module" src="src/viewer.js"[^>]*></script>', viewer_shell)[0]
 scene_code = (ROOT / "src/strand-scene.js").read_text().replace("export const ", "const ").replace("export function ", "function ")
 model_code = (ROOT / "src/strand-model.js").read_text().replace("export const ", "const ")
 scene_code = model_code + "\n" + scene_code.replace('import { dnaModel } from "./strand-model.js";', '')
@@ -36,37 +35,41 @@ app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",
 match_code = (ROOT / 'src/matches.js').read_text().replace('export function ', 'function ')
 app = app.replace('import { mountMatches } from "./matches.js";', '')
 loading_code = (ROOT / 'src/loading.js').read_text().replace("export function ", "function ")
-app = app.replace('import { createAtlasLoader } from "./loading.js";', '')
-app = app.replace('import { mountStrands } from "./strands.js";', '')
+viewer = (ROOT / 'src/viewer.js').read_text()
+for statement in ('import { createAtlasLoader } from "./loading.js";', 'import { mountStrands } from "./strands.js";'):
+    app = app.replace(statement, '')
+    viewer = viewer.replace(statement, '')
 code += '\n' + loading_code + '\n' + match_code + '\n' + strand_code + '\n'
-data = ''
-for key in ('atlas','results','study','predictions','transfer','sight','sight-chapters','strand-windows','strand-references','species-windows'):
-    payload = (ROOT / f'data/{key}.json').read_text().replace('<', r'\u003c')
-    data += f'<script type="application/json" id="data-{key}">{payload}</script>\n'
+
+def catalogs(*names):
+    contents = ''
+    for name in names:
+        payload = (ROOT / f'data/{name}.json').read_text().replace('<', r'\u003c')
+        contents += f'<script type="application/json" id="data-{name}">{payload}</script>\n'
+    return contents
+
+viewer_catalogs = catalogs('strand-windows', 'strand-references', 'transfer', 'species-windows')
+research_catalogs = catalogs('atlas', 'results', 'study', 'predictions', 'sight', 'sight-chapters')
 for media, mime in (("src/sight/eye.jpg", "image/jpeg"), ("outputs/Sight-explainer.mp4", "video/mp4"),
                     ("outputs/Sight-captions.vtt", "text/vtt")):
     payload = base64.b64encode((ROOT / media).read_bytes()).decode("ascii")
-    data += f'<script type="text/plain" id="sight-media-{media}">data:{mime};base64,{payload}</script>\n'
+    research_catalogs += f'<script type="text/plain" id="sight-media-{media}">data:{mime};base64,{payload}</script>\n'
+licenses = ''
 for license_file in sorted((ROOT / 'src/fonts').glob('*OFL.txt')):
-    data += '<script type="text/plain" class="font-license">'+license_file.read_text()+'</script>\n'
-app_tag = re.search(r'<script type="module" src="src/app.js"[^>]*></script>', html)[0]
-html = html.replace(app_tag,
-                    data + '<script type="module">\n'+code+app+'</script>')
+    licenses += '<script type="text/plain" class="font-license">'+license_file.read_text()+'</script>\n'
+
+header, footer = (ROOT / 'scripts/research-shell.html').read_text().split('<!-- research main -->\n')
+match_css = (ROOT / 'src/matches.css').read_text()
+html = viewer_shell.replace('<body data-page="strands">', '<body data-edition="research" data-page="matches">')
+html = html.replace('  <main', header + '  <main', 1)
+html = html.replace(strand_link, '<style>\n' + match_css + '\n' + strand_css + '</style>')
+html = html.replace(script_tag, footer + viewer_catalogs + research_catalogs + licenses + '<script type="module">\n' + code + app + '</script>')
 out = ROOT / 'outputs/Comparative-Chromosome-Atlas.html'
 out.parent.mkdir(exist_ok=True)
 out.write_text(html)
 print(out.name, out.stat().st_size, 'bytes')
 
-# Single-file edition of the same viewer and its complete selectable catalog.
-windows = json.loads((ROOT / "data/strand-windows.json").read_text())
-records = {b["id"]: b for b in json.loads((ROOT / "data/transfer.json").read_text())["blocks"]
-           if b["id"] in windows["starts"]}
-windows["starts"] = {key: windows["starts"][key] for key in records}
-sample = html[:html.index("<body ")].replace("<title>DNA Atlas</title>", "<title>Linked DNA strands · DNA Atlas</title>")
-# Reuse the initial curtain markup from the public entry point.
-sample += html[html.index('<body '):html.index('  <a class="skip"')]
-sample += '<main id="main" aria-busy="true"><div id="view"></div></main>'
-sample += '<script type="module">' + loading_code + "\n" + strand_code + '\nconst loader=createAtlasLoader(); try { mountStrands(document.querySelector("#view"),'
-sample += json.dumps(windows) + ',' + (ROOT / "data/strand-references.json").read_text().strip() + ',' + json.dumps(records) + ',"TB0010",null,' + (ROOT / "data/species-windows.json").read_text().strip() + '); loader.finish(); } catch(e) { loader.fail(); console.error(e); }</script>'
-sample += data[data.index('<script type="text/plain" class="font-license">'):] + '</body></html>'
+# The standalone viewer runs the public entry point with embedded catalogs.
+sample = viewer_shell.replace(strand_link, '<style>\n' + strand_css + '</style>')
+sample = sample.replace(script_tag, viewer_catalogs + licenses + '<script type="module">\n' + loading_code + '\n' + strand_code + '\n' + viewer + '</script>')
 (ROOT / "outputs/Linked-DNA-strands.html").write_text(sample)

@@ -22,9 +22,7 @@ try {
     deviceScaleFactor: 3,
     reducedMotion: "reduce",
   });
-  await page.goto(
-    pathToFileURL(file("Comparative-Chromosome-Atlas.html")).href + "#strands",
-  );
+  await page.goto(pathToFileURL(file("Linked-DNA-strands.html")).href);
   const element = page.locator(".strand-canvas");
   await element.waitFor();
   await page.evaluate(() => document.fonts.ready);

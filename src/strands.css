@@ -6,9 +6,19 @@ body[data-page="strands"] main {
   max-width: none;
   padding: 0;
 }
-body[data-page="strands"] .mast,
 body[data-page="strands"] footer {
   display: none;
+}
+@media screen {
+  body[data-edition="research"][data-page="strands"] {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    height: 100dvh;
+  }
+  body[data-edition="research"][data-page="strands"]
+    :is(main, #view, .strand-room) {
+    height: 100%;
+  }
 }
 body[data-page="strands"],
 #atlas-loader {
@@ -245,14 +255,12 @@ body[data-page="strands"],
   backdrop-filter: blur(3px);
 }
 .strand-dialog-head,
-.strand-menu-foot,
 .strand-controls {
   display: flex;
   align-items: center;
   gap: 12px;
 }
-.strand-dialog-head,
-.strand-menu-foot {
+.strand-dialog-head {
   justify-content: space-between;
 }
 .strand-dialog-head h2 {
@@ -320,13 +328,11 @@ body[data-page="strands"],
 #strand-count {
   font: 11px var(--mono);
 }
-.strand-note,
-.strand-menu-foot a {
+.strand-note {
   font: 400 12px/1.5 var(--sans);
   color: #4b5460;
 }
-.strand-note summary,
-.strand-menu-foot a {
+.strand-note summary {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
@@ -341,8 +347,9 @@ body[data-page="strands"],
   content: "−";
 }
 .strand-menu-foot {
+  display: flex;
+  justify-content: flex-end;
   padding-top: 8px;
-  margin-top: 0;
 }
 #strand-done {
   min-height: 44px;
@@ -956,22 +963,6 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 #strand-done {
   border-radius: 24px;
-}
-#strand-atlas-link {
-  display: grid;
-  place-items: center;
-  min-width: 44px;
-  min-height: 44px;
-  border-radius: 50%;
-  color: var(--strand-muted);
-  background: #f1f5f9;
-}
-#strand-atlas-link:hover {
-  background: #e2e8f0;
-}
-#strand-atlas-link svg {
-  width: 23px;
-  height: 23px;
 }
 .strand-room
   [hidden]:is(

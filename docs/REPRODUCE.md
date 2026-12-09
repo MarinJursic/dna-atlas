@@ -57,7 +57,7 @@ Run `python3 scripts/strand_windows.py` to rebuild one 121-position window for e
 
 The cached starts are zero-based. For zero-based offset *i*, the displayed human address is *start + i + 1*. The ape address is *start + i + 1* for a forward link and *start + 121 − i* for a reverse link. These are positions in a published alignment. The chains supply the coordinates. A separate display catalog supplies the letters.
 
-Run `npm run export` to build the full atlas and the standalone strand viewer. Both open on TB0010. The selector contains the same 293 held-out windows in both editions. To inspect the window for a region already selected in **Matches**, choose **Strands**. From the strand picker, **Chromosome atlas** returns to the region matches.
+Run `npm run export` to build the offline research atlas and the standalone strand viewer. The research atlas opens on **Matches**. Choose **Strands** in its navigation to inspect the selected region. The live site and standalone viewer open the TB0010 strand comparison. The species pickers contain the same 293 held-out windows.
 
 The default Spiral view draws a narrow backbone, pentagonal sugars and low-profile base rings. A depth map casts shadows from the model onto its own surfaces. During inspection, the picked feature and its aligned counterpart keep their colors. The surrounding structure turns gray. The card sits beside the pointer or pinned point. In Atoms, a shared landmark marks the corresponding nucleotide if that base lacks the same atom or bond. Atoms shows the heavy atoms and covalent bonds of the local base-specific motifs. Hovering identifies a base, sugar or phosphate and the atom name when the pointer hits a sphere. Both turn automatically at approximately one revolution every 22 seconds while the document is visible. Reduced motion keeps either view stationary. Drag vertically to browse or horizontally to rotate. Arrow keys and the position slider also work. The difference button jumps between mismatches and the picker shows their locations within the window. Switching representations preserves the camera, selected position and pinned pair.
 
@@ -67,9 +67,9 @@ Run `node scripts/record-strands.mjs` with FFmpeg on PATH to capture the seven-s
 
 Spiral converts its sRGB swatches to linear light before shading, then converts the result back to sRGB for display. Two reflected studio lights distinguish the satin backbone from the colored bases. A deterministic, mip-filtered surface texture softens the highlights as the model recedes. The real-time drawing buffer is limited to 8,294,400 pixels and the device’s reported limits. The software fallback uses simpler reflections. [Filament material model](https://google.github.io/filament/main/materials.html) · [WebGL rendering practices](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices)
 
-The public website serves the repository root from GitHub Pages. Use `npm start` for the same entry point locally.
+The public Vercel site opens directly in the strand viewer. Use `npm start` for the same entry point locally.
 
-The public entry and full offline atlas count ten parsed catalogs plus the first rendered view. The compact offline viewer embeds its catalog in its script and completes the dial on its first draw. The percentage measures completed tasks. To reproduce the loading screenshot, run `npm run browser-test -- --capture-loader`. The test holds one catalog response, captures the dial, then releases that response and checks the reveal. It also checks a failed request, retry, keyboard focus and reduced motion.
+The live and standalone strand viewers count four parsed catalogs plus their first render. The offline research atlas counts ten parsed catalogs plus its first render. To reproduce the loading screenshot, run `npm run browser-test -- --capture-loader`. The test holds one catalog response, captures the dial, then releases that response and checks the reveal. It also checks a failed request, retry, keyboard focus and reduced motion.
 
 
 ### Reference letters in the viewer

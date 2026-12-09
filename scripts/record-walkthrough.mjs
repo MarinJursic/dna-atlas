@@ -4,7 +4,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -40,15 +40,8 @@ await fs.writeFile(
       .join("\n\n") +
     "\n",
 );
-const server = spawn(process.execPath, ["scripts/serve.mjs"], {
-  cwd: root,
-  env: { ...process.env, PORT: "0" },
-  stdio: ["ignore", "pipe", "inherit"],
-});
 let browser, encoder;
 try {
-  const [chunk] = await once(server.stdout, "data");
-  const url = chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
   browser = await chromium.launch(
     process.env.BROWSER_PATH
       ? { executablePath: process.env.BROWSER_PATH }
@@ -57,7 +50,10 @@ try {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
   });
-  await page.goto(url + "/#sight");
+  await page.goto(
+    pathToFileURL(file("outputs/Comparative-Chromosome-Atlas.html")).href +
+      "#sight",
+  );
   await page.locator("#sight-match").waitFor();
   await page.evaluate(() => document.fonts.ready);
   await page
@@ -269,5 +265,4 @@ try {
 } finally {
   if (encoder && encoder.exitCode === null) encoder.kill();
   await browser?.close();
-  server.kill();
 }

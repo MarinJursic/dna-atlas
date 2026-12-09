@@ -24,13 +24,13 @@ In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine ha
 
 ## What is it for?
 
-A researcher may know where a region sits in the human genome and want its address in another species. The atlas ranks possible partners from an existing alignment map by their size, order and position. Open **Details** to read the two addresses or check where the model picked the wrong region.
+A researcher may know where a region sits in the human genome and want its address in another species. The offline research atlas ranks possible partners from an existing alignment map by their size, order and position. In its **Matches** view, open **Details** to read the two addresses or see where the model picked the wrong region.
 
 [![A copper ribbon connects the human region on the left to the model’s bonobo match on the right, then twists between the same two endpoints.](outputs/Atlas-preview.webp)](https://github.com/MarinJursic/dna-atlas/releases/download/v2.2.2/Atlas-showcase.mp4)
 
 The left arc is human chromosome 4. The right is bonobo chromosome 3. The ribbon reaches the region the model picked. The published map connects the same two places. Its twist shows that the DNA runs in opposite directions.
 
-[Watch the 12-second loop](https://github.com/MarinJursic/dna-atlas/releases/download/v2.2.2/Atlas-showcase.mp4) · [English captions](outputs/Atlas-showcase.vtt) · [Download the offline atlas](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
+[Download the offline research atlas](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html) · [Watch the 12-second loop](https://github.com/MarinJursic/dna-atlas/releases/download/v2.2.2/Atlas-showcase.mp4) · [English captions](outputs/Atlas-showcase.vtt)
 
 ## What did the model find?
 

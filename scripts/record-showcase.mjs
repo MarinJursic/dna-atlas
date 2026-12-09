@@ -4,7 +4,7 @@ import { once } from "node:events";
 import { spawn, execFileSync } from "node:child_process";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -45,15 +45,8 @@ The twist shows that their DNA runs in opposite directions.
 `,
 );
 
-const server = spawn(process.execPath, ["scripts/serve.mjs"], {
-  cwd: root,
-  env: { ...process.env, PORT: "0" },
-  stdio: ["ignore", "pipe", "inherit"],
-});
 let browser, encoder;
 try {
-  const [chunk] = await once(server.stdout, "data");
-  const url = chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
   browser = await chromium.launch(
     process.env.BROWSER_PATH
       ? { executablePath: process.env.BROWSER_PATH }
@@ -63,7 +56,10 @@ try {
     viewport: { width: 1280, height: 720 },
     deviceScaleFactor: 1.5,
   });
-  await page.goto(url + "/#matches");
+  await page.goto(
+    pathToFileURL(file("outputs/Comparative-Chromosome-Atlas.html")).href +
+      "#matches",
+  );
   await page.locator(".fiber.active").waitFor();
   await page.selectOption("#match-species", block.species);
   await page.selectOption("#match-chrom", String(block.chr));
@@ -301,5 +297,4 @@ try {
 } finally {
   if (encoder && encoder.exitCode === null) encoder.kill();
   await browser?.close();
-  server.kill();
 }

@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.2 · Strand viewer only on the live site
+
+- Removed the atlas shortcut from the species picker. The live site opens directly in the strand viewer, and the map and benchmark are available in the offline research atlas.
+
 ## 2.13.1 · DNA Atlas
 
 - Shortened the project name to DNA Atlas and updated the site, repository links, and offline editions.

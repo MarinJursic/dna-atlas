@@ -27,6 +27,9 @@ let browser;
 try {
   const [chunk] = await once(server.stdout, "data");
   const url = chunk.toString().match(/http:\/\/127\.0\.0\.1:\d+/)[0];
+  const researchAtlas = pathToFileURL(
+    path.join(root, "outputs/Comparative-Chromosome-Atlas.html"),
+  ).href;
   const options = process.env.BROWSER_PATH
     ? { executablePath: process.env.BROWSER_PATH }
     : { channel: "chrome" };
@@ -239,11 +242,11 @@ try {
       });
       await instrument.goto(url);
       await instrument.waitForFunction(
-        () => document.querySelector(".load-number")?.textContent === "82",
+        () => document.querySelector(".load-number")?.textContent === "60",
       );
       assert.equal(
         await instrument.getByRole("progressbar").getAttribute("aria-valuenow"),
-        "82",
+        "60",
       );
       assert.ok(await instrument.locator("main").isHidden());
       if (capture || process.argv.includes("--capture-loader")) {
@@ -262,6 +265,7 @@ try {
       await instrument.click("#strand-open");
       const picker = instrument.locator("#strand-picker");
       assert.ok(await picker.isVisible());
+      assert.equal(await picker.locator("a").count(), 0);
       await picker.evaluate((el) =>
         Promise.all(el.getAnimations().map((a) => a.finished.catch(() => {}))),
       );
@@ -271,9 +275,10 @@ try {
         await instrument.evaluate(() => document.activeElement?.id),
         "strand-open",
       );
-      await instrument.click("#strand-open");
-      await instrument.click("#strand-atlas-link");
-      await instrument.locator("#mode-published").waitFor();
+      await instrument.goto(url + "/#matches");
+      assert.ok(await instrument.locator("#strand-open").isVisible());
+      assert.equal(await instrument.locator("nav").count(), 0);
+      assert.equal(await instrument.locator("#mode-published").count(), 0);
       assert.equal(await instrument.locator("#atlas-loader").count(), 0);
       // A broken dataset offers a working retry. Reduced motion skips the curtain lift.
       await instrument.unroute("**/data/strand-windows.json");
@@ -830,8 +835,8 @@ try {
     await page.click("#strand-done");
   }
   await checkMultiSpecies(true);
-  await page.click("#strand-open");
-  await page.click("#strand-atlas-link");
+  await page.goto(researchAtlas);
+  await page.locator(".fiber.active").waitFor();
   await page.selectOption("#match-query", "TB0010");
   await page.click("#mode-model");
   await audit();
@@ -1102,10 +1107,8 @@ try {
   await page.locator('nav a[href="#matches"]').click();
   await checkSight();
   await ctx.setOffline(true);
-  await page.goto(
-    pathToFileURL(path.join(root, "outputs/Comparative-Chromosome-Atlas.html"))
-      .href + "#matches",
-  );
+  await page.goto("about:blank");
+  await page.goto(researchAtlas + "#matches");
   await page.locator(".fiber.active").waitFor();
   await page.click("#mode-published");
   assert.equal(
@@ -1125,7 +1128,9 @@ try {
   await page.locator('nav a[href="#matches"]').click();
   await checkSight(true);
   await page.locator('nav a[href="#strands"]').click();
+  assert.ok(await page.locator('nav a[href="#matches"]').isVisible());
   await page.click("#strand-open");
+  assert.equal(await page.locator("#strand-picker a").count(), 0);
   await page.locator(".strand-note summary").click();
   assert.equal(await page.locator("#strand-region").inputValue(), "TB0003");
   await page.goto(

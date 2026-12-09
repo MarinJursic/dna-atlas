@@ -40,8 +40,6 @@ const differenceIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 9h14M5 15h14M15.5 5.5l-7 13"/></svg>';
 const chevronIcon =
   '<svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 7 4 4 4-4"/></svg>';
-const atlasIcon =
-  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M4 5h16M4 19h16M7 5c0 7 10 7 10 14M12 5c0 7-5 7-5 14M17 5c0 7 3 7 3 14"/></svg>';
 
 export function mountStrands(
   view,
@@ -104,7 +102,7 @@ export function mountStrands(
       return `<div><span${key ? ` id="${key}-name"` : ""}></span><output${key ? ` id="${key}-bp"` : ""}></output></div>`;
     })}</div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div></details></div>
-    <div class="strand-menu-foot"><a id="strand-atlas-link" aria-label="Chromosome atlas" title="Chromosome atlas" href="${onSelect ? "#matches" : "https://comparative-chromosome-atlas.vercel.app/#matches"}">${atlasIcon}</a><button type="button" id="strand-done">View strands</button></div>
+    <div class="strand-menu-foot"><button type="button" id="strand-done">View strands</button></div>
    </dialog></section>`;
   const el = (s) => view.querySelector(s),
     stage = el(".strand-stage"),
