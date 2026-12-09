@@ -4,7 +4,7 @@
 
 Compare a short stretch of DNA in two to four species and see where the letters A, C, G and T match or differ. In the **Atoms** view above, each ball represents an atom and each stick a bond. Hover over an atom to see the DNA letter at the same aligned position in each species.
 
-Choose **Atoms** in the species picker to try this view. [Open the atlas](https://comparative-chromosome-atlas.vercel.app/)
+Choose **Atoms** in the species picker to try this view. [Open the atlas](https://dna-atlas.vercel.app/)
 
 ## Compare up to four species
 
@@ -16,11 +16,11 @@ In the **PAX6** window, cat and dog share **119 of 121 letters (98.3%)**. In the
 
 In the opening window, **120 of 121 letters match**. Choose the **≠** button beside the picker. At human chromosome 4 position **46,900,004**, the letter is **T**. The aligned bonobo letter is **C**, read on the reverse strand of chromosome 3 at **80,937,731**.
 
-[![The human and bonobo helices turn, move together along the alignment and turn gray around two different bases.](outputs/Linked-strands.webp)](https://comparative-chromosome-atlas.vercel.app/)
+[![The human and bonobo helices turn, move together along the alignment and turn gray around two different bases.](outputs/Linked-strands.webp)](https://dna-atlas.vercel.app/)
 
 In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. The two six-species windows and all 293 human–ape windows work offline.
 
-[Explore on Vercel](https://comparative-chromosome-atlas.vercel.app/) · [Download the offline viewer](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-DNA-strands.html) · [Full-resolution still](outputs/Linked-strands-desktop.png) · [Watch in 4K](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-strands.mp4)
+[Explore on Vercel](https://dna-atlas.vercel.app/) · [Download the offline viewer](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-DNA-strands.html) · [Full-resolution still](outputs/Linked-strands-desktop.png) · [Watch in 4K](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-strands.mp4)
 
 ## What is it for?
 

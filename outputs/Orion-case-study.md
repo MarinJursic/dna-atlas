@@ -4,9 +4,9 @@
 
 Pick two species, drag through a short stretch of DNA, and see where their letters match or differ. The atlas turns published genome alignments into a browser-based comparison you can explore one base at a time.
 
-[![Two DNA helices turn, move together along an alignment and highlight the selected pair of bases.](Linked-strands.webp)](https://comparative-chromosome-atlas.vercel.app/)
+[![Two DNA helices turn, move together along an alignment and highlight the selected pair of bases.](Linked-strands.webp)](https://dna-atlas.vercel.app/)
 
-[Open the live atlas](https://comparative-chromosome-atlas.vercel.app/) · [Watch the seven-second demo in 4K](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-strands.mp4)
+[Open the live atlas](https://dna-atlas.vercel.app/) · [Watch the seven-second demo in 4K](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-strands.mp4)
 
 **6 reference species · 15 pairings in two shared windows · 293 additional human–ape windows**. Each window contains 121 aligned DNA positions. [Window sources and coverage](../docs/SPECIES.md)
 
