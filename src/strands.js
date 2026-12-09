@@ -1,3 +1,4 @@
+import { alignedReferences, compareBases } from "./reference.js";
 import { makeStrandScene, sceneColors } from "./strand-scene.js";
 // Each rung is an aligned position in a single ungapped UCSC chain link.
 const strandNames = {
@@ -19,7 +20,14 @@ const strandIcon =
 const menuIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M8 12h12M4 17h16"/></svg>';
 
-export function mountStrands(view, windows, records, initial, onSelect) {
+export function mountStrands(
+  view,
+  windows,
+  references,
+  records,
+  initial,
+  onSelect,
+) {
   const options = Object.keys(windows.starts).map((id) => records[id]);
   let record = options.find((b) => b.id === initial) || records.TB0010;
   const limit = windows.width - 1;
@@ -31,23 +39,27 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   view.innerHTML = `<section class="strand-room" aria-label="DNA strand viewer"><h1 class="sr">DNA strand atlas</h1>
    <div class="strand-stage">
     <canvas class="strand-guide" aria-hidden="true"></canvas><canvas class="strand-canvas" aria-hidden="true"></canvas>
+    <div class="strand-identities" aria-hidden="true">${[0, 1].map((side) => `<div class="strand-identity" data-label="${side}"><span></span><small></small></div>`).join("")}</div>
     <p id="strand-instructions" class="sr">Drag vertically to move along the alignment. Drag sideways to rotate. Use up and down arrows for position, left and right for rotation. Press Enter to inspect.</p>
     ${["human", "ape"].map((s, i) => `<button class="strand-object" data-side="${i}" aria-label="Inspect ${s} strand" aria-controls="strand-info" aria-describedby="strand-instructions"></button>`).join("")}
+    <div class="strand-tags" aria-hidden="true"><span class="strand-base-tag"></span><span class="strand-base-tag"></span></div>
     <div id="strand-info" class="strand-info" role="status" aria-atomic="true" hidden>
-      <div class="strand-info-head"><span>Aligned position</span><span id="strand-index"></span></div>
-      <div class="strand-location"><span id="strand-name"></span><strong id="strand-address"></strong><small id="strand-human-assembly"></small></div>
-      <div class="strand-location"><span id="strand-partner"></span><strong id="strand-partner-address"></strong><small id="strand-ape-assembly"></small></div>
+      <div class="strand-info-head"><span id="strand-component">Aligned position</span><span id="strand-index"></span></div>
+      <strong id="strand-agreement"></strong>
+      <div class="strand-location"><span id="strand-name"></span><strong id="strand-address"></strong><small id="strand-human-assembly"></small><div class="strand-letters" id="strand-human-letters"></div></div>
+      <div class="strand-location"><span id="strand-partner"></span><strong id="strand-partner-address"></strong><small id="strand-ape-assembly"></small><div class="strand-letters" id="strand-ape-letters"></div></div><p id="strand-reading"></p>
     </div>
    </div>
    <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
     </div>
-    <div class="strand-key"><span>Illustrative bases</span><span class="strand-bases" aria-label="Adenine, cytosine, guanine, thymine">${["A", "C", "G", "T"].map((letter, i) => `<span><i style="--pigment:${sceneColors[i]}"></i>${letter}</span>`).join("")}</span></div>
+    <div class="strand-key"><span>Reference bases</span><span class="strand-bases" aria-label="Adenine, cytosine, guanine, thymine">${["A", "C", "G", "T"].map((letter, i) => `<span><i style="--pigment:${sceneColors[i]}"></i>${letter}</span>`).join("")}</span></div>
    </div>
    <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Select strands</h2><button class="strand-close" aria-label="Close selection">×</button></div>
     <fieldset class="strand-display"><legend>Display</legend><div class="strand-switch"><label><input type="radio" name="representation" value="spiral" checked><span>Spiral</span></label><label><input type="radio" name="representation" value="atoms"><span>Atoms</span></label></div></fieldset>
     <div class="strand-form"><label>Compare human with<select id="strand-species"></select></label><div class="strand-selects"><label>Human chromosome<select id="strand-chrom"></select></label><label>Aligned region<select id="strand-region"></select></label></div>
     <div class="strand-direction" id="strand-orientation"></div>
     <div class="strand-readouts"><div><span id="strand-human-name"></span><output id="strand-human-bp"></output></div><div><span id="strand-ape-name"></span><output id="strand-ape-bp"></output></div></div>
+    <div class="strand-differences"><span id="strand-summary"></span><button type="button" id="strand-next-difference">Next difference →</button></div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div>
     <div class="strand-move"><span>View angle</span><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button><button id="strand-reset">Reset</button></div></div>
     <div class="strand-footnote">Drag up or down to move. Drag sideways to turn. Hover or tap a rung for both addresses.</div>
@@ -59,7 +71,28 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     dialog = el("#strand-picker"),
     slider = el("#strand-offset");
   const targets = Array.from(view.querySelectorAll(".strand-object"));
-  const scene = makeStrandScene(stage, windows.width);
+  const scene = makeStrandScene(
+    stage,
+    windows.width,
+    references.rows[record.id],
+  );
+  let aligned, differences;
+  const letterNames = {
+    A: "Adenine",
+    C: "Cytosine",
+    G: "Guanine",
+    T: "Thymine",
+  };
+  function letterStrip(row, index) {
+    return Array.from({ length: 7 }, (_, k) => {
+      const base = row[index + k - 3];
+      const tile = document.createElement("span");
+      tile.textContent = base || "·";
+      if (base) tile.dataset.base = base;
+      if (k === 3) tile.className = "current";
+      return tile;
+    });
+  }
   const names = () => ["Human", strandNames[record.species]];
   const chroms = () => [record.chr, record.apeChr];
   const coordinates = (index = offset) =>
@@ -75,6 +108,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     animation = 0,
     lastTime = 0,
     points;
+  const tags = Array.from(view.querySelectorAll(".strand-base-tag"));
   let infoKey = "";
   let lastCardX = 0,
     lastCardY = 0;
@@ -82,17 +116,53 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     const probe = getInfo(),
       card = el("#strand-info");
     const cardWasHidden = card.hidden;
-    if (cardWasHidden !== !probe) card.hidden = !probe;
+    if (cardWasHidden !== !probe) {
+      card.hidden = !probe;
+      stage.classList.toggle("inspecting", Boolean(probe));
+    }
     targets.forEach((b, i) => {
       const value = String(pin?.side === i);
       if (b.getAttribute("aria-pressed") !== value)
         b.setAttribute("aria-pressed", value);
     });
     if (!probe || !points) return;
+    let component =
+      letterNames[probe.component] || probe.component || "Base pair";
+    if (probe.atom) {
+      if (component === "Backbone")
+        component = /^(P|OP[12])$/.test(probe.atom) ? "Phosphate" : "Sugar";
+      component += " " + probe.atom.replace("'", "′");
+    }
+    const label = names()[probe.side] + " · " + component;
+    const heading = el("#strand-component");
+    if (heading.textContent !== label) heading.textContent = label;
     const key = record.id + "/" + probe.index;
     if (key !== infoKey) {
       infoKey = key;
       const values = coordinates(probe.index);
+      const h = aligned[0][probe.index],
+        a = aligned[1][probe.index];
+      tags.forEach((tag, side) => {
+        tag.textContent = aligned[side][probe.index];
+      });
+      el("#strand-agreement").textContent = compareBases(h, a);
+      const strips = [el("#strand-human-letters"), el("#strand-ape-letters")];
+      strips.forEach((strip, side) => {
+        strip.replaceChildren(...letterStrip(aligned[side], probe.index));
+        strip.setAttribute(
+          "aria-label",
+          names()[side] + " aligned base " + aligned[side][probe.index],
+        );
+      });
+      el("#strand-reading").textContent =
+        record.strand === "-"
+          ? names()[1] +
+            " reference " +
+            references.rows[record.id][1][limit - probe.index] +
+            " reads as " +
+            a +
+            " on the reverse strand."
+          : "Both rows read on the forward strand.";
       el("#strand-index").textContent = probe.index + 1 + " / " + windows.width;
       el("#strand-name").textContent = "Human · chr " + record.chr;
       el("#strand-partner").textContent =
@@ -105,6 +175,16 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     }
     const w = stage.clientWidth,
       h = stage.clientHeight;
+    const scale = scene.dimensions().scale;
+    tags.forEach((tag, side) => {
+      const px = bounded(
+        points[side][0] + (side ? -1 : 1) * scale * 0.96,
+        17,
+        w - 17,
+      );
+      const py = bounded(points[side][1], 16, h - 16);
+      tag.style.transform = `translate3d(${px}px, ${py}px, 0)`;
+    });
     const [x, y] = points[probe.side];
     const left = probe.side
       ? x + scene.dimensions().scale * 1.25
@@ -142,7 +222,13 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     );
   }
   function inspect(next) {
-    if (pin || (next?.index === hover?.index && next?.side === hover?.side))
+    if (
+      pin ||
+      (next?.index === hover?.index &&
+        next?.side === hover?.side &&
+        next?.component === hover?.component &&
+        next?.atom === hover?.atom)
+    )
       return;
     hover = next;
     draw();
@@ -207,7 +293,12 @@ export function mountStrands(view, windows, records, initial, onSelect) {
       draw();
       if (pointer && !pin) {
         const next = scene.pick(pointer[0], pointer[1]);
-        if (next?.index !== hover?.index || next?.side !== hover?.side)
+        if (
+          next?.index !== hover?.index ||
+          next?.side !== hover?.side ||
+          next?.component !== hover?.component ||
+          next?.atom !== hover?.atom
+        )
           inspect(next);
       }
       if (getInfo()) showInfo();
@@ -240,7 +331,24 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     offset = limit / 2;
     pin = null;
     hover = null;
+    const pair = references.rows[b.id];
+    aligned = alignedReferences(pair, b.strand === "-");
+    differences = [];
+    let called = 0;
+    for (let i = 0; i < windows.width; i++) {
+      const match = compareBases(aligned[0][i], aligned[1][i]);
+      if (match !== "Unresolved base") called++;
+      if (match === "Different bases") differences.push(i);
+    }
+    el("#strand-summary").textContent =
+      called - differences.length + " of " + called + " called positions match";
+    el("#strand-next-difference").hidden = !differences.length;
+    scene.setLetters(pair);
     const name = names()[1];
+    view.querySelectorAll(".strand-identity").forEach((label, side) => {
+      label.firstElementChild.textContent = names()[side];
+      label.lastElementChild.textContent = "Chr " + chroms()[side];
+    });
     const cohort = options.filter((x) => x.species === b.species);
     const chromosomes = [...new Set(cohort.map((x) => x.chr))].sort(
       (a, b) => a - b,
@@ -289,7 +397,7 @@ export function mountStrands(view, windows, records, initial, onSelect) {
       b.acc +
       ". Each rung represents one of " +
       windows.width +
-      " aligned positions in a gap-free stretch. Addresses count from 1. The molecular shape repeats base pairs from the crystal structure 1BNA. The colors illustrate A–T and C–G pairs. The published data contain coordinates only.";
+      " aligned positions in a gap-free stretch. Addresses count from 1. Letters come from these reference assemblies. Each helix shows a base and its complement. The two letter rows compare species in the human reading direction. The 3D shapes are fitted to PDB 1BNA.";
     if (update) onSelect?.(b);
     paint();
     if (update && !motion.matches) {
@@ -316,13 +424,39 @@ export function mountStrands(view, windows, records, initial, onSelect) {
     );
   el("#strand-region").onchange = (e) => choose(records[e.target.value]);
   el(".strand-display").onchange = (event) => {
+    el(".strand-blend")?.remove();
+    let previous;
+    if (!motion.matches) {
+      // Capture immediately after drawing, while WebGL's drawing buffer is valid.
+      draw();
+      const mesh = el(".strand-canvas"),
+        guide = el(".strand-guide");
+      previous = document.createElement("canvas");
+      previous.className = "strand-blend";
+      previous.setAttribute("aria-hidden", "true");
+      previous.width = mesh.width;
+      previous.height = mesh.height;
+      const snapshot = previous.getContext("2d");
+      snapshot.drawImage(guide, 0, 0);
+      if (!mesh.classList.contains("lost")) snapshot.drawImage(mesh, 0, 0);
+      mesh.after(previous);
+    }
     scene.setMode(event.target.value);
+    if (pin) pin = { side: pin.side, index: pin.index };
+    hover = null;
+    infoKey = "";
     paint();
-    if (!motion.matches)
-      stage.animate([{ opacity: 0.55 }, { opacity: 1 }], {
-        duration: 220,
-        easing: "ease-out",
-      });
+    if (previous) {
+      const timing = { duration: 240, easing: "ease-in-out" };
+      previous.animate([{ opacity: 1 }, { opacity: 0 }], timing).finished.then(
+        () => previous.remove(),
+        () => previous.remove(),
+      );
+      for (const layer of stage.querySelectorAll(
+        ".strand-canvas,.strand-guide",
+      ))
+        layer.animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    }
   };
   el("#strand-open").onclick = () => {
     hover = null;
@@ -346,12 +480,21 @@ export function mountStrands(view, windows, records, initial, onSelect) {
   };
   el("#strand-reset").onclick = () => {
     offset = limit / 2;
+    pin = hover = null;
     cancelTurn();
     paint();
     turnBy(Math.atan2(Math.sin(0.25 - angle), Math.cos(0.25 - angle)));
   };
+  el("#strand-next-difference").onclick = () => {
+    offset = differences.find((i) => i > Math.round(offset)) ?? differences[0];
+    pin = { side: 0, index: offset };
+    hover = null;
+    dialog.close();
+    paint();
+  };
   slider.oninput = () => {
     offset = Number(slider.value);
+    pin = hover = null;
     paint();
   };
   for (const [i, b] of [...view.querySelectorAll(".strand-move button")]

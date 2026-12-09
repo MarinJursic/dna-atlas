@@ -27,6 +27,7 @@ body[data-page="strands"] footer {
 }
 .strand-stage,
 .strand-canvas,
+.strand-blend,
 .strand-guide {
   position: absolute;
   inset: 0;
@@ -44,6 +45,7 @@ body[data-page="strands"] footer {
   cursor: grabbing;
 }
 .strand-canvas,
+.strand-blend,
 .strand-guide {
   pointer-events: none;
 }
@@ -593,4 +595,178 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 .strand-switch input:focus-visible + span {
   outline: 2px solid #97593c;
   outline-offset: -2px;
+}
+
+/* Each molecule has a name in its own margin. The surface stays available to drag. */
+.strand-identities {
+  position: absolute;
+  inset: max(26px, env(safe-area-inset-top)) clamp(15px, 3.2vw, 58px) auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.strand-identity {
+  display: grid;
+  gap: 5px;
+  padding: 8px 11px 9px;
+  border-top: 1px solid #827664;
+  background: #f8f8f4eb;
+  color: #33392f;
+}
+.strand-identity:last-child {
+  text-align: right;
+}
+.strand-identity span {
+  font: 400 clamp(20px, 2.1vw, 32px)/1 var(--serif);
+}
+.strand-identity small {
+  font: 500 10px/1.2 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+}
+.strand-info {
+  box-sizing: border-box;
+  width: min(247px, calc(100% - 24px));
+  padding: 13px 15px 11px;
+  box-shadow: 0 7px 25px #313c2f14;
+}
+#strand-agreement {
+  display: block;
+  margin-top: 5px;
+  color: #3a3f34;
+  font: 400 26px/1.07 var(--serif);
+}
+.strand-location {
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: 2px 6px;
+  padding-top: 7px;
+  margin-top: 8px;
+}
+.strand-location > strong {
+  font: 500 12px/1.3 var(--mono);
+  letter-spacing: -0.04em;
+}
+.strand-location > small {
+  grid-column: 1 / -1;
+  color: #606555;
+}
+.strand-letters {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  margin: 4px 0 0;
+  text-align: center;
+  font: 400 15px/1.7 var(--mono);
+  color: #575d52;
+}
+.strand-letters span {
+  border-block: 1px solid #e6e5db;
+}
+.strand-letters .current {
+  border: 1px solid #996f52;
+  background: #f2e7d8;
+  color: #503a2c;
+  font-weight: 650;
+}
+#strand-reading {
+  font: 400 10px/1.5 var(--sans);
+  color: #555b50;
+  margin: 8px 0 0;
+}
+.strand-differences {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+}
+#strand-summary {
+  font: 500 11px/1.4 var(--sans);
+  color: #53594e;
+}
+#strand-next-difference {
+  min-height: 34px;
+  padding: 4px 8px;
+  font: 500 12px/1.3 var(--sans);
+  color: #7e452f;
+  border: 1px solid #d6c6b7;
+  background: transparent;
+}
+#strand-next-difference:hover {
+  background: #f4eee4;
+}
+#strand-next-difference[hidden] {
+  display: none;
+}
+@media (max-width: 500px) {
+  .strand-identities {
+    inset: max(12px, env(safe-area-inset-top)) 12px auto;
+  }
+  .strand-identity {
+    padding: 5px 8px;
+    gap: 3px;
+  }
+  .strand-identity small {
+    font-size: 9px;
+  }
+  .strand-info {
+    width: min(245px, calc(100% - 24px));
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strand-identity {
+    animation: strand-label-in 560ms ease-out both;
+  }
+  .strand-info:not([hidden]) {
+    animation: inspect-arrive 140ms ease-out;
+  }
+  @keyframes strand-label-in {
+    from {
+      opacity: 0;
+      translate: 0 -4px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes inspect-arrive {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+.strand-tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.strand-base-tag {
+  position: absolute;
+  top: -13px;
+  left: -13px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  background: #fffdf6f5;
+  color: #694730;
+  border: 1px solid #aa8167;
+  border-radius: 50%;
+  font: 500 13px/1 var(--mono);
+  opacity: 0;
+}
+.strand-stage.inspecting .strand-base-tag {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strand-base-tag {
+    transition: opacity 140ms ease-out;
+  }
 }

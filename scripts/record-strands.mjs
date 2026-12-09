@@ -33,7 +33,6 @@ try {
   const body = await target.boundingBox(),
     x = body.x + body.width / 2,
     y = body.y + body.height / 2;
-  const scale = body.width / 2;
   const clip = {
     x: Math.floor(box.width * 0.065),
     y: 0,
@@ -48,19 +47,23 @@ try {
   await page.screenshot({ path: file("Linked-strands-atoms.png") });
   await page.click("#strand-open");
   await page.getByRole("radio", { name: "Spiral", exact: true }).check();
-  await page.click("#strand-done");
-  // Find a visible molecular surface three aligned rows above the center.
-  for (let dx = 0; dx < scale; dx += 3) {
-    await page.mouse.move(x + dx, y - 3 * scale * 0.3385);
-    if (await page.locator("#strand-info").isVisible()) break;
-  }
-  assert.ok(await page.locator("#strand-info").isVisible());
-  assert.doesNotMatch(await page.locator("#strand-index").innerText(), /^61 /);
+  await page.click("#strand-next-difference");
+  await page.mouse.move(0, 0);
+  assert.equal(await page.locator("#strand-index").innerText(), "29 / 121");
+  assert.equal(
+    await page.locator("#strand-agreement").innerText(),
+    "Different bases",
+  );
   await page.screenshot({ path: file("Linked-strands-inspect.png") });
+  await target.press("Escape");
+  await page.click("#strand-open");
+  await page.click("#strand-reset");
+  await page.click("#strand-done");
   await page.mouse.move(0, 0);
   // Hide only the interface during capture. Record the normal drag handlers and mesh.
   const filmStyle = await page.addStyleTag({
-    content: ".strand-dock,.strand-info { visibility: hidden }",
+    content:
+      ".strand-dock,.strand-info,.strand-identities,.strand-tags { visibility: hidden }",
   });
   const fps = 24,
     seconds = 7;

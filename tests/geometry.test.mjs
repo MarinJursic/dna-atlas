@@ -36,3 +36,44 @@ test("ungapped positions use inclusive display addresses on both strands", async
   assert.deepEqual(strandPosition(starts, width, true, 4), [15, 31]);
   assert.deepEqual(strandPosition(starts, width, false, 9), [15, 35]);
 });
+
+test("comparison rows share the human reading direction and retain ambiguity", async () => {
+  const { alignedReferences, compareBases, complement } =
+    await import("../src/reference.js");
+  // Synthetic calls exercise orientation independently of the empirical catalog.
+  const forward = ["GACTA", "TACTC"];
+  assert.deepEqual(alignedReferences(forward, false), forward);
+  assert.deepEqual(alignedReferences(forward, true), ["GACTA", "GAGTA"]);
+  assert.equal(compareBases("A", "G"), "Different bases");
+  assert.equal(compareBases("G", "G"), "Same base");
+  assert.equal(compareBases("N", "N"), "Unresolved base");
+  for (const letter of "ACGTRYSWKMBDHVN")
+    assert.equal(complement(complement(letter)), letter);
+});
+
+test("every display row is bound to the frozen window and empirical calls", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { createHash } = await import("node:crypto");
+  const data = (name) =>
+    readFile(new URL("../data/" + name + ".json", import.meta.url));
+  const [windowBytes, referenceBytes] = await Promise.all([
+    data("strand-windows"),
+    data("strand-references"),
+  ]);
+  const digest = (b) => createHash("sha256").update(b).digest("hex");
+  const windows = JSON.parse(windowBytes),
+    refs = JSON.parse(referenceBytes);
+  assert.equal(refs.windowSHA256, digest(windowBytes));
+  assert.equal(
+    digest(referenceBytes),
+    "58bba09f85d9a637f1b6a60cfc610c4e4e0b2eb872bb0c3fe25f7442f66509ac",
+  );
+  assert.deepEqual(
+    Object.keys(refs.rows).sort(),
+    Object.keys(windows.starts).sort(),
+  );
+  for (const pair of Object.values(refs.rows)) {
+    assert.equal(pair.length, 2);
+    for (const row of pair) assert.match(row, /^[ACGT]{121}$/);
+  }
+});

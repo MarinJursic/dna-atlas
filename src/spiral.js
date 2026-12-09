@@ -15,6 +15,7 @@ export function makeSpiral(model, count, lowDetail = false) {
     parts = [],
     shades = [],
     positions = [],
+    stamps = [],
     faces = [];
   const sides = lowDetail ? 10 : 28,
     slices = lowDetail ? 4 : 14;
@@ -27,12 +28,13 @@ export function makeSpiral(model, count, lowDetail = false) {
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
-  const put = (p, n, part, shade, along = 0) => {
+  const put = (p, n, part, shade, along = 0, stamp = [0, 0]) => {
     vertices.push(p);
     normals.push(n);
     parts.push(part);
     shades.push(shade);
     positions.push(along);
+    stamps.push(stamp);
   };
   function between(start) {
     for (let j = 0; j < sides; j++) {
@@ -75,8 +77,9 @@ export function makeSpiral(model, count, lowDetail = false) {
       for (let j = 0; j < sides; j++) {
         // A wide satin face and softly rolled edges, all with continuous normals.
         const [x, y, nx, ny] = section(j, 0.08, 0.183, 0.66);
+        const inset = Math.abs(t) === 0.5 ? 0.955 : 1;
         put(
-          p.map((v, l) => v + radial[l] * x + lateral[l] * y),
+          p.map((v, l) => v + inset * (radial[l] * x + lateral[l] * y)),
           unit(radial.map((v, l) => v * nx + lateral[l] * ny)),
           0,
           1,
@@ -106,7 +109,10 @@ export function makeSpiral(model, count, lowDetail = false) {
       const p = ends[0].map((v, l) => v + (ends[1][l] - v) * t),
         start = vertices.length;
       for (let j = 0; j < sides; j++) {
-        const [x, y, nx, ny] = section(j, 0.14, 0.054, 0.6);
+        const local = (t - begin) / (end - begin);
+        const inward = half ? 1 - local : local;
+        const width = 0.115 + 0.106 * Math.sin(Math.PI * inward * 0.76);
+        const [x, y, nx, ny] = section(j, width, 0.055, 0.62);
         const radial = unit(broad.map((v, l) => v * nx + up[l] * ny));
         const ao = 0.78 + 0.22 * Math.min(1, Math.min(t, 1 - t) / 0.23);
         put(
@@ -114,6 +120,8 @@ export function makeSpiral(model, count, lowDetail = false) {
           unit(radial.map((v, l) => v * (1 - Math.abs(cap)) + axis[l] * cap)),
           half + 1,
           ao,
+          0,
+          [inward, x / width],
         );
       }
       if (k) between(start);
@@ -159,6 +167,7 @@ export function makeSpiral(model, count, lowDetail = false) {
       parts[i],
       shades[i],
       positions[i],
+      ...stamps[i],
     ]),
   );
   const indices = [];
@@ -212,7 +221,8 @@ export function makeSpiral(model, count, lowDetail = false) {
   }
   function hit(i, x, y, project) {
     const points = projectStep(i, project);
-    let best = -Infinity;
+    let depth = -Infinity,
+      part = 0;
     for (const f of facesAt(i)) {
       const a = points[f[0]];
       for (let k = 1; k < f.length - 1; k++) {
@@ -226,11 +236,16 @@ export function makeSpiral(model, count, lowDetail = false) {
         if (Math.abs(area) < 1e-5) continue;
         const u = ((x - a[0]) * ey - (y - a[1]) * ex) / area,
           v = (dx * (y - a[1]) - dy * (x - a[0])) / area;
-        if (u >= 0 && v >= 0 && u + v <= 1)
-          best = Math.max(best, a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]));
+        if (u >= 0 && v >= 0 && u + v <= 1) {
+          const z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
+          if (z > depth) {
+            depth = z;
+            part = parts[f[0]];
+          }
+        }
       }
     }
-    return best;
+    return { depth, part };
   }
   return {
     packed,
@@ -248,22 +263,38 @@ export function makeSpiral(model, count, lowDetail = false) {
 export function spiralGL(gl, mesh, model, camera, pigments) {
   if (!gl) return null;
   const vs = `
-  attribute vec3 p,n;attribute float part,shade,position;
+  attribute vec3 p,n;attribute float part,shade,position;attribute vec2 stamp;
   uniform vec2 center,view,phase;uniform float scale,yaw,lean,delta;
-  varying vec3 normal;varying float kind,ao,depth,along;
+  varying vec3 normal;varying float kind,ao,depth,along;varying vec2 engraving;
   ${camera}
   vec3 twist(vec3 v){return vec3(phase.x*v.x-phase.y*v.z,v.y,phase.y*v.x+phase.x*v.z);}
   void main(){vec3 v=camera(twist(p)+vec3(0.,delta,0.));normal=camera(twist(n));
-   kind=part;ao=shade;depth=v.z-delta*sin(.205);along=position;
+   kind=part;ao=shade;engraving=stamp;depth=v.z-delta*sin(.205);along=position;
    vec2 xy=(center+scale*v.xy)/view;gl_Position=vec4(2.*xy.x-1.,1.-2.*xy.y,-v.z*.064,1.);}
   `;
-  const fs = `precision highp float;varying vec3 normal;varying float kind,ao,depth,along;
-  uniform vec3 toneA,toneB;uniform float selected;
+  const fs = `precision highp float;varying vec3 normal;varying float kind,ao,depth,along;varying vec2 engraving;
+  uniform vec3 toneA,toneB;uniform float selected,baseCode;
+  float ring(vec2 p,float sides,float radius){
+    float sector=6.2831853/sides, a=atan(p.y,p.x);
+    return abs(cos(floor(.5+a/sector)*sector-a)*length(p)-radius);
+  }
   void main(){
     vec3 n=normalize(normal),v=vec3(0.,0.,1.);float rail=1.-step(.5,kind);
     vec3 clay=kind<.5?vec3(.785,.790,.755):(kind<1.5?toneA:toneB);
-    float band=selected*(1.-smoothstep(.027,.032,abs(along)))*rail;
-    clay=mix(clay,vec3(.70,.40,.265),band);
+    float focus=step(1.5,selected);
+    float band=min(1.,selected)*(1.-.7*focus)*(1.-smoothstep(.027,.032,abs(along)))*rail;
+    float seam=rail*smoothstep(.153,.168,abs(along));
+    clay*=1.-.17*seam;
+    clay=mix(clay,vec3(.72,.41,.27),band);
+    clay=mix(clay,vec3(.77,.52,.36),focus*rail*.56);
+    if(rail<.5 && baseCode>=0.){
+      float code=kind<1.5?baseCode:3.-baseCode;
+      bool purine=code<.5||(code>1.5&&code<2.5);
+      vec2 uv=vec2((engraving.x-.62)*2.7,engraving.y*.66);
+      float outline=ring(uv-vec2(purine?.14:0.,0.),6.,.265);
+      if(purine) outline=min(outline,ring(uv+vec2(.34,0.),5.,.215));
+      clay*=1.-.26*(1.-smoothstep(.012,.036,outline));
+    }
     vec3 key=normalize(vec3(-.57,-.72,.88)),fill=normalize(vec3(.84,.24,.46));
     float l=max(dot(n,key),0.),f=max(dot(n,fill),0.);
     vec3 reflected=reflect(-v,n);
@@ -302,6 +333,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
     ["part", 1, 6],
     ["shade", 1, 7],
     ["position", 1, 8],
+    ["stamp", 2, 9],
   ].map(([name, size, start]) => [
     gl.getAttribLocation(program, name),
     size,
@@ -318,6 +350,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       "delta",
       "toneA",
       "toneB",
+      "baseCode",
       "selected",
     ].map((k) => [k, gl.getUniformLocation(program, k)]),
   );
@@ -328,7 +361,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, element);
       for (const [a, size, start] of attrs) {
         gl.enableVertexAttribArray(a);
-        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 36, start * 4);
+        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 44, start * 4);
       }
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.enable(gl.DEPTH_TEST);
@@ -337,7 +370,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
-    draw(d, side, offset, selected, yaw, lo, hi) {
+    draw(d, side, offset, selected, yaw, lo, hi, letters, inspecting) {
       gl.uniform2f(u.center, d.centers[side], d.mid);
       gl.uniform1f(u.yaw, yaw);
       for (let i = lo; i <= hi; i++) {
@@ -347,9 +380,11 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
           Math.sin(i * model.turn),
         );
         gl.uniform1f(u.delta, (i - offset) * model.rise);
-        gl.uniform3fv(u.toneA, pigments[i % 4]);
-        gl.uniform3fv(u.toneB, pigments[3 - (i % 4)]);
-        gl.uniform1f(u.selected, Number(i === selected));
+        const code = "ACGT".indexOf(letters[i]);
+        gl.uniform1f(u.baseCode, code);
+        gl.uniform3fv(u.toneA, pigments[code] || pigments[4]);
+        gl.uniform3fv(u.toneB, pigments[3 - code] || pigments[4]);
+        gl.uniform1f(u.selected, i === selected ? (inspecting ? 2 : 1) : 0);
         gl.drawElements(gl.TRIANGLES, mesh.bodyLength, gl.UNSIGNED_SHORT, 0);
         if (i === 0 || i === mesh.centers.length - 1) {
           const [off, len] = mesh.endCaps[+(i !== 0)];

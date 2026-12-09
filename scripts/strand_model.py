@@ -91,6 +91,7 @@ def build(raw):
         motifs.append(
             dict(
                 atoms=atoms,
+                names=[name for _, name in lookup],
                 bonds=bonds,
                 contacts=contacts,
                 sugar=[lookup[0, "C4'"], lookup[1, "C4'"]],

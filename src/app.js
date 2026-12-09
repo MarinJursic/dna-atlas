@@ -50,6 +50,7 @@ let atlas,
   sight,
   sightChapters,
   strandWindows,
+  strandReferences,
   transferById,
   byId,
   queryById,
@@ -648,6 +649,8 @@ function drawSources() {
     <h2>Genome alignments</h2><p>The chromosome coordinates come from the T2T-Primates project. Chimpanzee and gorilla use the 8-way Progressive Cactus alignment. Bonobo uses the 10-way Minigraph-Cactus alignment. Both use the human CHM13 v2.0 reference.</p>
     <p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">UCSC alignment downloads ↗</a> &nbsp;·&nbsp; <a href="https://doi.org/10.1038/s41586-025-08816-3">Yoo et al., Nature (2025) ↗</a></p>
     <h2>Assemblies</h2><table class="table"><thead><tr><th>Species</th><th>Assembly</th></tr></thead><tbody><tr><td>Human</td><td>CHM13 v2.0 · hs1</td></tr><tr><td>Bonobo</td><td>GCA_028858825.2</td></tr><tr><td>Chimpanzee</td><td>${assemblies.chimp}</td></tr><tr><td>Gorilla</td><td>${assemblies.gorilla}</td></tr></tbody></table>
+    <h2>Reference letters</h2><p>The strand viewer reads 121 positions in each assembly at the published match. Reverse-strand partners are reverse-complemented for comparison. The ranking experiment uses only interval geometry.</p>
+    <p><a href="https://genome.ucsc.edu/goldenpath/help/api.html">UCSC sequence API ↗</a> &nbsp;·&nbsp; <a href="https://www.rcsb.org/structure/1BNA">Molecular shape · PDB 1BNA ↗</a></p>
     <h2>Reading the coordinates</h2><p>Each axis uses megabases. Details give the exact start and end in base pairs, with the end excluded. In the published view, a twisted ribbon marks a reverse-strand interval. The model predicts which interval matches. Strand comes from the source alignment.</p>
     <p>Each span covers at least 100 kb on both assemblies. A gap of 10 kb or more splits a span. The linear map also uses human cytoband labels. <a href="https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hs1&amp;g=cytoBand">UCSC cytobands ↗</a></p>
     <p class="endnote">T2T-Primates data are released under CC0. <a href="https://github.com/marbl/Primates#data-reuse-and-license">Reuse terms ↗</a></p></article>`;
@@ -686,6 +689,7 @@ function render() {
     unmountMatches = mountStrands(
       view,
       strandWindows,
+      strandReferences,
       transferById,
       state.match.selected || "TB0010",
       (block) => {
@@ -724,6 +728,7 @@ async function start() {
     sight,
     sightChapters,
     strandWindows,
+    strandReferences,
   ] = await Promise.all(
     [
       "atlas",
@@ -734,10 +739,11 @@ async function start() {
       "sight",
       "sight-chapters",
       "strand-windows",
+      "strand-references",
     ].map(async (name) => {
       const catalog = await loadData(name);
       // One milestone per parsed catalog, followed by the first rendered view.
-      loader.progress((++loaded * 100) / 9);
+      loader.progress((++loaded * 100) / 10);
       return catalog;
     }),
   );

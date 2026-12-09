@@ -143,7 +143,11 @@ try {
     const rung = rails[0].map(
       (v, k) => (0.72 * v + 0.28 * rails[1][k]) * (k === 1 ? 0.45 : 1),
     );
-    const points = mode === "atoms" ? dnaModel.motifs[index % 4].atoms : [rung];
+    const refs = JSON.parse(
+      await fs.readFile(path.join(root, "data/strand-references.json")),
+    );
+    const motif = "ACGT".indexOf(refs.rows.TB0010[side][index]);
+    const points = mode === "atoms" ? dnaModel.motifs[motif].atoms : [rung];
     const projected = points.map(([u, height, z]) => {
       const px = c * u - s * z,
         pz = s * u + c * z,
@@ -179,11 +183,11 @@ try {
       });
       await instrument.goto(url);
       await instrument.waitForFunction(
-        () => document.querySelector(".load-number")?.textContent === "78",
+        () => document.querySelector(".load-number")?.textContent === "80",
       );
       assert.equal(
         await instrument.getByRole("progressbar").getAttribute("aria-valuenow"),
-        "78",
+        "80",
       );
       assert.ok(await instrument.locator("main").isHidden());
       if (capture || process.argv.includes("--capture-loader")) {
@@ -240,7 +244,34 @@ try {
       await fs.readFile(path.join(root, "data/strand-windows.json")),
     );
     const start = catalog.starts.TB0010;
+    const refs = JSON.parse(
+      await fs.readFile(path.join(root, "data/strand-references.json")),
+    );
+    const letters = refs.rows.TB0010;
+    const cmp = { A: "T", C: "G", G: "C", T: "A" };
+    const apeRow = [...letters[1]]
+      .reverse()
+      .map((x) => cmp[x] || x)
+      .join("");
+
     async function readPair(view, i) {
+      assert.equal(
+        await view.locator("#strand-human-letters .current").innerText(),
+        letters[0][i],
+      );
+      assert.equal(
+        await view.locator("#strand-ape-letters .current").innerText(),
+        apeRow[i],
+      );
+      assert.equal(
+        await view.locator("#strand-agreement").innerText(),
+        letters[0][i] === apeRow[i] ? "Same base" : "Different bases",
+      );
+      assert.deepEqual(
+        await view.locator(".strand-base-tag").allTextContents(),
+        [letters[0][i], apeRow[i]],
+      );
+
       assert.equal(
         await view.locator("#strand-index").innerText(),
         i + 1 + " / 121",
@@ -299,6 +330,10 @@ try {
     const atom = await rungPoint(page, 1, 64, 0.25, "atoms");
     await page.mouse.click(...atom);
     await readPair(page, 56);
+    assert.match(
+      await page.locator("#strand-component").innerText(),
+      /^Bonobo · (Sugar|Phosphate|Adenine|Cytosine|Guanine|Thymine) [CONP]/,
+    );
     await setRepresentation(page, "Spiral");
     await readPair(page, 56);
     await page.mouse.move(2, 2);
@@ -350,6 +385,37 @@ try {
       await touch.close();
     }
   }
+  async function checkPublishedDifference() {
+    await page.click("#strand-open");
+    assert.equal(
+      await page.locator("#strand-summary").innerText(),
+      "120 of 121 called positions match",
+    );
+    await page.click("#strand-next-difference");
+    assert.equal(await page.locator("#strand-index").innerText(), "29 / 121");
+    assert.equal(
+      await page.locator("#strand-human-letters .current").innerText(),
+      "T",
+    );
+    assert.equal(
+      await page.locator("#strand-ape-letters .current").innerText(),
+      "C",
+    );
+    assert.equal(
+      await page.locator("#strand-address").innerText(),
+      "46,900,004 bp",
+    );
+    assert.equal(
+      await page.locator("#strand-partner-address").innerText(),
+      "80,937,731 bp",
+    );
+    await audit();
+    await page.locator(".strand-object").first().press("Escape");
+    await page.click("#strand-open");
+    await page.click("#strand-reset");
+    await page.click("#strand-done");
+  }
+  await checkPublishedDifference();
   await checkRungPicking();
   async function checkStrands() {
     const range = page.locator("#strand-offset"),

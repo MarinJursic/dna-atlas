@@ -22,7 +22,9 @@ scene_code = model_code + "\n" + scene_code.replace('import { dnaModel } from ".
 spiral_code = (ROOT / "src/spiral.js").read_text().replace("export function ", "function ")
 scene_code = spiral_code + "\n" + scene_code.replace('import { makeSpiral, spiralGL } from "./spiral.js";', '')
 strand_code = (ROOT / "src/strands.js").read_text().replace('import { makeStrandScene, sceneColors } from "./strand-scene.js";', '')
-strand_code = scene_code + "\n" + strand_code.replace("export function ", "function ")
+reference_code = (ROOT / "src/reference.js").read_text().replace("export const ", "const ").replace("export function ", "function ")
+strand_code = strand_code.replace('import { alignedReferences, compareBases } from "./reference.js";', '')
+strand_code = reference_code + "\n" + scene_code + "\n" + strand_code.replace("export function ", "function ")
 code = (ROOT / 'src/geometry.js').read_text().replace('export function ', 'function ')
 app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",
              "", (ROOT / "src/app.js").read_text(), count=1)
@@ -33,7 +35,7 @@ app = app.replace('import { createAtlasLoader } from "./loading.js";', '')
 app = app.replace('import { mountStrands } from "./strands.js";', '')
 code += '\n' + loading_code + '\n' + match_code + '\n' + strand_code + '\n'
 data = ''
-for key in ('atlas','results','study','predictions','transfer','sight','sight-chapters','strand-windows'):
+for key in ('atlas','results','study','predictions','transfer','sight','sight-chapters','strand-windows','strand-references'):
     payload = (ROOT / f'data/{key}.json').read_text().replace('<', r'\u003c')
     data += f'<script type="application/json" id="data-{key}">{payload}</script>\n'
 for media, mime in (("src/sight/eye.jpg", "image/jpeg"), ("outputs/Sight-explainer.mp4", "video/mp4"),
@@ -60,6 +62,6 @@ sample = html[:html.index("<body ")].replace("<title>Comparative Chromosome Atla
 sample += html[html.index('<body '):html.index('  <a class="skip"')]
 sample += '<main id="main" aria-busy="true"><div id="view"></div></main>'
 sample += '<script type="module">' + loading_code + "\n" + strand_code + '\nconst loader=createAtlasLoader(); try { mountStrands(document.querySelector("#view"),'
-sample += json.dumps(windows) + ',' + json.dumps(records) + ',"TB0010"); loader.finish(); } catch(e) { loader.fail(); console.error(e); }</script>'
+sample += json.dumps(windows) + ',' + (ROOT / "data/strand-references.json").read_text().strip() + ',' + json.dumps(records) + ',"TB0010"); loader.finish(); } catch(e) { loader.fail(); console.error(e); }</script>'
 sample += data[data.index('<script type="text/plain" class="font-license">'):] + '</body></html>'
 (ROOT / "outputs/Linked-DNA-strands.html").write_text(sample)

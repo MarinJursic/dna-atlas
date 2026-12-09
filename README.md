@@ -10,11 +10,15 @@ Pick a stretch of human DNA. Where is its counterpart in a great ape? [Open the 
 
 ## Drag the DNA strands
 
-Hover over a rung to see its human and ape chromosome addresses. Tap to hold the pair. In a reversed stretch, moving up one strand takes you down the other.
+Each spiral is labeled with its species and chromosome. Hover over a rung to see the letters at the two linked addresses. Tap to pin it. Drag up or down to move along the alignment, or sideways to rotate.
 
-The spiral turns slowly on its own. Drag vertically to browse or sideways to turn it by hand. In the picker, switch from **Spiral** to **Atoms** to see a ball-and-stick view of the same position. Both drawings use the shape of the 1BNA DNA crystal structure. The menu holds 293 regions, each with 121 aligned positions. The muted colors illustrate A–T and C–G base pairs. The addresses come from the published alignments, which contain coordinates only.
+In the opening window, **120 of 121 letters match**. Choose **Next difference** in the picker. At human chromosome 4 position **46,900,004**, the letter is **T**. The aligned bonobo letter is **C**, read on the reverse strand of chromosome 3 at **80,937,731**.
 
-[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.7.0/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.7.0/Linked-strands.mp4)
+[![The selected rung and its seven nearby letters show a T in the human reference and a C in the bonobo reference.](outputs/Linked-strands-inspect.png)](https://marinjursic.github.io/human-ape-chromosome-atlas/)
+
+Choose **Atoms** to inspect the same position as a ball-and-stick model. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. All 293 regions work offline.
+
+[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.8.0/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.8.0/Linked-strands.mp4)
 
 ## What is it for?
 
@@ -60,4 +64,5 @@ Open the downloaded HTML in a browser. To run from source with Node 22 or later,
 
 - Yoo et al. describe the ape genome assemblies in [*Complete sequencing of ape genomes*, Nature (2025)](https://doi.org/10.1038/s41586-025-08816-3).
 - The chromosome intervals come from the [UCSC T2T-Primates alignment release](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/). The linear map uses [UCSC human chromosome bands](https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hs1&g=cytoBand).
+- The displayed base letters come from the [UCSC sequence API](https://genome.ucsc.edu/goldenpath/help/api.html). The 3D geometry uses [PDB 1BNA](https://www.rcsb.org/structure/1BNA).
 - [Data processing](docs/ATLAS.md) · [Credits and reuse terms](docs/ATTRIBUTION.md)

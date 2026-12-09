@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.8.0 · 2026-12-09
+
+- The strand viewer shows verified reference letters for all 293 windows. Inspect a position to compare seven nearby letters or jump to the next difference.
+- Species labels and engraved nucleotide steps make the spiral easier to read. The atomic display shows covalent bonds and identifies individual atoms. The selected letters stay attached to their helices.
+- Both offline editions include the display catalog. The training and evaluation inputs remain coordinate-only.
+
 ## 2.7.0 · 2026-12-09
 
 - The strand viewer opens on larger, gently tilted ribbons with shaded edges and paired bases. The helices turn automatically. Reduced motion keeps them still.

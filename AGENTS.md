@@ -6,7 +6,7 @@ Install browser test dependencies with npm ci. Run npm test and npm run browser-
 
 Preserve the paper palette, serif headings, rust selection and independent megabase axes. Keep units, assemblies, strand and the human anchor explicit. Preserve keyboard traversal, native selectors, print and reduced motion.
 
-Keep downloads in ignored work/. Ingest only public coordinate metadata. Hold out entire chromosomes, build candidates before scoring and keep pairing IDs, strand and alignment scores out of features. Update measured claims together with the pipeline.
+Keep downloads in ignored work/. Use only public coordinate metadata in the ranking experiment. The separate display catalog can read the two fixed 121-base reference intervals for each existing viewer window. Hold out entire chromosomes, build candidates before scoring and keep pairing IDs, strand and alignment scores out of features. Update measured claims together with the pipeline.
 
 For the v2 benchmark, create and activate a Python environment, install requirements-research.txt, then run python scripts/transfer.py and python scripts/study.py. For no-download verification, run python scripts/verify_study.py against the committed catalogs. Keep the 6f63a2a protocol immutable. New evaluations should record their protocol before scoring. Keep the exact-length joint control alongside learned results. Refresh the offline edition and screenshots when the UI changes.
 
@@ -17,8 +17,8 @@ The Sight story annotates one frozen held-out result. Use python3 scripts/sight.
 
 Rebuild the illustrative molecular templates with `python scripts/strand_model.py` in the research environment. Keep the PDB source in ignored work/. Rebuild the strand windows with python3 scripts/strand_windows.py. Keep movements within one published ungapped link. Both readouts show one-based assembly positions. The drag recording uses scripts/record-strands.mjs.
 
-The root opens the full-screen strand viewer. Keep its idle view to the two schematic helices and the picker. Vertical motion browses alignment coordinates. Horizontal rotation must preserve the selected position. Keep the offline entry point and public site in sync.
+The root opens the full-screen strand viewer. Keep its idle view to the two species-labeled helices and the picker. Vertical motion browses alignment coordinates. Horizontal rotation must preserve the selected position. Keep the offline entry point and public site in sync.
 
-Pick the visible rung or backbone under the pointer and show both linked addresses. Keep the four base colors explicitly illustrative. The coordinate catalogs contain no base identities. The default Spiral display rotates automatically with a slight rightward tilt. Atoms is an alternative in the picker. Preserve orientation, linked position and any pinned inspection when changing display. Reduced motion keeps the model still until the user moves it.
+Pick the visible rung or backbone under the pointer and show both linked addresses. Use verified assembly letters for base colors. Keep raw responses in ignored work/ and rebuild the display catalog with python3 scripts/reference_letters.py. Store both strings assembly-forward and reverse-complement the ape comparison row on negative links. Keep letter data out of every experiment. The default Spiral display rotates automatically with a slight rightward tilt. Atoms is an alternative in the picker. Preserve orientation, linked position and any pinned inspection when changing display. Reduced motion keeps the model still until the user moves it.
 
 Keep the first-load percentage tied to completed work. Both offline exports reuse the same curtain. Keep pointer motion direct, and honor reduced motion for controls, the curtain and route changes.
