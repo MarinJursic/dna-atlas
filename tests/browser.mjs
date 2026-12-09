@@ -129,25 +129,23 @@ try {
     const scale = Math.min(width * 0.181, height * 0.211, 205),
       gap = Math.min(width * 0.238, scale * 1.55);
     const lean = Math.min(0.0873, (width / height) * 0.079),
-      tilt = 0.205;
+      tilt = 0.365;
     const turn = index * dnaModel.turn - angle - (side ? 0.55 : 0),
       c = Math.cos(turn),
       s = Math.sin(turn);
-    const rails = [0, 1].map((side) =>
-      [0, 1, 2].map(
-        (k) =>
-          dnaModel.motifs.reduce((v, m) => v + m.atoms[m.sugar[side]][k], 0) /
-          4,
-      ),
-    );
-    const rung = rails[0].map(
-      (v, k) => (0.72 * v + 0.28 * rails[1][k]) * (k === 1 ? 0.45 : 1),
-    );
     const refs = JSON.parse(
       await fs.readFile(path.join(root, "data/strand-references.json")),
     );
     const motif = "ACGT".indexOf(refs.rows.TB0010[side][index]);
-    const points = mode === "atoms" ? dnaModel.motifs[motif].atoms : [rung];
+    const template = dnaModel.motifs[motif];
+    // Aim at the center of the six-member base ring in the deposited motif.
+    const ring = template.atoms.filter(
+      (p, j) =>
+        p[3] === 3 &&
+        ["N1", "C2", "N3", "C4", "C5", "C6"].includes(template.names[j]),
+    );
+    const rung = [0, 1, 2].map((k) => ring.reduce((s, p) => s + p[k], 0) / 6);
+    const points = mode === "atoms" ? template.atoms : [rung];
     const projected = points.map(([u, height, z]) => {
       const px = c * u - s * z,
         pz = s * u + c * z,
@@ -164,6 +162,47 @@ try {
       x + width / 2 + (side ? gap : -gap) + scale * projected[0][0],
       y + height / 2 + scale * projected[0][1],
     ];
+  }
+  // Sample the rendered molecule inside the input event, before WebGL releases
+  // its drawing buffer. DOM text and the inspection card stay out of the sample.
+  async function readFocusColors(view, eventName, act) {
+    await view.evaluate((name) => {
+      const stage = document.querySelector(".strand-stage");
+      window.renderedColors = new Promise((resolve) =>
+        stage.addEventListener(
+          name,
+          () => {
+            const sample = document.createElement("canvas");
+            sample.width = 480;
+            sample.height = 300;
+            const ctx = sample.getContext("2d");
+            for (const layer of stage.querySelectorAll(
+              ".strand-guide,.strand-canvas:not(.lost)",
+            ))
+              ctx.drawImage(layer, 0, 0, sample.width, sample.height);
+            const { data } = ctx.getImageData(
+              0,
+              0,
+              sample.width,
+              sample.height,
+            );
+            const halves = [0, 0];
+            for (let i = 0; i < data.length; i += 4) {
+              const [r, g, b] = [data[i], data[i + 1], data[i + 2]];
+              if (
+                data[i + 3] > 230 &&
+                Math.max(r, g, b) - Math.min(r, g, b) > 12
+              )
+                halves[Number((i / 4) % sample.width >= sample.width / 2)]++;
+            }
+            resolve(halves);
+          },
+          { once: true },
+        ),
+      );
+    }, eventName);
+    await act();
+    return view.evaluate(() => window.renderedColors);
   }
   async function checkLoaderAndMotion() {
     const preview = await browser.newContext({
@@ -285,16 +324,36 @@ try {
         (start[1] + 121 - i).toLocaleString("en-US") + " bp",
       );
     }
-    for (const [side, i] of [
-      [0, 56],
-      [1, 65],
-      [0, 62],
+    for (const [side, i, expected] of [
+      [0, 56, 56],
+      [1, 65, 55],
+      [0, 62, 63], // The next backbone segment stands in front of this base.
     ]) {
       await page.mouse.move(...(await rungPoint(page, side, i, 0.25)));
-      await readPair(page, side ? 120 - i : i);
+      await readPair(page, expected);
     }
     assert.equal(await page.locator("#strand-offset").inputValue(), "60");
-    await page.mouse.move(2, 2);
+    const leftFocus = await readFocusColors(page, "pointermove", async () =>
+      page.mouse.move(...(await rungPoint(page, 0, 56, 0.25))),
+    );
+    assert.ok(
+      leftFocus[0] > 0 && leftFocus[1] === 0,
+      "only the picked human base retains pigment",
+    );
+    const rightFocus = await readFocusColors(page, "pointermove", async () =>
+      page.mouse.move(...(await rungPoint(page, 1, 65, 0.25))),
+    );
+    assert.ok(
+      rightFocus[1] > 0 && rightFocus[0] === 0,
+      "focus follows the picked bonobo base",
+    );
+    const restored = await readFocusColors(page, "pointermove", () =>
+      page.mouse.move(2, 2),
+    );
+    assert.ok(
+      restored.every((n) => n > Math.max(...leftFocus, ...rightFocus) * 5),
+      "both full palettes return on exit",
+    );
     assert.ok(await page.locator("#strand-info").isHidden());
     assert.equal(await page.locator("#strand-spin").count(), 0);
     const setRepresentation = async (v, name) => {
@@ -328,7 +387,14 @@ try {
     );
     await page.locator(".strand-object").first().press("Escape");
     const atom = await rungPoint(page, 1, 64, 0.25, "atoms");
-    await page.mouse.click(...atom);
+    const atomFocus = await readFocusColors(page, "pointerup", () =>
+      page.mouse.click(...atom),
+    );
+    assert.equal(
+      atomFocus[0],
+      0,
+      "the other atomic model is neutral during inspection",
+    );
     await readPair(page, 56);
     assert.match(
       await page.locator("#strand-component").innerText(),
@@ -374,7 +440,13 @@ try {
       const mobile = await touch.newPage();
       await mobile.goto(url);
       const point = await rungPoint(mobile, 0, 47, 0.25);
-      await mobile.touchscreen.tap(...point);
+      const tapFocus = await readFocusColors(mobile, "pointerup", () =>
+        mobile.touchscreen.tap(...point),
+      );
+      assert.ok(
+        tapFocus[0] > 0 && tapFocus[1] === 0,
+        "software picking also isolates a single colored feature",
+      );
       await readPair(mobile, 47);
       assert.ok(await mobile.locator("#strand-info").isVisible());
       await setRepresentation(mobile, "Atoms");
@@ -489,7 +561,7 @@ try {
       box.height * 0.211,
       205,
     );
-    const twoRungs = 2 * scale * dnaModel.rise * Math.cos(0.205);
+    const twoRungs = 2 * scale * dnaModel.rise * Math.cos(0.365);
     await page.mouse.move(x, y + twoRungs, { steps: 5 });
     await page.mouse.up();
     assert.ok((await number("#strand-human-bp")) < h);

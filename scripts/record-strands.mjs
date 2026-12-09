@@ -63,6 +63,29 @@ try {
   await page.locator(".strand-note summary").click();
   await page.click("#strand-done");
   await page.mouse.move(0, 0);
+  // Find an exposed base via the public hover interaction. Different camera
+  // projections can put a backbone in front of a ring at the same address.
+  let hoverPoint;
+  for (const dy of [-0.17, -0.12, -0.08, 0]) {
+    for (const dx of [-0.21, 0, 0.18, -0.34, 0.34]) {
+      const px = x + body.width * dx,
+        py = y + box.height * dy;
+      await page.mouse.move(px, py);
+      if (
+        (await page.locator("#strand-info").isVisible()) &&
+        /^Human · (Adenine|Cytosine|Guanine|Thymine)$/.test(
+          await page.locator("#strand-component").innerText(),
+        )
+      ) {
+        hoverPoint = [px, py];
+        break;
+      }
+    }
+    if (hoverPoint) break;
+  }
+  assert.ok(hoverPoint, "the demo must inspect a visible human base");
+  await page.screenshot({ path: file("Linked-strands-focus.png") });
+  await page.mouse.move(0, 0);
   // Hide only the interface during capture. Record the normal drag handlers and mesh.
   const filmStyle = await page.addStyleTag({
     content:
@@ -101,25 +124,38 @@ try {
   const done = once(encoder, "close");
   await page.mouse.move(x, y);
   await page.mouse.down();
-  const half = (fps * seconds) / 2;
+  const gestureFrames = Math.round(fps * 2.5);
   for (let f = 0; f < fps * seconds; f++) {
-    if (f === half) {
+    if (f === gestureFrames) {
       await page.mouse.up();
       await page.mouse.move(x, y);
       await page.mouse.down();
     }
-    const progress = (f % half) / (half - 1);
-    const travel = (1 - Math.cos(2 * Math.PI * progress)) / 2;
-    await page.mouse.move(
-      x + (f < half ? 135 * travel : 0),
-      y + (f >= half ? 113 * travel : 0),
-    );
-    if (f === half + Math.floor(half / 2))
-      assert.ok(Number(await page.locator("#strand-offset").inputValue()) < 60);
+    if (f < 2 * gestureFrames) {
+      const progress = (f % gestureFrames) / (gestureFrames - 1);
+      const travel = (1 - Math.cos(2 * Math.PI * progress)) / 2;
+      await page.mouse.move(
+        x + (f < gestureFrames ? 135 * travel : 0),
+        y + (f >= gestureFrames ? 113 * travel : 0),
+      );
+      if (f === gestureFrames + Math.floor(gestureFrames / 2))
+        assert.ok(
+          Number(await page.locator("#strand-offset").inputValue()) < 60,
+        );
+    } else if (f === 2 * gestureFrames) {
+      await page.mouse.up();
+      await page.mouse.move(...hoverPoint);
+      assert.ok(
+        await page
+          .locator(".strand-stage")
+          .evaluate((el) => el.classList.contains("inspecting")),
+      );
+    } else if (f === fps * seconds - 9) {
+      await page.mouse.move(0, 0);
+    }
     const bytes = await page.screenshot({ clip });
     if (!encoder.stdin.write(bytes)) await once(encoder.stdin, "drain");
   }
-  await page.mouse.up();
   encoder.stdin.end();
   assert.equal((await done)[0], 0);
   execFileSync(ffmpeg, [

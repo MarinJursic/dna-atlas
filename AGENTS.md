@@ -24,3 +24,5 @@ Pick the visible rung or backbone under the pointer and show both linked address
 Keep the first-load percentage tied to completed work. Both offline exports reuse the same curtain. Keep pointer motion direct, and honor reduced motion for controls, the curtain and route changes.
 
 Use Manrope and Sora in the strand viewer. Preserve continuous backbones, the element palette in Atoms, per-window identity, and the six illustrated species choices. The two Ensembl display windows rebuild with python3 scripts/species_windows.py. Keep attribution with their species art.
+
+Keep Spiral’s base and sugar rings tied to the named atoms in the 1BNA motifs. Picking must respect occlusion and isolate the visible feature in color on both WebGL and Canvas. Preserve both aligned addresses during inspection.

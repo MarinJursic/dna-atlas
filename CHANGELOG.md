@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.10.0 · Spiral inspection
+
+- Spiral draws the sugar and base rings from the 1BNA structure. Beveled edges, recessed faces and shadows make them easier to see as the helices turn.
+- Hover or tap a surface to keep just that feature in color. The two address labels stay visible. Move the pointer away or clear a pinned selection to restore the palette.
+- The seven-second strand demo includes a rotation, a linked drag and a single-base inspection.
+
 ## 2.9.0 · Six-species viewer
 
 - Compare any two of six mammals in two verified Ensembl windows. Swap sides at the same aligned position and see local identity.

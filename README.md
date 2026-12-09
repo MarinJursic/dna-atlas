@@ -10,17 +10,17 @@ Pick a stretch of human DNA. Where is its counterpart in a great ape? [Open the 
 
 ## Compare two species
 
-Choose any two of six species by their silhouettes. Drag to move along a published alignment. Hover or tap a rung to see both letters and chromosome addresses. Drag sideways to rotate.
+Choose any two of six species by their silhouettes. Drag to move along a published alignment. Drag sideways to rotate. Hover or tap a base to keep it in color while both helices turn gray. The two labels show the aligned letters and their chromosome addresses.
 
 In the **PAX6** window, cat and dog share **119 of 121 letters (98.3%)**. In the **SOX2** window, they share **121 of 121 (100%)**. Each percentage describes the selected stretch. [Windows, assemblies and sources](docs/SPECIES.md)
 
 In the opening window, **120 of 121 letters match**. Choose **Next difference** in the picker. At human chromosome 4 position **46,900,004**, the letter is **T**. The aligned bonobo letter is **C**, read on the reverse strand of chromosome 3 at **80,937,731**.
 
-[![The selected rung and its seven nearby letters show a T in the human reference and a C in the bonobo reference.](outputs/Linked-strands-inspect.png)](https://marinjursic.github.io/human-ape-chromosome-atlas/)
+[![The human and bonobo helices turn, move together along the alignment and turn gray around one selected base.](outputs/Linked-strands.webp)](https://marinjursic.github.io/human-ape-chromosome-atlas/)
 
-Choose **Atoms** to inspect the same position as a ball-and-stick model. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. The two six-species windows and all 293 human–ape windows work offline.
+In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. Choose **Atoms** to inspect the same position as a ball-and-stick model. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. The two six-species windows and all 293 human–ape windows work offline.
 
-[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.9.0/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.9.0/Linked-strands.mp4)
+[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Linked-strands.mp4)
 
 ## What is it for?
 

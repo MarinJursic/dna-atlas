@@ -1,5 +1,5 @@
-// A regularized ribbon through the mean C4′ tracks of the four 1BNA motifs.
-// One bounded segment is repeated with the model's measured rise and twist.
+// The ribbon is regularized across sequence changes. The sugar and base
+// polygons use the ring atoms in each of the four deposited 1BNA motifs.
 export function makeSpiral(model, count, lowDetail = false) {
   const turn = model.turn,
     rise = model.rise;
@@ -10,290 +10,434 @@ export function makeSpiral(model, count, lowDetail = false) {
         model.motifs.length,
     ),
   );
-  const vertices = [],
-    normals = [],
-    parts = [],
-    shades = [],
-    stamps = [],
-    faces = [];
-  const sides = lowDetail ? 10 : 28,
-    slices = lowDetail ? 4 : 14;
-  const unit = (v) => {
-    const l = Math.hypot(...v);
-    return v.map((n) => n / l);
+  const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
+  const delta = (a, b) => a.map((v, k) => v - b[k]);
+  const unit = (a) => {
+    const length = Math.hypot(...a) || 1;
+    return a.map((x) => x / length);
   };
+  const dot = (a, b) => a.reduce((v, x, i) => v + x * b[i], 0);
   const cross = (a, b) => [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
-  const put = (p, n, part, shade, stamp = [0, 0]) => {
-    vertices.push(p);
-    normals.push(n);
-    parts.push(part);
-    shades.push(shade);
-    stamps.push(stamp);
-  };
-  function between(start) {
-    for (let j = 0; j < sides; j++) {
-      const a = start + j,
-        b = start + ((j + 1) % sides);
-      faces.push([a - sides, b - sides, b, a]);
-    }
-  }
-  function section(j, u, v, power) {
-    const phi = (j * 2 * Math.PI) / sides,
-      c = Math.cos(phi),
-      s = Math.sin(phi);
-    const pow = (x, p) => Math.sign(x) * Math.abs(x) ** p;
-    return [
-      u * pow(c, power),
-      v * pow(s, power),
-      pow(c, 2 - power) / u,
-      pow(s, 2 - power) / v,
-    ];
-  }
-  function railAt(seed, t) {
-    const c = Math.cos(t * turn),
-      s = Math.sin(t * turn);
-    return [
-      c * seed[0] - s * seed[2],
-      t * rise + seed[1] * 0.45,
-      s * seed[0] + c * seed[2],
-    ];
-  }
-  const railStarts = [];
-  for (const seed of rails) {
-    railStarts.push(vertices.length);
-    for (let k = 0; k <= slices; k++) {
-      const t = k / slices - 0.5,
-        p = railAt(seed, t);
-      const radial = unit([p[0], 0, p[2]]);
-      const tangent = unit([-p[2] * turn, rise, p[0] * turn]);
-      const lateral = unit(cross(tangent, radial));
-      const start = vertices.length;
-      for (let j = 0; j < sides; j++) {
-        // A wide satin face and softly rolled edges, all with continuous normals.
-        const [x, y, nx, ny] = section(j, 0.08, 0.183, 0.66);
-        put(
-          p.map((v, l) => v + radial[l] * x + lateral[l] * y),
-          unit(radial.map((v, l) => v * nx + lateral[l] * ny)),
-          0,
-          1,
-        );
-      }
-      if (k) between(start);
-    }
-  }
-  const ends = rails.map((p) => railAt(p, 0));
-  const axis = unit(ends[1].map((v, k) => v - ends[0][k]));
-  const broad = unit(cross(axis, [0, 1, 0])),
-    up = unit(cross(broad, axis));
-  for (let half = 0; half < 2; half++) {
-    const begin = half === 0 ? 0.016 : 0.505,
-      end = half === 0 ? 0.495 : 0.984;
-    // The thin join separates paired bases. Round the perimeter and bevel the end faces.
-    for (const [k, [t, size, cap]] of [
-      [begin, 0.78, -1],
-      [begin + 0.008, 0.96, -0.55],
-      [begin + 0.019, 1, 0],
-      [(begin + end) / 2, 1, 0],
-      [end - 0.019, 1, 0],
-      [end - 0.008, 0.96, 0.55],
-      [end, 0.78, 1],
-    ].entries()) {
-      const p = ends[0].map((v, l) => v + (ends[1][l] - v) * t),
-        start = vertices.length;
-      for (let j = 0; j < sides; j++) {
-        const local = (t - begin) / (end - begin);
-        const inward = half ? 1 - local : local;
-        const width = 0.115 + 0.106 * Math.sin(Math.PI * inward * 0.76);
-        const [x, y, nx, ny] = section(j, width, 0.055, 0.62);
-        const radial = unit(broad.map((v, l) => v * nx + up[l] * ny));
-        const ao = 0.78 + 0.22 * Math.min(1, Math.min(t, 1 - t) / 0.23);
-        put(
-          p.map((v, l) => v + size * (broad[l] * x + up[l] * y)),
-          unit(radial.map((v, l) => v * (1 - Math.abs(cap)) + axis[l] * cap)),
-          half + 1,
-          ao,
-          [inward, x / width],
-        );
-      }
-      if (k) between(start);
-      if (k === 0 || k === 6)
-        faces.push(Array.from({ length: sides }, (_, j) => start + j));
-    }
-  }
-  // Estimate short-range ambient occlusion from the neighboring base pairs.
-  // Samples and normals share the model frame, so the shading stays on the surface as it turns.
-  const neighbors = [];
-  for (let step = -2; step <= 2; step++) {
-    const [a, b] = rails.map((seed) => railAt(seed, step));
-    for (let k = 1; k < 7; k++)
-      neighbors.push({
-        p: a.map((v, j) => v + ((b[j] - v) * k) / 7),
-        r: 0.105,
-        part: 1,
-        step,
-      });
-    for (const seed of rails)
-      for (const t of [-0.35, 0, 0.35])
-        neighbors.push({ p: railAt(seed, step + t), r: 0.12, part: 0, step });
-  }
-  vertices.forEach((v, i) => {
-    let occlusion = 0;
-    for (const o of neighbors) {
-      if (o.step === 0 && (parts[i] === 0) === (o.part === 0)) continue;
-      const delta = o.p.map((p, k) => p - v[k]),
-        dd = delta.reduce((a, b) => a + b * b, 0);
-      if (dd < 0.002 || dd > 1.15) continue;
-      const cosine = Math.max(
-        0,
-        delta.reduce((a, b, k) => a + b * normals[i][k], 0) / Math.sqrt(dd),
-      );
-      occlusion += ((cosine * o.r * o.r) / (dd + 0.02)) * (1 - Math.min(1, dd));
-    }
-    shades[i] *= 1 - Math.min(0.25, occlusion * 0.24);
-  });
-  const packed = new Float32Array(
-    vertices.flatMap((p, i) => [
-      ...p,
-      ...normals[i],
-      parts[i],
-      shades[i],
-      ...stamps[i],
-    ]),
-  );
-  const indices = [];
-  for (const face of faces)
-    for (let k = 1; k + 1 < face.length; k++)
-      indices.push(face[0], face[k], face[k + 1]);
-  // Explicit, one-off end faces at each boundary of the published window.
-  const bodyLength = indices.length,
-    endCaps = [],
-    boundaryFaces = [];
-  for (const k of [0, slices]) {
-    const off = indices.length;
-    const caps = railStarts.map((start) =>
-      Array.from({ length: sides }, (_, j) => start + k * sides + j),
-    );
-    for (const cap of caps)
-      for (let j = 1; j + 1 < sides; j++)
-        indices.push(cap[0], cap[j], cap[j + 1]);
-    boundaryFaces.push(faces.concat(caps));
-    endCaps.push([off, indices.length - off]);
-  }
-  const rotated = (p, c, s, y = 0) => [
+  const shift = (p, dir, t) => p.map((v, k) => v + dir[k] * t);
+  const mean = (points) =>
+    [0, 1, 2].map((k) => points.reduce((s, p) => s + p[k], 0) / points.length);
+  const rotate = (p, c, s, y = 0) => [
     c * p[0] - s * p[2],
     p[1] + y,
     s * p[0] + c * p[2],
   ];
-  const midpoint = ends[0].map((v, k) => (v + ends[1][k]) / 2);
+  const railAt = (seed, t) =>
+    rotate(seed, Math.cos(t * turn), Math.sin(t * turn), t * rise);
+  const slices = lowDetail ? 5 : 14;
+  // Flat faces, clipped shoulders and a shallow crown catch light separately.
+  const profile = [
+    [1, 0],
+    [0.9, 0.67],
+    [0.65, 0.96],
+    [0.3, 1],
+    [-0.57, 0.96],
+    [-0.92, 0.7],
+    [-1, 0],
+    [-0.92, -0.7],
+    [-0.57, -0.96],
+    [0.3, -1],
+    [0.65, -0.96],
+    [0.9, -0.67],
+  ];
+  const neighbors = [];
+  for (let step = -2; step <= 2; step++) {
+    const ends = rails.map((p) => railAt(p, step));
+    for (let k = 1; k < 7; k++)
+      neighbors.push({ p: mix(...ends, k / 7), r: 0.115, rail: false, step });
+    for (const seed of rails)
+      for (const t of [-0.32, 0, 0.32])
+        neighbors.push({
+          p: railAt(seed, step + t),
+          r: 0.103,
+          rail: true,
+          step,
+        });
+  }
+
+  function build(motif, known) {
+    const vertices = [],
+      normals = [],
+      parts = [],
+      shades = [],
+      faces = [],
+      triangles = [],
+      caps = [[], []];
+    function put(p, n, part, tone = 1) {
+      vertices.push(p);
+      normals.push(n);
+      parts.push(part);
+      shades.push(tone);
+      return vertices.length - 1;
+    }
+    function join(a, b) {
+      for (let j = 0; j < a.length; j++) {
+        const k = (j + 1) % a.length;
+        faces.push([a[j], a[k], b[k], b[j]]);
+      }
+    }
+    for (const [side, seed] of rails.entries()) {
+      let last;
+      for (let k = 0; k <= slices; k++) {
+        const t = k / slices - 0.5,
+          p = railAt(seed, t),
+          radial = unit([p[0], 0, p[2]]);
+        const lateral = unit(cross([-p[2] * turn, rise, p[0] * turn], radial));
+        const mount = 0.5 + 0.5 * Math.cos(t * 2 * Math.PI);
+        const row = profile.map(([x, y], j) => {
+          const u = 0.053 + 0.012 * mount,
+            v = 0.096 + 0.022 * mount;
+          const prev = profile[(j + profile.length - 1) % profile.length],
+            next = profile[(j + 1) % profile.length];
+          const n = unit(
+            radial.map(
+              (r, l) =>
+                r * (next[1] - prev[1]) * v -
+                lateral[l] * (next[0] - prev[0]) * u,
+            ),
+          );
+          return put(
+            shift(shift(p, radial, x * u), lateral, y * v),
+            n,
+            side ? 3 : 0,
+          );
+        });
+        if (last) join(last, row);
+        if (k === 0 || k === slices) caps[+(k !== 0)].push(row);
+        last = row;
+      }
+    }
+    // A ring plate has a chamfer around its perimeter. The recess in each
+    // base makes fused purines recognizable even when their colors coincide.
+    function plate(points, part, height, recess) {
+      const center = mean(points);
+      let axis = unit(
+        cross(delta(points[1], points[0]), delta(points[2], points[0])),
+      );
+      if (axis[1] < 0) axis = axis.map((v) => -v);
+      const rim = points.map((p) =>
+        shift(p, axis, -dot(delta(p, center), axis)),
+      );
+      const radial = rim.map((p) => unit(delta(p, center)));
+      function row(scale, h, face, edge, tone = 1) {
+        return rim.map((p, j) =>
+          put(
+            shift(mix(center, p, scale), axis, h),
+            unit(axis.map((v, k) => v * face + radial[j][k] * edge)),
+            part,
+            tone,
+          ),
+        );
+      }
+      const top = row(0.91, height, 1, 0),
+        bottom = row(0.91, -height, -1, 0);
+      const upper = row(1, height * 0.5, 0.28, 0.96),
+        lower = row(1, -height * 0.5, -0.28, 0.96);
+      join(top, upper);
+      join(upper, lower);
+      join(lower, bottom);
+      for (const [sign, outer] of [
+        [1, top],
+        [-1, bottom],
+      ]) {
+        if (!recess) {
+          faces.push(outer);
+          continue;
+        }
+        const lip = row(0.51, sign * height, sign, 0);
+        const well = row(0.41, sign * height * 0.42, sign * 0.67, -0.74, 0.72);
+        join(outer, lip);
+        join(lip, well);
+        faces.push(well);
+      }
+    }
+    function rod(a, b, r, part, tone = 1) {
+      const axis = unit(delta(b, a));
+      if (Math.hypot(...delta(b, a)) < 0.003) return;
+      const ex = unit(
+          cross(axis, Math.abs(axis[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]),
+        ),
+        ez = cross(axis, ex);
+      const sides = lowDetail ? 6 : 10;
+      let previous;
+      for (const [p, size, slope] of [
+        [a, 0.78, -0.55],
+        [shift(a, axis, r * 0.24), 1, 0],
+        [shift(b, axis, -r * 0.24), 1, 0],
+        [b, 0.78, 0.55],
+      ]) {
+        const row = Array.from({ length: sides }, (_, j) => {
+          const phi = (j / sides) * Math.PI * 2,
+            n = ex.map((v, k) => v * Math.cos(phi) + ez[k] * Math.sin(phi));
+          return put(
+            shift(p, n, r * size),
+            unit(shift(n, axis, slope)),
+            part,
+            tone,
+          );
+        });
+        if (previous) join(previous, row);
+        if (slope) faces.push(row);
+        previous = row;
+      }
+    }
+    // The second residue starts at its deposited phosphate.
+    const split = motif.next[1];
+    const residues = [new Map(), new Map()];
+    motif.names.forEach((name, j) =>
+      residues[+(j >= split)].set(name, motif.atoms[j].slice(0, 3)),
+    );
+    for (const [side, atoms] of residues.entries()) {
+      const sugar = 4 + side,
+        base = 1 + side;
+      const palm = rails[side],
+        inward = unit([palm[0], 0, palm[2]]);
+      const seat = delta(shift(palm, inward, -0.073), atoms.get("C4'"));
+      const at = (name) =>
+        name.endsWith("'")
+          ? atoms.get(name).map((v, k) => v + seat[k])
+          : atoms.get(name);
+      const ring = (names) => names.map(at);
+      plate(ring(["C1'", "C2'", "C3'", "C4'", "O4'"]), sugar, 0.035, false);
+      rod(rails[side], at("C4'"), 0.043, sugar);
+      if (!known) continue;
+      rod(at("C1'"), at(atoms.has("N9") ? "N9" : "N1"), 0.036, base);
+      const six = ["N1", "C2", "N3", "C4", "C5", "C6"],
+        five = ["C4", "C5", "N7", "C8", "N9"];
+      const ringCenter = mean(
+        ring(atoms.has("N9") ? [...new Set([...six, ...five])] : six),
+      );
+      const drawBase = (names) =>
+        plate(
+          ring(names).map((p) => mix(ringCenter, p, 1.14)),
+          base,
+          0.032,
+          true,
+        );
+      drawBase(six);
+      if (atoms.has("N9")) drawBase(five);
+      // Extend the ring to its exocyclic Watson–Crick contact atom.
+      for (const [name, parent] of [
+        ["O6", "C6"],
+        ["N6", "C6"],
+        ["O4", "C4"],
+        ["N4", "C4"],
+        ["N2", "C2"],
+        ["O2", "C2"],
+      ])
+        if (motif.contacts.some((pair) => motif.names[pair[side]] === name))
+          rod(at(parent), at(name), 0.024, base);
+    }
+    if (known)
+      for (const [i, [a, b]] of motif.contacts.entries()) {
+        const start = motif.atoms[a].slice(0, 3),
+          end = motif.atoms[b].slice(0, 3);
+        // A broken contact is visually distinct from a covalent stem.
+        for (const t of [0.1, 0.43, 0.76])
+          rod(
+            mix(start, end, t),
+            mix(start, end, t + 0.16),
+            0.009,
+            6 + i,
+            0.96,
+          );
+      }
+    vertices.forEach((p, i) => {
+      const rail = parts[i] === 0 || parts[i] === 3;
+      let occlusion = 0;
+      for (const o of neighbors) {
+        if (!o.step && rail === o.rail) continue;
+        const v = delta(o.p, p),
+          d = dot(v, v);
+        if (d < 0.003 || d > 1) continue;
+        occlusion +=
+          (Math.max(0, dot(v, normals[i])) * o.r * o.r * (1 - d)) /
+          ((d + 0.015) * Math.sqrt(d));
+      }
+      shades[i] *= 1 - Math.min(0.31, occlusion * 0.36);
+    });
+    const packed = vertices.flatMap((p, i) => [
+      ...p,
+      ...normals[i],
+      parts[i],
+      shades[i],
+    ]);
+    function triangulate(f) {
+      for (let j = 1; j < f.length - 1; j++)
+        triangles.push(f[0], f[j], f[j + 1]);
+    }
+    faces.forEach(triangulate);
+    const length = triangles.length;
+    const ends = caps.map((cap) => {
+      const start = triangles.length;
+      cap.forEach(triangulate);
+      return [start, triangles.length - start];
+    });
+    const edgeFaces = caps.map((cap) => faces.concat(cap));
+    return {
+      vertices,
+      parts,
+      shades,
+      packed,
+      triangles,
+      length,
+      ends,
+      facesAt(i) {
+        return i === 0 ? edgeFaces[0] : i === count - 1 ? edgeFaces[1] : faces;
+      },
+    };
+  }
+  const packed = [],
+    indices = [];
+  const variants = [...model.motifs, model.motifs[0]].map((motif, index) => {
+    const {
+      packed: vertexData,
+      triangles,
+      ...shape
+    } = build(motif, index < model.motifs.length);
+    const firstVertex = packed.length / 8;
+    shape.first = indices.length;
+    packed.push(...vertexData);
+    for (const vertex of triangles) indices.push(firstVertex + vertex);
+    return shape;
+  });
+  const forBase = (letter) => {
+    const index = "ACGT".indexOf(letter);
+    return variants[index < 0 ? 4 : index];
+  };
+  const center = mean(rails);
   const centers = Array.from({ length: count }, (_, i) =>
-    rotated(midpoint, Math.cos(i * turn), Math.sin(i * turn), i * rise),
+    rotate(center, Math.cos(i * turn), Math.sin(i * turn), i * rise),
   );
-  function projectStep(i, project) {
+  function projectStep(shape, i, project) {
     const c = Math.cos(i * turn),
-      s = Math.sin(i * turn);
-    // Orthographic projection is affine. Four points define all projected vertices.
-    const o = project([0, i * rise, 0]);
+      s = Math.sin(i * turn),
+      o = project([0, i * rise, 0]);
     const axes = [
       [c, 0, s],
       [0, 1, 0],
       [-s, 0, c],
-    ].map(([x, y, z]) => project([x, i * rise + y, z]).map((v, k) => v - o[k]));
-    return vertices.map(([x, y, z]) =>
-      [0, 1, 2].map(
-        (k) => o[k] + axes[0][k] * x + axes[1][k] * y + axes[2][k] * z,
-      ),
-    );
+    ].map(([x, y, z]) => delta(project([x, i * rise + y, z]), o));
+    return shape.vertices.map(([x, y, z]) => [
+      o[0] + axes[0][0] * x + axes[1][0] * y + axes[2][0] * z,
+      o[1] + axes[0][1] * x + axes[1][1] * y + axes[2][1] * z,
+      o[2] + axes[0][2] * x + axes[1][2] * y + axes[2][2] * z,
+    ]);
   }
-  function facesAt(i) {
-    if (i === 0) return boundaryFaces[0];
-    if (i === count - 1) return boundaryFaces[1];
-    return faces;
-  }
-  function hit(i, x, y, project) {
-    const points = projectStep(i, project);
+  function hit(shape, i, x, y, project) {
+    const points = projectStep(shape, i, project);
     let depth = -Infinity,
-      part = 0;
-    for (const f of facesAt(i)) {
-      const a = points[f[0]];
-      for (let k = 1; k < f.length - 1; k++) {
-        const b = points[f[k]],
-          c = points[f[k + 1]];
+      part = -1;
+    for (const face of shape.facesAt(i)) {
+      const a = points[face[0]];
+      for (let j = 1; j < face.length - 1; j++) {
+        const b = points[face[j]],
+          c = points[face[j + 1]];
         const dx = b[0] - a[0],
           dy = b[1] - a[1],
           ex = c[0] - a[0],
-          ey = c[1] - a[1];
-        const area = dx * ey - dy * ex;
-        if (Math.abs(area) < 1e-5) continue;
-        const u = ((x - a[0]) * ey - (y - a[1]) * ex) / area,
-          v = (dx * (y - a[1]) - dy * (x - a[0])) / area;
-        if (u >= 0 && v >= 0 && u + v <= 1) {
-          const z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
-          if (z > depth) {
-            depth = z;
-            part = parts[f[0]];
-          }
+          ey = c[1] - a[1],
+          det = dx * ey - dy * ex;
+        if (Math.abs(det) < 1e-5) continue;
+        const u = ((x - a[0]) * ey - (y - a[1]) * ex) / det,
+          v = (dx * (y - a[1]) - dy * (x - a[0])) / det;
+        if (u < 0 || v < 0 || u + v > 1) continue;
+        const z = a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
+        if (z > depth) {
+          depth = z;
+          part = shape.parts[face[0]];
         }
       }
     }
     return { depth, part };
   }
   return {
-    packed,
+    packed: new Float32Array(packed),
     indices: new Uint16Array(indices),
-    bodyLength,
-    endCaps,
+    forBase,
     centers,
     projectStep,
-    facesAt,
-    parts,
     hit,
   };
 }
 
 export function spiralGL(gl, mesh, model, camera, pigments) {
   if (!gl) return null;
+  const shadowSize = 768;
+  const light = `vec3 keyLight(){return normalize(vec3(-.60,-.81,.69));}`;
   const vs = `
-  attribute vec3 p,n;attribute float part,shade;attribute vec2 stamp;
-  uniform vec2 center,view,phase;uniform float scale,yaw,lean,delta;
-  varying vec3 normal;varying float kind,ao,depth;varying vec2 engraving;
+  attribute vec3 p,n; attribute float part,shade;
+  uniform vec2 center,view,phase; uniform float scale,yaw,lean,delta;
+  varying vec3 normal; varying float kind,ao,depth;
   ${camera}
+  ${light}
+  uniform float lightPass,reach;
+  varying vec3 shadowPoint;
+  vec3 lightFrame(vec3 point){
+    vec3 k=keyLight(), x=normalize(cross(vec3(0.,1.,0.),k));
+    return vec3(dot(point,x),dot(point,cross(k,x)),-dot(point,k));
+  }
   vec3 twist(vec3 v){return vec3(phase.x*v.x-phase.y*v.z,v.y,phase.y*v.x+phase.x*v.z);}
-  void main(){vec3 v=camera(twist(p)+vec3(0.,delta,0.));normal=camera(twist(n));
-   kind=part;ao=shade;engraving=stamp;depth=v.z-delta*sin(.205);
-   vec2 xy=(center+scale*v.xy)/view;gl_Position=vec4(2.*xy.x-1.,1.-2.*xy.y,-v.z*.064,1.);}
-  `;
-  const fs = `precision highp float;varying vec3 normal;varying float kind,ao,depth;varying vec2 engraving;
-  uniform vec3 toneA,toneB;uniform float selected,baseCode;
-  float ring(vec2 p,float sides,float radius){
-    float sector=6.2831853/sides, a=atan(p.y,p.x);
-    return abs(cos(floor(.5+a/sector)*sector-a)*length(p)-radius);
+  void main(){
+    vec3 v=camera(twist(p)+vec3(0.,delta,0.));
+    normal=camera(twist(n)); kind=part; ao=shade; depth=camera(twist(p)).z;
+    vec2 xy=(center+scale*v.xy)/view;
+    vec3 bounds=vec3(1.38)+abs(lightFrame(camera(vec3(0.,1.,0.))))*reach;
+    vec3 lightPos=lightFrame(v)/bounds;
+    shadowPoint=.5+.5*lightFrame(v+.010*normal)/bounds;
+    gl_Position=lightPass>.5 ? vec4(lightPos,1.) : vec4(2.*xy.x-1.,1.-2.*xy.y,-v.z*.064,1.);
+  }`;
+  const fs = `precision highp float;
+  varying vec3 normal; varying float kind,ao,depth;
+  uniform vec3 toneA,toneB; uniform float focus,feature;
+  varying vec3 shadowPoint;
+  uniform sampler2D shadowMap;
+  uniform float lightPass, hasShadow;
+  ${light}
+  float visibility(float facing){
+    if(hasShadow<.5)return 1.;
+    float lit=0., z=shadowPoint.z-(.0008+.0016*(1.-facing));
+    for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){
+      vec2 packedDepth=texture2D(shadowMap,shadowPoint.xy+vec2(float(x),float(y))*1.55/${shadowSize.toFixed(1)}).rg;
+      lit+=step(z,packedDepth.x+packedDepth.y/255.);
+    }
+    return mix(.37,1.,lit/9.);
   }
   void main(){
-    vec3 n=normalize(normal),v=vec3(0.,0.,1.);float rail=1.-step(.5,kind);
-    vec3 clay=kind<.5?vec3(.785,.790,.755):(kind<1.5?toneA:toneB);
-    float focus=step(1.5,selected);
-    clay=mix(clay,vec3(.77,.52,.36),focus*rail*.56);
-    if(rail<.5 && baseCode>=0.){
-      float code=kind<1.5?baseCode:3.-baseCode;
-      bool purine=code<.5||(code>1.5&&code<2.5);
-      vec2 uv=vec2((engraving.x-.62)*2.7,engraving.y*.66);
-      float outline=ring(uv-vec2(purine?.14:0.,0.),6.,.265);
-      if(purine) outline=min(outline,ring(uv+vec2(.34,0.),5.,.215));
-      clay*=1.-.26*(1.-smoothstep(.012,.036,outline));
+    if(lightPass>.5){
+      float z=gl_FragCoord.z;
+      gl_FragColor=vec4(floor(z*255.)/255.,fract(z*255.),0.,1.);
+      return;
     }
-    vec3 key=normalize(vec3(-.57,-.72,.88)),fill=normalize(vec3(.84,.24,.46));
+    bool rail=kind<.5 || abs(kind-3.)<.5;
+    bool base=abs(kind-1.5)<.55;
+    bool sugar=abs(kind-4.5)<.55;
+    bool active=focus>1.5 && (feature<-.5 || abs(kind-feature)<.25);
+    vec3 pigment=base?(kind<1.5?toneA:toneB):(rail?vec3(.62,.65,.63):sugar?vec3(.80,.77,.68):vec3(.55,.54,.49));
+    if(active && !base && feature>=0.)pigment=vec3(.73,.40,.22);
+    vec3 n=normalize(normal),v=vec3(0.,0.,1.);
+    vec3 key=keyLight(), fill=normalize(vec3(.84,.18,.50));
     float l=max(dot(n,key),0.),f=max(dot(n,fill),0.);
-    vec3 reflected=reflect(-v,n);
-    float strip=exp(-pow((reflected.x+.43)/.23,2.))*smoothstep(-.8,.55,reflected.z);
-    float softbox=pow(max(dot(n,normalize(key+v)),0.),19.);
+    float d=clamp(.5+.51*depth,0.,1.);
+    vec3 r=reflect(-v,n);
+    float softbox=pow(max(dot(n,normalize(key+v)),0.),rail?26.:16.);
+    float stripOffset=(r.x+.43)/.20;
+    float strip=exp(-stripOffset*stripOffset)*smoothstep(-.68,.64,r.z);
     float edge=pow(1.-clamp(n.z,0.,1.),3.);
-    vec3 col=clay*(.51+.39*l+.11*f+.06*clamp(depth,-1.,1.))*ao;
-    col+=vec3(.93,.97,1.)*(.105*softbox+rail*.085*strip+.03*edge);
-    gl_FragColor=vec4(mix(vec3(.92,.916,.885),col,.94+.06*clamp(depth,-1.,1.)),1.);
+    float lit=visibility(l);
+    vec3 col=pigment*(.44+.56*l*lit+.13*f+.075*d)*ao;
+    col+=vec3(.94,.97,1.)*(.14*softbox*lit+float(rail)*.14*strip+.034*edge);
+    col=mix(vec3(.92,.916,.895),col,.88+.12*d);
+    if(focus>.5 && !active)col=vec3(mix(dot(col,vec3(.2126,.7152,.0722)),.94,.39));
+    gl_FragColor=vec4(col,1.);
   }`;
   const program = gl.createProgram();
   for (const [type, src] of [
@@ -317,12 +461,58 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
   gl.bufferData(gl.ARRAY_BUFFER, mesh.packed, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, element);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, mesh.indices, gl.STATIC_DRAW);
+  // Render each molecule into a light-space depth map before its color pass.
+  // RG depth packing also works on WebGL 1 devices without depth textures.
+  const shadowMap = gl.createTexture(),
+    shadowFrame = gl.createFramebuffer(),
+    shadowDepth = gl.createRenderbuffer();
+  gl.bindTexture(gl.TEXTURE_2D, shadowMap);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    shadowSize,
+    shadowSize,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    null,
+  );
+  for (const param of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER])
+    gl.texParameteri(gl.TEXTURE_2D, param, gl.NEAREST);
+  for (const param of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T])
+    gl.texParameteri(gl.TEXTURE_2D, param, gl.CLAMP_TO_EDGE);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, shadowDepth);
+  gl.renderbufferStorage(
+    gl.RENDERBUFFER,
+    gl.DEPTH_COMPONENT16,
+    shadowSize,
+    shadowSize,
+  );
+  gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFrame);
+  gl.framebufferTexture2D(
+    gl.FRAMEBUFFER,
+    gl.COLOR_ATTACHMENT0,
+    gl.TEXTURE_2D,
+    shadowMap,
+    0,
+  );
+  gl.framebufferRenderbuffer(
+    gl.FRAMEBUFFER,
+    gl.DEPTH_ATTACHMENT,
+    gl.RENDERBUFFER,
+    shadowDepth,
+  );
+  const shadowsReady =
+    gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  gl.bindRenderbuffer(gl.RENDERBUFFER, null);
   const attrs = [
     ["p", 3, 0],
     ["n", 3, 3],
     ["part", 1, 6],
     ["shade", 1, 7],
-    ["stamp", 2, 8],
   ].map(([name, size, start]) => [
     gl.getAttribLocation(program, name),
     size,
@@ -339,8 +529,12 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       "delta",
       "toneA",
       "toneB",
-      "baseCode",
-      "selected",
+      "focus",
+      "feature",
+      "lightPass",
+      "reach",
+      "hasShadow",
+      "shadowMap",
     ].map((k) => [k, gl.getUniformLocation(program, k)]),
   );
   return {
@@ -350,7 +544,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, element);
       for (const [a, size, start] of attrs) {
         gl.enableVertexAttribArray(a);
-        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 40, start * 4);
+        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 32, start * 4);
       }
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.enable(gl.DEPTH_TEST);
@@ -359,29 +553,79 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
-    draw(d, side, offset, selected, yaw, lo, hi, letters, inspecting) {
+    draw(d, side, offset, selected, yaw, lo, hi, letters, inspection) {
       gl.uniform2f(u.center, d.centers[side], d.mid);
       gl.uniform1f(u.yaw, yaw);
-      for (let i = lo; i <= hi; i++) {
-        gl.uniform2f(
-          u.phase,
-          Math.cos(i * model.turn),
-          Math.sin(i * model.turn),
-        );
-        gl.uniform1f(u.delta, (i - offset) * model.rise);
-        const code = "ACGT".indexOf(letters[i]);
-        gl.uniform1f(u.baseCode, code);
-        gl.uniform3fv(u.toneA, pigments[code] || pigments[4]);
-        gl.uniform3fv(u.toneB, pigments[3 - code] || pigments[4]);
-        gl.uniform1f(u.selected, i === selected ? (inspecting ? 2 : 1) : 0);
-        gl.drawElements(gl.TRIANGLES, mesh.bodyLength, gl.UNSIGNED_SHORT, 0);
-        if (i === 0 || i === mesh.centers.length - 1) {
-          const [off, len] = mesh.endCaps[+(i !== 0)];
-          gl.drawElements(gl.TRIANGLES, len, gl.UNSIGNED_SHORT, off * 2);
+      gl.uniform1f(
+        u.reach,
+        Math.max(offset - lo, hi - offset) * model.rise + 0.25,
+      );
+      gl.uniform1f(u.feature, inspection?.feature ?? -1);
+      gl.uniform1f(u.hasShadow, shadowsReady ? 1 : 0);
+      gl.uniform1i(u.shadowMap, 0);
+      function renderSteps(lightPass) {
+        gl.uniform1f(u.lightPass, lightPass ? 1 : 0);
+        for (let i = lo; i <= hi; i++) {
+          gl.uniform2f(
+            u.phase,
+            Math.cos(i * model.turn),
+            Math.sin(i * model.turn),
+          );
+          gl.uniform1f(u.delta, (i - offset) * model.rise);
+          const code = "ACGT".indexOf(letters[i]);
+          const shape = mesh.forBase(letters[i]);
+          if (!lightPass) {
+            gl.uniform3fv(u.toneA, pigments[code] || pigments[4]);
+            gl.uniform3fv(u.toneB, pigments[3 - code] || pigments[4]);
+            gl.uniform1f(
+              u.focus,
+              inspection
+                ? side === inspection.side && i === selected
+                  ? 2
+                  : 1
+                : 0,
+            );
+          }
+          gl.drawElements(
+            gl.TRIANGLES,
+            shape.length,
+            gl.UNSIGNED_SHORT,
+            shape.first * 2,
+          );
+          if (i === 0 || i === mesh.centers.length - 1) {
+            const [off, len] = shape.ends[+(i !== 0)];
+            gl.drawElements(
+              gl.TRIANGLES,
+              len,
+              gl.UNSIGNED_SHORT,
+              (shape.first + off) * 2,
+            );
+          }
         }
       }
+      if (shadowsReady) {
+        gl.bindTexture(gl.TEXTURE_2D, null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, shadowFrame);
+        gl.viewport(0, 0, shadowSize, shadowSize);
+        gl.disable(gl.DITHER);
+        gl.enable(gl.POLYGON_OFFSET_FILL);
+        gl.polygonOffset(1.3, 1);
+        gl.clearColor(1, 1, 1, 1);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        renderSteps(true);
+        gl.disable(gl.POLYGON_OFFSET_FILL);
+        gl.enable(gl.DITHER);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.clearColor(0, 0, 0, 0);
+        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+        gl.bindTexture(gl.TEXTURE_2D, shadowMap);
+      }
+      renderSteps(false);
     },
     dispose() {
+      gl.deleteTexture(shadowMap);
+      gl.deleteFramebuffer(shadowFrame);
+      gl.deleteRenderbuffer(shadowDepth);
       gl.deleteBuffer(vertex);
       gl.deleteBuffer(element);
       gl.deleteProgram(program);

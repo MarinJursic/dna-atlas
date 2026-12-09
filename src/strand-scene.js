@@ -10,9 +10,15 @@ const toRGB = (hex) =>
   [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255);
 const rgb = elementColors.map(toRGB);
 const spiralPigments = [...sceneColors, "#a9a591"].map(toRGB);
-const litElements = rgb.map((tone) => tone.map((v) => v * 0.84 + 0.16));
-const ribbonRGB = toRGB("#c8c9c1");
-const tilt = 0.205,
+const quietTone = (tone) => {
+  const gray =
+    0.61 * (tone[0] * 0.2126 + tone[1] * 0.7152 + tone[2] * 0.0722) +
+    0.39 * 0.94;
+  return [gray, gray, gray];
+};
+const quietElements = rgb.map(quietTone);
+const ribbonRGB = toRGB("#9ea6a1");
+const tilt = 0.365,
   pitch = dnaModel.rise;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 function dnaDimensions(w, h) {
@@ -79,9 +85,10 @@ function molecularGeometry(letters) {
       occlusion = [0, 0, 0],
       atomName = "",
     ) {
-      shapes.push({ a, b, r, material, part, atomName });
+      const feature = shapes.length;
+      shapes.push({ a, b, r, material, part, atomName, feature });
       for (const q of quad)
-        packed.push(...a, ...b, r, material, i, ...q, ...occlusion);
+        packed.push(...a, ...b, r, material, i, ...q, ...occlusion, feature);
     }
     function bond(a, b, ma, mb, pa, pb, r) {
       if (ma === mb && pa === pb) capsule(a, b, r, ma, pa);
@@ -155,7 +162,7 @@ function molecularGeometry(letters) {
         );
       }
     groups.push(shapes);
-    ranges.push(packed.length / 14);
+    ranges.push(packed.length / 15);
   });
   return { count, groups, centers, ranges, vertices: new Float32Array(packed) };
 }
@@ -166,13 +173,13 @@ vec3 camera(vec3 p){
  return vec3(cos(lean)*b.x-sin(lean)*b.y,sin(lean)*b.x+cos(lean)*b.y,b.z);
 }`;
 const vertexShader = `
-attribute vec3 p,q,occlusion;attribute float radius,material,base;attribute vec2 corner;
-uniform vec2 viewport,center;uniform float scale,yaw,lean,offset,selected;
+attribute vec3 p,q,occlusion;attribute float radius,material,base,feature;attribute vec2 corner;
+uniform vec2 viewport,center;uniform float scale,yaw,lean,offset,selected,element;
 varying vec3 a,b,nearby;varying vec2 xy;varying float r,kind,marked,axialDepth;
 ${cameraShader}
 void main(){
  vec3 anchor=vec3(0.,offset*${pitch},0.);a=camera(p-anchor);b=camera(q-anchor);
- r=radius;kind=material;marked=1.-step(.4,abs(base-selected));nearby=camera(occlusion);
+ r=radius;kind=material;marked=(1.-step(.4,abs(base-selected)))*max(1.-step(.4,abs(feature-element)),1.-step(-.5,element));nearby=camera(occlusion);
  xy=mix(min(a.xy,b.xy)-vec2(r),max(a.xy,b.xy)+vec2(r),corner);
  vec2 pt=(center+scale*xy)/viewport;gl_Position=vec4(pt.x*2.-1.,1.-pt.y*2.,0.,1.);
  axialDepth=(base-offset)*${pitch}*sin(${tilt});
@@ -180,6 +187,7 @@ void main(){
 const fragmentShader = `
 #extension GL_EXT_frag_depth : require
 precision highp float;
+uniform float inspection;
 varying vec3 a,b,nearby;varying vec2 xy;varying float r,kind,marked,axialDepth;
 void main(){
  vec3 d=b-a;vec2 v=xy-a.xy;float l=dot(d.xy,d.xy);float t=0.;
@@ -196,7 +204,7 @@ void main(){
    .slice(1)
    .map((v, i) => "if(kind>" + (i + 0.5) + ") tint=vec3(" + v.join(",") + ");")
    .join("\n")}
- tint=mix(tint,vec3(1.,.98,.93),marked*.16);
+
  vec3 key=normalize(vec3(-.44,-.69,.75)), fill=normalize(vec3(.82,.18,.4));
  float light=max(dot(n,key),0.), side=max(dot(n,fill),0.);
  float spec=pow(max(dot(n,normalize(key+vec3(0.,0.,1.))),0.),30.);
@@ -204,6 +212,7 @@ void main(){
  float depth=clamp((z-axialDepth+.9)*.54,0.,1.);
  vec3 color=tint*(.53+.37*light+.13*side+.065*depth-.16*ao)+vec3(.18*spec+.034*light);
  color=mix(vec3(.87,.86,.81),color,.84+.16*depth);
+ if(inspection>.5 && marked<.5) color=vec3(mix(dot(color,vec3(.2126,.7152,.0722)),.94,.39));
  gl_FragColor=vec4(color,1.);gl_FragDepthEXT=.5-z*.032;
 }`;
 function molecularGL(gl, model) {
@@ -236,11 +245,20 @@ function molecularGL(gl, model) {
     ["base", 1, 8],
     ["corner", 2, 9],
     ["occlusion", 3, 11],
+    ["feature", 1, 14],
   ].map(([name, n, start]) => [gl.getAttribLocation(program, name), n, start]);
   const u = Object.fromEntries(
-    ["viewport", "center", "scale", "yaw", "lean", "offset", "selected"].map(
-      (k) => [k, gl.getUniformLocation(program, k)],
-    ),
+    [
+      "viewport",
+      "center",
+      "scale",
+      "yaw",
+      "lean",
+      "offset",
+      "selected",
+      "element",
+      "inspection",
+    ].map((k) => [k, gl.getUniformLocation(program, k)]),
   );
   gl.enable(gl.DEPTH_TEST);
   return {
@@ -249,7 +267,7 @@ function molecularGL(gl, model) {
       gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
       for (const [a, size, start] of attrs) {
         gl.enableVertexAttribArray(a);
-        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 56, start * 4);
+        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 60, start * 4);
       }
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -257,10 +275,12 @@ function molecularGL(gl, model) {
       gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
-    draw(d, side, offset, selected, yaw, lo, hi) {
+    draw(d, side, offset, selected, yaw, lo, hi, letters, inspection) {
       gl.uniform2f(u.center, d.centers[side], d.mid);
       gl.uniform1f(u.offset, offset);
-      gl.uniform1f(u.selected, selected);
+      gl.uniform1f(u.selected, side === inspection?.side ? selected : -1);
+      gl.uniform1f(u.element, inspection?.feature ?? -1);
+      gl.uniform1f(u.inspection, inspection ? 1 : 0);
       gl.uniform1f(u.yaw, yaw);
       gl.drawArrays(
         gl.TRIANGLES,
@@ -368,7 +388,7 @@ export function makeStrandScene(stage, count, letters) {
       ];
     };
   }
-  function software(side, selected, project, lo, hi) {
+  function software(side, selected, project, lo, hi, inspection) {
     const items = [];
     for (let i = lo; i <= hi; i++)
       for (const g of model.groups[side * count + i]) {
@@ -380,7 +400,13 @@ export function makeStrandScene(stage, count, letters) {
           b,
           r: g.r * d.scale,
           material: g.material,
-          accent: i === selected,
+          quiet:
+            inspection &&
+            !(
+              side === inspection.side &&
+              i === selected &&
+              (inspection.feature == null || inspection.feature === g.feature)
+            ),
           atom,
           z: (a[2] + b[2]) / 2 + (atom ? g.r * d.scale * 0.35 : 0),
         });
@@ -390,14 +416,20 @@ export function makeStrandScene(stage, count, letters) {
       if (o.atom) {
         const r = (o.r * 48) / 46;
         ctx.drawImage(
-          sprite(o.accent ? litElements[o.material] : rgb[o.material]),
+          sprite(o.quiet ? quietElements[o.material] : rgb[o.material]),
           o.a[0] - r,
           o.a[1] - r,
           2 * r,
           2 * r,
         );
       } else {
-        ctx.strokeStyle = elementColors[o.material];
+        ctx.strokeStyle = o.quiet
+          ? "rgb(" +
+            quietElements[o.material]
+              .map((v) => Math.round(v * 255))
+              .join(",") +
+            ")"
+          : elementColors[o.material];
         ctx.lineWidth = 2 * o.r;
         ctx.beginPath();
         ctx.moveTo(o.a[0], o.a[1]);
@@ -406,11 +438,12 @@ export function makeStrandScene(stage, count, letters) {
       }
     }
   }
-  function drawSpiral2D(side, selected, project, lo, hi) {
+  function drawSpiral2D(side, selected, project, lo, hi, inspection) {
     const tiles = [];
     for (let i = lo; i <= hi; i++) {
-      const points = model.projectStep(i, project);
-      for (const f of model.facesAt(i)) {
+      const shape = model.forBase(letters[side][i]);
+      const points = model.projectStep(shape, i, project);
+      for (const f of shape.facesAt(i)) {
         const poly = f.map((j) => points[j]),
           [a, b, c] = poly;
         const u = b.map((v, k) => v - a[k]),
@@ -428,17 +461,27 @@ export function makeStrandScene(stage, count, letters) {
           (sign * (-0.5 * n[0] - 0.62 * n[1] + 0.6 * n[2])) / len,
         );
         const code = "ACGT".indexOf(letters[side][i]);
-        const part = model.parts[f[0]],
-          base =
-            part === 0
-              ? selected === i
-                ? copper
-                : ribbonRGB
-              : spiralPigments[code < 0 ? 4 : part === 1 ? code : 3 - code];
+        const part = shape.parts[f[0]];
+        const isBase = part === 1 || part === 2;
+        const active =
+          side === inspection?.side &&
+          i === selected &&
+          (inspection.feature == null || inspection.feature === part);
+        let base = isBase
+          ? spiralPigments[code < 0 ? 4 : part === 1 ? code : 3 - code]
+          : part === 0 || part === 3
+            ? ribbonRGB
+            : part < 6
+              ? [0.8, 0.77, 0.68]
+              : [0.55, 0.54, 0.49];
+        if (active && !isBase && inspection.feature != null) base = copper;
+        const tone = base.map(
+          (v) => v * (0.54 + 0.46 * lambert) * shape.shades[f[0]],
+        );
         const color =
           "rgb(" +
-          base
-            .map((x) => Math.round(x * 255 * (0.65 + 0.37 * lambert)))
+          (inspection && !active ? quietTone(tone) : tone)
+            .map((v) => Math.round(v * 255))
             .join(",") +
           ")";
         tiles.push({
@@ -474,7 +517,12 @@ export function makeStrandScene(stage, count, letters) {
         c.height = cy;
       }
     }
-    const n = inspection ?? Math.round(offset),
+    if (inspection && mode === "spiral" && inspection.feature == null)
+      inspection = {
+        ...inspection,
+        feature: reverse && inspection.side ? 2 : 1,
+      };
+    const n = inspection?.index ?? Math.round(offset),
       offsets = [offset, reverse ? count - 1 - offset : offset],
       selected = [n, reverse ? count - 1 - n : n];
     const yaws = [angle, angle + 0.55],
@@ -486,7 +534,7 @@ export function makeStrandScene(stage, count, letters) {
     ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
     ctx.clearRect(0, 0, w, h);
     if (mode === "spiral" && inspection !== null) {
-      ctx.strokeStyle = "#a36e5599";
+      ctx.strokeStyle = "#767b776b";
       ctx.lineWidth = 1;
       ctx.beginPath();
       ctx.moveTo(points[0][0], points[0][1]);
@@ -511,11 +559,11 @@ export function makeStrandScene(stage, count, letters) {
           lo,
           hi,
           letters[side],
-          inspection !== null,
+          inspection,
         );
       else if (mode === "spiral")
-        drawSpiral2D(side, selected[side], cameras[side], lo, hi);
-      else software(side, mark, cameras[side], lo, hi);
+        drawSpiral2D(side, selected[side], cameras[side], lo, hi, inspection);
+      else software(side, mark, cameras[side], lo, hi, inspection);
     });
     return points;
   }
@@ -548,21 +596,32 @@ export function makeStrandScene(stage, count, letters) {
           const distance = Math.hypot(dx, dy);
           if (distance > nearest) continue;
           for (let i = lo; i <= hi; i++) {
-            const { depth: z, part } = model.hit(i, x + dx, y + dy, project);
+            const { depth: z, part } = model.hit(
+              model.forBase(letters[side][i]),
+              i,
+              x + dx,
+              y + dy,
+              project,
+            );
             if (z !== -Infinity && (distance < nearest || z > front)) {
               nearest = distance;
               front = z;
               best = {
                 side,
                 index: side && frame.reverse ? count - 1 - i : i,
+                feature: part,
                 component:
-                  part === 0
+                  part === 0 || part === 3
                     ? "Backbone"
-                    : "ACGT"[
-                        part === 1
-                          ? "ACGT".indexOf(letters[side][i])
-                          : 3 - "ACGT".indexOf(letters[side][i])
-                      ] || "Unresolved base",
+                    : part === 4 || part === 5
+                      ? "Sugar"
+                      : part >= 6
+                        ? "Base-pair contact"
+                        : "ACGT"[
+                            part === 1
+                              ? "ACGT".indexOf(letters[side][i])
+                              : 3 - "ACGT".indexOf(letters[side][i])
+                          ] || "Unresolved base",
               };
             }
           }
@@ -611,6 +670,7 @@ export function makeStrandScene(stage, count, letters) {
           best = {
             side,
             index: side && frame.reverse ? count - 1 - i : i,
+            feature: g.feature,
             atom: g.atomName,
             component:
               g.part < 3 ? "Backbone" : "ACGT"[g.part - 3] || "Unresolved base",

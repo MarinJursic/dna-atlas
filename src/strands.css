@@ -721,6 +721,8 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-identity {
     padding: 5px 8px;
     gap: 3px;
+    background: rgb(249 248 243 / 95%);
+    border-radius: 5px;
   }
   .strand-identity small {
     font-size: 9px;

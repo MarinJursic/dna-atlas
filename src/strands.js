@@ -126,7 +126,12 @@ export function mountStrands(
     });
     if (!probe || !points) return;
     let component =
-      letterNames[probe.component] || probe.component || "Base pair";
+      letterNames[probe.component] ||
+      probe.component ||
+      (stage.dataset.representation === "spiral"
+        ? letterNames[aligned[probe.side][probe.index]]
+        : null) ||
+      "Base pair";
     if (probe.atom) {
       if (component === "Backbone")
         component = /^(P|OP[12])$/.test(probe.atom) ? "Phosphate" : "Sugar";
@@ -213,18 +218,14 @@ export function mountStrands(
     lastCardY = py;
   }
   function draw() {
-    points = scene.render(
-      offset,
-      record.strand === "-",
-      angle,
-      getInfo()?.index,
-    );
+    points = scene.render(offset, record.strand === "-", angle, getInfo());
   }
   function inspect(next) {
     if (
       pin ||
       (next?.index === hover?.index &&
         next?.side === hover?.side &&
+        next?.feature === hover?.feature &&
         next?.component === hover?.component &&
         next?.atom === hover?.atom)
     )
@@ -297,6 +298,7 @@ export function mountStrands(
         if (
           next?.index !== hover?.index ||
           next?.side !== hover?.side ||
+          next?.feature !== hover?.feature ||
           next?.component !== hover?.component ||
           next?.atom !== hover?.atom
         )
@@ -679,7 +681,9 @@ export function mountStrands(
     if (!last.active && e.type === "pointerup") {
       pin =
         last.hit &&
-        (pin?.index !== last.hit.index || pin?.side !== last.hit.side)
+        (pin?.index !== last.hit.index ||
+          pin?.side !== last.hit.side ||
+          pin?.feature !== last.hit.feature)
           ? last.hit
           : null;
       if (pin) targets[pin.side].focus({ preventScroll: true });
