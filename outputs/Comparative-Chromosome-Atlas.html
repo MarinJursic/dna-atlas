@@ -4531,7 +4531,7 @@ function makeSpiral(model, count, lowDetail = false) {
   };
 }
 
-function spiralGL(gl, mesh, model, camera, pigments) {
+function spiralGL(gl, mesh, model, camera, pigments, ribbonRGB) {
   if (!gl) return null;
   const shadowSize = Math.min(
     1536,
@@ -4542,6 +4542,9 @@ function spiralGL(gl, mesh, model, camera, pigments) {
   const linear = (channel) =>
     channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
   const linearPigments = pigments.map((color) => color.map(linear));
+  const linearRibbon = ribbonRGB
+    .map((channel) => linear(channel).toFixed(5))
+    .join(",");
   const light = `vec3 keyLight(){return normalize(vec3(-.60,-.81,.69));}`;
   const vs = `
   attribute vec3 p,n; attribute float part,shade;
@@ -4611,7 +4614,7 @@ function spiralGL(gl, mesh, model, camera, pigments) {
     bool sugar=abs(kind-4.5)<.55;
     bool active=focus>1.5 && (feature<-.5 || abs(kind-feature)<.25);
     vec3 pigment=base?(kind<1.5?toneA:toneB)
-        :(rail?vec3(.32,.39,.45):sugar?vec3(.57,.50,.36):vec3(.30,.295,.25));
+        :(rail?vec3(${linearRibbon}):sugar?vec3(.57,.50,.36):vec3(.30,.295,.25));
     if(active && !base && feature>=0.)pigment=vec3(.5,.15,.058);
     vec3 n=normalize(normal), viewDir=vec3(0.,0.,1.);
     // Mip filtering removes subpixel surface detail as the helix moves away.
@@ -4627,13 +4630,13 @@ function spiralGL(gl, mesh, model, camera, pigments) {
         +vec3(1.05,1.,.92)*(1.12*keyCos*lit)
         +vec3(.84,.92,1.)*(.24*max(dot(n,fill),0.));
     // A long softbox and a narrow kicker reveal the curvature as it turns.
-    float roughness=(rail?.23:base?.30:.44)+finish.z*.025;
+    float roughness=(rail?.31:base?.30:.44)+finish.z*.025;
     vec3 ray=reflect(-viewDir,n);
     float broad=panel(ray,key,vec2(.55,.88),roughness);
     float strip=panel(ray,normalize(vec3(.80,-.12,.48)),vec2(.12,1.05),roughness*.68);
     vec3 environment=vec3(.10,.12,.14)+vec3(1.,.96,.89)*broad*3.1*lit
         +vec3(.86,.95,1.)*strip*2.7;
-    vec3 f0=rail?vec3(.14,.17,.19):vec3(.043);
+    vec3 f0=rail?vec3(.078,.084,.093):vec3(.043);
     vec3 fresnel=f0+(1.-f0)*pow(1.-noV,5.);
     vec3 radiance=((1.-fresnel)*pigment*irradiance + environment*fresnel*mix(.65,1.,ao))*mix(.78,1.05,front);
     // Compress only bright reflections to retain contrast across the base hues.
@@ -4895,7 +4898,7 @@ const quietTone = (tone) => {
   return [gray, gray, gray];
 };
 const quietElements = rgb.map(quietTone);
-const ribbonRGB = toRGB("#9eb1be");
+const ribbonRGB = toRGB("#d3d7db");
 const tilt = 0.365,
   pitch = dnaModel.rise;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -5241,7 +5244,14 @@ function makeStrandScene(stage, count, letters) {
       try {
         renderer =
           name === "spiral"
-            ? spiralGL(gl, geometry, dnaModel, cameraShader, spiralPigments)
+            ? spiralGL(
+                gl,
+                geometry,
+                dnaModel,
+                cameraShader,
+                spiralPigments,
+                ribbonRGB,
+              )
             : molecularGL(gl, geometry);
       } catch (e) {
         console.warn("Using the 2D strand renderer", e);

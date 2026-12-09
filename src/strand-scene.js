@@ -17,7 +17,7 @@ const quietTone = (tone) => {
   return [gray, gray, gray];
 };
 const quietElements = rgb.map(quietTone);
-const ribbonRGB = toRGB("#9eb1be");
+const ribbonRGB = toRGB("#d3d7db");
 const tilt = 0.365,
   pitch = dnaModel.rise;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -363,7 +363,14 @@ export function makeStrandScene(stage, count, letters) {
       try {
         renderer =
           name === "spiral"
-            ? spiralGL(gl, geometry, dnaModel, cameraShader, spiralPigments)
+            ? spiralGL(
+                gl,
+                geometry,
+                dnaModel,
+                cameraShader,
+                spiralPigments,
+                ribbonRGB,
+              )
             : molecularGL(gl, geometry);
       } catch (e) {
         console.warn("Using the 2D strand renderer", e);
