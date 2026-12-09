@@ -371,7 +371,15 @@ export function makeSpiral(model, count, lowDetail = false) {
 
 export function spiralGL(gl, mesh, model, camera, pigments) {
   if (!gl) return null;
-  const shadowSize = 768;
+  const shadowSize = Math.min(
+    1536,
+    gl.getParameter(gl.MAX_TEXTURE_SIZE),
+    gl.getParameter(gl.MAX_RENDERBUFFER_SIZE),
+  );
+  // CSS swatches are sRGB. Light accumulation happens in linear RGB.
+  const linear = (channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  const linearPigments = pigments.map((color) => color.map(linear));
   const light = `vec3 keyLight(){return normalize(vec3(-.60,-.81,.69));}`;
   const vs = `
   attribute vec3 p,n; attribute float part,shade;
@@ -379,7 +387,9 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
   varying vec3 normal; varying float kind,ao,depth;
   ${camera}
   ${light}
-  uniform float lightPass,reach;
+  uniform float lightPass,reach,offsetHeight;
+  varying vec2 finishUV;
+  varying vec3 grainDirection;
   varying vec3 shadowPoint;
   vec3 lightFrame(vec3 point){
     vec3 k=keyLight(), x=normalize(cross(vec3(0.,1.,0.),k));
@@ -387,7 +397,11 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
   }
   vec3 twist(vec3 v){return vec3(phase.x*v.x-phase.y*v.z,v.y,phase.y*v.x+phase.x*v.z);}
   void main(){
-    vec3 v=camera(twist(p)+vec3(0.,delta,0.));
+    vec3 local=twist(p);
+    vec3 v=camera(local+vec3(0.,delta,0.));
+    vec3 surface=local+vec3(0.,delta+offsetHeight,0.);
+    finishUV=vec2(surface.x+.47*surface.z,surface.y+.31*surface.z);
+    grainDirection=camera(vec3(-local.z,${(model.rise / model.turn).toFixed(6)},local.x));
     normal=camera(twist(n)); kind=part; ao=shade; depth=camera(twist(p)).z;
     vec2 xy=(center+scale*v.xy)/view;
     vec3 bounds=vec3(1.38)+abs(lightFrame(camera(vec3(0.,1.,0.))))*reach;
@@ -399,7 +413,9 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
   varying vec3 normal; varying float kind,ao,depth;
   uniform vec3 toneA,toneB; uniform float focus,feature;
   varying vec3 shadowPoint;
-  uniform sampler2D shadowMap;
+  uniform sampler2D shadowMap,finishMap;
+  varying vec2 finishUV;
+  varying vec3 grainDirection;
   uniform float lightPass, hasShadow;
   ${light}
   float visibility(float facing){
@@ -411,6 +427,17 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
     }
     return mix(.37,1.,lit/9.);
   }
+  // Angular distance to a rectangular light, blurred by perceptual roughness.
+  float panel(vec3 ray, vec3 axis, vec2 extent, float blur){
+    vec3 right=normalize(cross(vec3(0.,1.,0.),axis));
+    vec3 up=cross(axis,right);
+    float facing=dot(ray,axis);
+    vec2 gap=abs(vec2(dot(ray,right),dot(ray,up)) / max(facing,.01))-extent;
+    return (1.-smoothstep(-blur,blur,max(gap.x,gap.y)))*step(.01,facing);
+  }
+  vec3 displayRGB(vec3 rgb){
+    return mix(12.92*rgb,1.055*pow(max(rgb,vec3(0.)),vec3(1./2.4))-.055,step(vec3(.0031308),rgb));
+  }
   void main(){
     if(lightPass>.5){
       float z=gl_FragCoord.z;
@@ -421,21 +448,36 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
     bool base=abs(kind-1.5)<.55;
     bool sugar=abs(kind-4.5)<.55;
     bool active=focus>1.5 && (feature<-.5 || abs(kind-feature)<.25);
-    vec3 pigment=base?(kind<1.5?toneA:toneB):(rail?vec3(.62,.65,.63):sugar?vec3(.80,.77,.68):vec3(.55,.54,.49));
-    if(active && !base && feature>=0.)pigment=vec3(.73,.40,.22);
-    vec3 n=normalize(normal),v=vec3(0.,0.,1.);
-    vec3 key=keyLight(), fill=normalize(vec3(.84,.18,.50));
-    float l=max(dot(n,key),0.),f=max(dot(n,fill),0.);
-    float d=clamp(.5+.51*depth,0.,1.);
-    vec3 r=reflect(-v,n);
-    float softbox=pow(max(dot(n,normalize(key+v)),0.),rail?26.:16.);
-    float stripOffset=(r.x+.43)/.20;
-    float strip=exp(-stripOffset*stripOffset)*smoothstep(-.68,.64,r.z);
-    float edge=pow(1.-clamp(n.z,0.,1.),3.);
-    float lit=visibility(l);
-    vec3 col=pigment*(.44+.56*l*lit+.13*f+.075*d)*ao;
-    col+=vec3(.94,.97,1.)*(.14*softbox*lit+float(rail)*.14*strip+.034*edge);
-    col=mix(vec3(.92,.916,.895),col,.88+.12*d);
+    vec3 pigment=base?(kind<1.5?toneA:toneB)
+        :(rail?vec3(.23,.265,.255):sugar?vec3(.56,.49,.35):vec3(.30,.295,.25));
+    if(active && !base && feature>=0.)pigment=vec3(.5,.15,.058);
+    vec3 n=normalize(normal), viewDir=vec3(0.,0.,1.);
+    // Mip filtering removes subpixel surface detail as the helix moves away.
+    vec3 finish=texture2D(finishMap,finishUV*(rail?vec2(4.2,.95):vec2(2.4))).rgb-.5;
+    vec3 across=cross(n,normalize(grainDirection));
+    n=normalize(n+(finish.x*across+finish.y*cross(across,n))*(rail?.024:.017));
+    vec3 key=keyLight(), fill=normalize(vec3(.80,.12,.58));
+    float noV=clamp(dot(n,viewDir),0.,1.);
+    float keyCos=max(dot(n,key),0.), lit=visibility(keyCos);
+    float ambient=mix(.14,.41,clamp(.5-.5*n.y,0.,1.));
+    float front=clamp(.5+.5*depth,0.,1.);
+    vec3 irradiance=vec3(.88,.94,1.)*ambient*ao
+        +vec3(1.05,1.,.92)*(1.12*keyCos*lit)
+        +vec3(.84,.92,1.)*(.24*max(dot(n,fill),0.));
+    // A long softbox and a narrow kicker reveal the curvature as it turns.
+    float roughness=(rail?.23:base?.30:.44)+finish.z*.025;
+    vec3 ray=reflect(-viewDir,n);
+    float broad=panel(ray,key,vec2(.55,.88),roughness);
+    float strip=panel(ray,normalize(vec3(.80,-.12,.48)),vec2(.12,1.05),roughness*.68);
+    vec3 environment=vec3(.10,.12,.14)+vec3(1.,.96,.89)*broad*3.1*lit
+        +vec3(.86,.95,1.)*strip*2.7;
+    vec3 f0=rail?vec3(.16,.18,.18):vec3(.043);
+    vec3 fresnel=f0+(1.-f0)*pow(1.-noV,5.);
+    vec3 radiance=((1.-fresnel)*pigment*irradiance + environment*fresnel*mix(.65,1.,ao))*mix(.78,1.05,front);
+    // Compress only bright reflections to retain contrast across the base hues.
+    float peak=max(max(radiance.r,radiance.g),radiance.b);
+    if(peak>.72)radiance*= (.72+.28*(1.-exp(-((peak-.72)/.28))))/peak;
+    vec3 col=displayRGB(radiance);
     if(focus>.5 && !active)col=vec3(mix(dot(col,vec3(.2126,.7152,.0722)),.94,.39));
     gl_FragColor=vec4(col,1.);
   }`;
@@ -508,6 +550,35 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, null);
   gl.bindTexture(gl.TEXTURE_2D, null);
   gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+  // An original, tileable microfinish. The sampler averages it at smaller sizes.
+  const finishSize = 128;
+  const finishBytes = new Uint8Array(finishSize * finishSize * 4);
+  let seed = 0xa57a5;
+  for (let i = 0; i < finishBytes.length; i++) {
+    seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+    finishBytes[i] = i % 4 === 3 ? 255 : seed >>> 24;
+  }
+  const finishMap = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, finishMap);
+  gl.texImage2D(
+    gl.TEXTURE_2D,
+    0,
+    gl.RGBA,
+    finishSize,
+    finishSize,
+    0,
+    gl.RGBA,
+    gl.UNSIGNED_BYTE,
+    finishBytes,
+  );
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(
+    gl.TEXTURE_2D,
+    gl.TEXTURE_MIN_FILTER,
+    gl.LINEAR_MIPMAP_LINEAR,
+  );
+  gl.generateMipmap(gl.TEXTURE_2D);
+  gl.bindTexture(gl.TEXTURE_2D, null);
   const attrs = [
     ["p", 3, 0],
     ["n", 3, 3],
@@ -534,6 +605,8 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       "lightPass",
       "reach",
       "hasShadow",
+      "finishMap",
+      "offsetHeight",
       "shadowMap",
     ].map((k) => [k, gl.getUniformLocation(program, k)]),
   );
@@ -549,6 +622,10 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.enable(gl.DEPTH_TEST);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, finishMap);
+      gl.uniform1i(u.finishMap, 1);
+      gl.activeTexture(gl.TEXTURE0);
       gl.uniform2f(u.view, w, h);
       gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
@@ -556,6 +633,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
     draw(d, side, offset, selected, yaw, lo, hi, letters, inspection) {
       gl.uniform2f(u.center, d.centers[side], d.mid);
       gl.uniform1f(u.yaw, yaw);
+      gl.uniform1f(u.offsetHeight, offset * model.rise);
       gl.uniform1f(
         u.reach,
         Math.max(offset - lo, hi - offset) * model.rise + 0.25,
@@ -575,8 +653,11 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
           const code = "ACGT".indexOf(letters[i]);
           const shape = mesh.forBase(letters[i]);
           if (!lightPass) {
-            gl.uniform3fv(u.toneA, pigments[code] || pigments[4]);
-            gl.uniform3fv(u.toneB, pigments[3 - code] || pigments[4]);
+            gl.uniform3fv(u.toneA, linearPigments[code] || linearPigments[4]);
+            gl.uniform3fv(
+              u.toneB,
+              linearPigments[3 - code] || linearPigments[4],
+            );
             gl.uniform1f(
               u.focus,
               inspection
@@ -624,6 +705,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
     },
     dispose() {
       gl.deleteTexture(shadowMap);
+      gl.deleteTexture(finishMap);
       gl.deleteFramebuffer(shadowFrame);
       gl.deleteRenderbuffer(shadowDepth);
       gl.deleteBuffer(vertex);

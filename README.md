@@ -20,7 +20,7 @@ In the opening window, **120 of 121 letters match**. Choose **Next difference** 
 
 In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. Choose **Atoms** to inspect the same position as a ball-and-stick model. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. The two six-species windows and all 293 human–ape windows work offline.
 
-[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Linked-DNA-strands.html) · [Watch the gestures](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Linked-strands.mp4)
+[Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Linked-DNA-strands.html) · [Full-resolution still](outputs/Linked-strands-desktop.png) · [Watch in 4K](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Linked-strands.mp4)
 
 ## What is it for?
 

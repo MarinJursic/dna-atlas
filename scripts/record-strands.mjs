@@ -18,8 +18,8 @@ const browser = await chromium.launch(
 let encoder;
 try {
   const page = await browser.newPage({
-    viewport: { width: 1360, height: 840 },
-    deviceScaleFactor: 1.5,
+    viewport: { width: 1280, height: 720 },
+    deviceScaleFactor: 3,
     reducedMotion: "reduce",
   });
   await page.goto(
@@ -33,12 +33,14 @@ try {
   const body = await target.boundingBox(),
     x = body.x + body.width / 2,
     y = body.y + body.height / 2;
-  const clip = {
-    x: Math.floor(box.width * 0.065),
-    y: 0,
-    width: Math.floor(box.width * 0.87),
-    height: box.height,
-  };
+  // At this viewport and DPR, each captured pixel comes from the WebGL buffer.
+  assert.deepEqual(
+    await element.evaluate((canvas) => {
+      const gl = canvas.getContext("webgl");
+      return [gl?.drawingBufferWidth, gl?.drawingBufferHeight];
+    }),
+    [3840, 2160],
+  );
   await page.screenshot({ path: file("Linked-strands-desktop.png") });
   await page.click("#strand-open");
   await page.screenshot({ path: file("Linked-strands-picker.png") });
@@ -107,9 +109,17 @@ try {
       "-i",
       "pipe:0",
       "-vf",
-      "scale=900:-2:flags=lanczos",
+      "scale=out_color_matrix=bt709:out_range=tv",
       "-c:v",
       "libx264",
+      "-colorspace",
+      "bt709",
+      "-color_primaries",
+      "bt709",
+      "-color_trc",
+      "iec61966-2-1",
+      "-color_range",
+      "tv",
       "-pix_fmt",
       "yuv420p",
       "-crf",
@@ -153,7 +163,7 @@ try {
     } else if (f === fps * seconds - 9) {
       await page.mouse.move(0, 0);
     }
-    const bytes = await page.screenshot({ clip });
+    const bytes = await page.screenshot({ type: "png" });
     if (!encoder.stdin.write(bytes)) await once(encoder.stdin, "drain");
   }
   encoder.stdin.end();
@@ -166,7 +176,7 @@ try {
     "-i",
     file("Linked-strands.mp4"),
     "-vf",
-    "fps=15,scale=520:-2:flags=lanczos",
+    "fps=15,scale=720:-2:flags=lanczos",
     "-c:v",
     "libwebp_anim",
     "-q:v",

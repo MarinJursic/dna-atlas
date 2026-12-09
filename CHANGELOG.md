@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.10.1 · High-resolution Spiral
+
+- Spiral draws at the display’s pixel density within an eight-megapixel budget. The desktop still and seven-second film are captured at 3840 × 2160.
+- The backbone has a satin finish and the base colors use linear-light shading. Studio reflections move across the original mesh as the strands turn.
+
 ## 2.10.0 · Spiral inspection
 
 - Spiral draws the sugar and base rings from the 1BNA structure. Beveled edges, recessed faces and shadows make them easier to see as the helices turn.

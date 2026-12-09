@@ -2,7 +2,7 @@ import { makeSpiral, spiralGL } from "./spiral.js";
 import { dnaModel } from "./strand-model.js";
 
 // Coordinates use 10 Å per scene unit. Only the displayed addresses are genomic.
-export const sceneColors = ["#76a18c", "#799fbe", "#c49b58", "#bd7e72"];
+export const sceneColors = ["#458e76", "#557fa9", "#bd893d", "#b6695b"];
 // Element colors follow CPK hue families. Base colors are specific to Spiral.
 export const elementColors = ["#a6aaa6", "#608db7", "#c66f59", "#cb9758"];
 const elementIndex = { C: 0, N: 1, O: 2, P: 3 };
@@ -17,12 +17,12 @@ const quietTone = (tone) => {
   return [gray, gray, gray];
 };
 const quietElements = rgb.map(quietTone);
-const ribbonRGB = toRGB("#9ea6a1");
+const ribbonRGB = toRGB("#858d8b");
 const tilt = 0.365,
   pitch = dnaModel.rise;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
 function dnaDimensions(w, h) {
-  const scale = Math.min(w * 0.181, h * 0.211, 205);
+  const scale = Math.min(w * 0.181, h * 0.211);
   const gap = Math.min(w * 0.238, scale * 1.55);
   return {
     scale,
@@ -302,8 +302,14 @@ export function makeStrandScene(stage, count, letters) {
   const gl = canvas.getContext("webgl", {
     alpha: true,
     antialias: true,
-    premultipliedAlpha: false,
+    premultipliedAlpha: true,
   });
+  // Query device limits once. The two canvases share CSS space for picking,
+  // but the thin guide only needs the screen's native density.
+  const viewportLimit = gl
+    ? gl.getParameter(gl.MAX_VIEWPORT_DIMS)
+    : [8192, 8192];
+  const bufferLimit = gl ? gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) : 8192;
   const modes = new Map();
   let model, gpu, mode;
   function setMode(name) {
@@ -475,9 +481,30 @@ export function makeStrandScene(stage, count, letters) {
               ? [0.8, 0.77, 0.68]
               : [0.55, 0.54, 0.49];
         if (active && !isBase && inspection.feature != null) base = copper;
-        const tone = base.map(
-          (v) => v * (0.54 + 0.46 * lambert) * shape.shades[f[0]],
+        // Approximate the studio reflections when WebGL is unavailable.
+        const nx = (sign * n[0]) / len,
+          ny = (sign * n[1]) / len,
+          nz = (sign * n[2]) / len;
+        const rx = 2 * nz * nx,
+          ry = 2 * nz * ny;
+        const reflectedZ = 2 * nz * nz - 1;
+        const rail = part === 0 || part === 3;
+        const strip = Math.exp(
+          -((rx - 0.64) ** 2) / 0.025 - (ry + 0.22) ** 2 / 0.88,
         );
+        const box = Math.exp(
+          -((rx + 0.44) ** 2) / 0.18 - (ry + 0.57) ** 2 / 0.32,
+        );
+        const glow =
+          (rail ? 0.35 : 0.14) * (box + strip) * Math.max(0, reflectedZ);
+        const tone = base.map((v) =>
+          Math.min(
+            1,
+            v * (0.44 + 0.55 * lambert + 0.09 * (1 - ny)) * shape.shades[f[0]] +
+              glow,
+          ),
+        );
+
         const color =
           "rgb(" +
           (inspection && !active ? quietTone(tone) : tone)
@@ -508,10 +535,21 @@ export function makeStrandScene(stage, count, letters) {
     h = stage.clientHeight;
     if (!w || !h) return;
     d = dimensions();
-    const dpi = Math.min(Math.max(devicePixelRatio || 1, gpu ? 1.35 : 1), 2);
+    const screenDensity = devicePixelRatio || 1;
+    const maxDensity = Math.min(
+      Math.sqrt((3840 * 2160) / (w * h)),
+      Math.min(viewportLimit[0], bufferLimit) / w,
+      Math.min(viewportLimit[1], bufferLimit) / h,
+    );
+    const guideDensity = Math.min(screenDensity, maxDensity);
+    const renderDensity = Math.min(
+      screenDensity <= 1 && gpu ? 1.5 : screenDensity,
+      maxDensity,
+    );
     for (const c of [canvas, guide]) {
-      const cx = Math.round(w * dpi),
-        cy = Math.round(h * dpi);
+      const density = c === guide ? guideDensity : renderDensity;
+      const cx = Math.max(1, Math.round(w * density)),
+        cy = Math.max(1, Math.round(h * density));
       if (c.width !== cx || c.height !== cy) {
         c.width = cx;
         c.height = cy;
@@ -531,7 +569,7 @@ export function makeStrandScene(stage, count, letters) {
       cameras[i](model.centers[j + (mode === "atoms" ? count * i : 0)]),
     );
     frame = { offset, reverse, angle, inspection, offsets, cameras };
-    ctx.setTransform(dpi, 0, 0, dpi, 0, 0);
+    ctx.setTransform(guide.width / w, 0, 0, guide.height / h, 0, 0);
     ctx.clearRect(0, 0, w, h);
     if (mode === "spiral" && inspection !== null) {
       ctx.strokeStyle = "#767b776b";

@@ -504,7 +504,7 @@ export function mountStrands(
       previous.width = mesh.width;
       previous.height = mesh.height;
       const snapshot = previous.getContext("2d");
-      snapshot.drawImage(guide, 0, 0);
+      snapshot.drawImage(guide, 0, 0, previous.width, previous.height);
       if (!mesh.classList.contains("lost")) snapshot.drawImage(mesh, 0, 0);
       mesh.after(previous);
     }

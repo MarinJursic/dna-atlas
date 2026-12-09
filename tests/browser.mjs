@@ -126,7 +126,7 @@ try {
     const { x, y, width, height } = await view
       .locator(".strand-stage")
       .boundingBox();
-    const scale = Math.min(width * 0.181, height * 0.211, 205),
+    const scale = Math.min(width * 0.181, height * 0.211),
       gap = Math.min(width * 0.238, scale * 1.55);
     const lean = Math.min(0.0873, (width / height) * 0.079),
       tilt = 0.365;
@@ -278,6 +278,31 @@ try {
     }
   }
   await checkLoaderAndMotion();
+  const wide = await browser.newPage({
+    viewport: { width: 1920, height: 1080 },
+    deviceScaleFactor: 2,
+    reducedMotion: "reduce",
+  });
+  try {
+    await wide.goto(url);
+    await wide.locator("#strand-open").waitFor();
+    assert.deepEqual(
+      await wide
+        .locator(".strand-canvas")
+        .evaluate((c) => [c.clientWidth, c.clientHeight, c.width, c.height]),
+      [1920, 1080, 3840, 2160],
+    );
+    await wide.setViewportSize({ width: 2560, height: 1440 });
+    await wide.waitForFunction(
+      () => document.querySelector(".strand-canvas").clientWidth === 2560,
+    );
+    assert.deepEqual(
+      await wide.locator(".strand-canvas").evaluate((c) => [c.width, c.height]),
+      [3840, 2160],
+    );
+  } finally {
+    await wide.close();
+  }
   async function checkRungPicking() {
     const catalog = JSON.parse(
       await fs.readFile(path.join(root, "data/strand-windows.json")),
@@ -426,6 +451,7 @@ try {
 
     const touch = await browser.newContext({
       hasTouch: true,
+      deviceScaleFactor: 3,
       viewport: { width: 390, height: 844 },
       reducedMotion: "reduce",
     });
@@ -440,6 +466,12 @@ try {
       const mobile = await touch.newPage();
       await mobile.goto(url);
       const point = await rungPoint(mobile, 0, 47, 0.25);
+      assert.deepEqual(
+        await mobile
+          .locator(".strand-guide")
+          .evaluate((c) => [c.width, c.height]),
+        [1170, 2532],
+      );
       const tapFocus = await readFocusColors(mobile, "pointerup", () =>
         mobile.touchscreen.tap(...point),
       );
@@ -559,7 +591,6 @@ try {
     const scale = Math.min(
       (await stage.boundingBox()).width * 0.181,
       box.height * 0.211,
-      205,
     );
     const twoRungs = 2 * scale * dnaModel.rise * Math.cos(0.365);
     await page.mouse.move(x, y + twoRungs, { steps: 5 });
