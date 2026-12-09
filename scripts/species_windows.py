@@ -43,7 +43,7 @@ def read(route):
     return json.loads(file.read_bytes())
 
 
-def extract(block, targets):
+def extract(block, targets, width=WIDTH):
     """Drop all-gap columns among our species; preserve every genuine insertion."""
     rows = {}
     for species, latin in targets.items():
@@ -57,10 +57,10 @@ def extract(block, targets):
         for c in zip(*(r["seq"].upper() for r in rows.values()))
         if any(x != "-" for x in c)
     ]
-    assert len(cols) == WIDTH and all(x in "ACGT" for c in cols for x in c)
+    assert len(cols) == width and all(x in "ACGT" for c in cols for x in c)
     result = {}
     for index, (species, row) in enumerate(rows.items()):
-        assert row["end"] - row["start"] + 1 == WIDTH and row["strand"] in (-1, 1)
+        assert row["end"] - row["start"] + 1 == width and row["strand"] in (-1, 1)
         seq = "".join(c[index] for c in cols)
         if row["strand"] == -1:
             seq = seq.translate(str.maketrans("ACGT", "TGCA"))[::-1]

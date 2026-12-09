@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.1 · PAX6 species selection
+
+- PAX6 gaps uses the same species and order as the main viewer. Shared links restore that selection and its alignment column.
+
 ## 2.15.0 · Linked alignment strip
 
 - Inspect the columns behind the 3D comparison, navigate them by keyboard and copy a link to a selected position. Explore a published PAX6 gap in a separate linear view.

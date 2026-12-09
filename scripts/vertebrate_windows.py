@@ -34,7 +34,6 @@ CHROMOSOMES = {
 }
 # Lowest included GRCh38 position, zero-based.
 WINDOWS = {"PAX6": ("11", 31801584), "SOX2": ("3", 181712519)}
-GAP_SPECIES = ("human", "zebrafish", "chicken", "frog")
 GAP_START = 31801779
 GAP_WIDTH = 39
 CAT_SPECIES = {"human": "homo_sapiens", "cat": "felis_catus"}
@@ -62,10 +61,9 @@ def read_blocks(name, chrom, start):
     return json.loads(dest.read_bytes())
 
 
-def crop_block(block, chrom, start, width=WIDTH, species_keys=ASSEMBLIES, gaps=False):
+def crop_block(block, chrom, start, width=WIDTH, gaps=False):
     rows = {}
-    for species in species_keys:
-        assembly = ASSEMBLIES[species]
+    for species, assembly in ASSEMBLIES.items():
         matches = [r for r in block["rows"] if r[1].startswith(assembly + ".")]
         if len(matches) != 1:
             return None
@@ -112,7 +110,7 @@ def crop_block(block, chrom, start, width=WIDTH, species_keys=ASSEMBLIES, gaps=F
     return result
 
 
-def add_cat(rows, chrom, start):
+def add_cat(rows, chrom, start, width=WIDTH):
     params = [
         ("method", "EPO_EXTENDED"),
         ("species_set_group", "mammals"),
@@ -120,30 +118,36 @@ def add_cat(rows, chrom, start):
         ("content-type", "application/json"),
     ] + [("display_species_set", name) for name in CAT_SPECIES.values()]
     route = (
-        f"/alignment/region/homo_sapiens/{chrom}:{start + 1}-{start + WIDTH}:1?"
+        f"/alignment/region/homo_sapiens/{chrom}:{start + 1}-{start + width}:1?"
         + urlencode(params)
     )
     blocks = read(route)
     verify(len(blocks) == 1, "The Ensembl human–cat window must be a single block")
-    pair = extract(blocks[0], CAT_SPECIES)
+    pair = extract(blocks[0], CAT_SPECIES, width)
     verify(
         pair["human"] == {key: rows["human"][key] for key in ("chrom", "start", "strand", "bases")},
         "Ensembl and Cactus disagree on the GRCh38 anchor",
     )
     cat = pair["cat"]
-    address = f'{cat["chrom"]}:{cat["start"] + 1}..{cat["start"] + WIDTH}:1'
+    address = f'{cat["chrom"]}:{cat["start"] + 1}..{cat["start"] + width}:1'
     reference = read(f"/sequence/region/felis_catus/{address}?content-type=application/json")
     parts = reference["id"].split(":")
     verify(parts[2:] == address.replace("..", ":").split(":"), "Ensembl cat reference returned a different interval")
     verify(reference["seq"].upper() == cat["bases"], "Ensembl cat reference letters differ")
     cat["assembly"] = parts[1]
+    if "aligned" in rows["human"]:
+        # The verified human–cat block is ungapped. Cat consumes no base
+        # in columns inserted between consecutive GRCh38 positions.
+        oriented = cat["bases"] if cat["strand"] == 1 else cat["bases"].translate(COMPLEMENT)[::-1]
+        letters = iter(oriented)
+        cat["aligned"] = "".join("-" if base == "-" else next(letters) for base in rows["human"]["aligned"])
     rows["cat"] = cat
     return API + route
 
 
-def verified_rows(name, chrom, start, blocks, width=WIDTH, species_keys=ASSEMBLIES, gaps=False):
+def verified_rows(name, chrom, start, blocks, width=WIDTH, gaps=False):
     matches = [
-        crop_block(block, chrom, start, width, species_keys, gaps)
+        crop_block(block, chrom, start, width, gaps)
         for block in blocks
         if block["start"] <= start and block["end"] >= start + width
     ]
@@ -172,10 +176,11 @@ def build(name, chrom, start):
 def build_gap_example():
     # The previously fetched indexed PAX6 block also covers this nearby slice.
     blocks = read_blocks("PAX6", *WINDOWS["PAX6"])
-    rows = verified_rows("PAX6 gaps", "11", GAP_START, blocks, GAP_WIDTH, GAP_SPECIES, gaps=True)
+    rows = verified_rows("PAX6 gaps", "11", GAP_START, blocks, GAP_WIDTH, gaps=True)
+    source = add_cat(rows, "11", GAP_START, GAP_WIDTH)
     columns = list(zip(*(row["aligned"] for row in rows.values())))
     verify(len(columns) == 41 and sum("-" in col for col in columns) == 10, "Unexpected PAX6 gap snapshot")
-    return dict(name="PAX6 gaps", rows=rows)
+    return dict(name="PAX6 gaps", catSource=source, rows=rows)
 
 
 def main():
@@ -193,7 +198,7 @@ def main():
     if destination.exists():
         verify(destination.read_bytes() == payload, "An upstream result changed. Review the alignments before replacing the catalog.")
     destination.write_bytes(payload)
-    print(f"{len(WINDOWS)} windows × {len(ASSEMBLIES) + 1} references and the four PAX6 gap rows verified.")
+    print(f"{len(WINDOWS)} windows and the PAX6 gap example verified for {len(ASSEMBLIES) + 1} species.")
     print(f"SHA-256 {sha256(payload).hexdigest()}")
 
 

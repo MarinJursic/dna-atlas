@@ -124,6 +124,9 @@ test("gap columns keep their place without inventing forward or reverse genomic 
   const { gapExample } = JSON.parse(
     await readFile(new URL("../data/vertebrate-windows.json", import.meta.url)),
   );
+  const { strandNames } = await import("../src/species.js");
+  assert.deepEqual(Object.keys(gapExample.rows).sort(), Object.keys(strandNames).sort());
+  for (const row of Object.values(gapExample.rows)) assert.equal(row.aligned.length, 41);
   const { human, frog } = gapExample.rows;
   const h = alignmentPositions(human.aligned, human.start, false);
   const f = alignmentPositions(frog.aligned, frog.start, true);

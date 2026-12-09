@@ -47,16 +47,12 @@ export function mountAlignmentStrip(panel, { example, seek, close, changeMode, s
   const previous = select("#alignment-prev");
   const next = select("#alignment-next");
   const manual = select("#alignment-manual");
-  let linked, tiles = [], rows = [], index = -1, mode = "linked";
-  let exampleIndex = 0;
-  const exampleWindow = example && {
-    label: `${example.name} · GRCh38 · Alignment only`,
-    rows: example.rows,
-  };
-  if (exampleWindow) {
-    const i = alignmentPositions(example.rows[0].bases, example.rows[0].start, false).indexOf(31801792);
-    if (i >= 0) exampleIndex = i;
-  }
+  let linked, exampleWindow, tiles = [], rows = [], index = -1, mode = "linked";
+  const human = example?.rows.human;
+  const exampleWidth = human?.bases.length ?? 0;
+  let exampleIndex = human
+    ? Math.max(0, alignmentPositions(human.bases, human.start, false).indexOf(31801792))
+    : 0;
 
   function render() {
     const { label, rows: sourceRows } = mode === "gap" ? exampleWindow : linked;
@@ -100,7 +96,12 @@ export function mountAlignmentStrip(panel, { example, seek, close, changeMode, s
     });
     columns.replaceChildren(...tiles);
     index = -1;
-    showColumn(mode === "gap" ? exampleIndex : linked.index);
+    if (mode === "linked") {
+      showColumn(linked.index);
+    } else {
+      const visible = exampleWindow.columns.findIndex((column) => column >= exampleIndex);
+      showColumn(visible < 0 ? tiles.length - 1 : visible);
+    }
   }
 
   function showColumn(value) {
@@ -138,7 +139,7 @@ export function mountAlignmentStrip(panel, { example, seek, close, changeMode, s
   function move(value) {
     value = Math.max(0, Math.min(tiles.length - 1, value));
     if (mode === "linked") seek(value);
-    else exampleIndex = value;
+    else exampleIndex = exampleWindow.columns[value];
     showColumn(value);
   }
 
@@ -167,7 +168,7 @@ export function mountAlignmentStrip(panel, { example, seek, close, changeMode, s
   };
   select("#alignment-close").onclick = close;
   copy.onclick = async () => {
-    const url = share(mode, index);
+    const url = share(mode, mode === "gap" ? exampleWindow.columns[index] : index);
     try {
       await navigator.clipboard.writeText(url);
       copy.textContent = "Copied";
@@ -181,7 +182,26 @@ export function mountAlignmentStrip(panel, { example, seek, close, changeMode, s
   return {
     setWindow(value) {
       linked = value;
-      if (!panel.hidden && mode === "linked") render();
+      const chosen = value.species.map((key) => example?.rows[key]);
+      exampleWindow = null;
+      if (chosen.every(Boolean)) {
+        // Keep the published column numbers for shared links, even when the
+        // choice of species removes columns with no bases in any displayed row.
+        const columns = Array.from({ length: exampleWidth }, (_, i) => i)
+          .filter((i) => chosen.some((row) => row.bases[i] !== "-"));
+        exampleWindow = {
+          label: `${example.name} · GRCh38 · Alignment only`,
+          columns,
+          rows: chosen.map((row) => ({
+            ...row,
+            bases: columns.map((i) => row.bases[i]).join(""),
+          })),
+        };
+      }
+      exampleButton.hidden = !exampleWindow;
+      if (panel.hidden) return;
+      if (mode === "gap" && !exampleWindow) setMode("linked");
+      else render();
     },
     sync(value) {
       linked.index = value;
@@ -189,7 +209,7 @@ export function mountAlignmentStrip(panel, { example, seek, close, changeMode, s
     },
     open(value = "linked", column) {
       panel.hidden = false;
-      if (value === "gap" && exampleWindow && Number.isInteger(column) && column >= 0 && column < exampleWindow.rows[0].bases.length)
+      if (value === "gap" && Number.isInteger(column) && column >= 0 && column < exampleWidth)
         exampleIndex = column;
       setMode(value === "gap" && exampleWindow ? value : "linked");
     },

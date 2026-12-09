@@ -57,25 +57,31 @@ export function mountStrands(
   const gap = catalogs.find((catalog) => catalog.gapExample)?.gapExample;
   const example = gap && {
     name: gap.name,
-    rows: Object.entries(gap.rows).map(([key, row]) => ({
-      ...row, name: strandNames[key], reverse: row.strand < 0, bases: row.aligned,
-    })),
+    rows: Object.fromEntries(Object.entries(gap.rows).map(([key, row]) => [
+      key, { ...row, name: strandNames[key], reverse: row.strand < 0, bases: row.aligned },
+    ])),
   };
   const link = document.body.dataset.edition === "research"
     ? new URLSearchParams()
     : new URLSearchParams(location.search);
-  const linkedRecord = byID.get(link.get("region"));
-  const linkedSpecies = (link.get("species") || "").split(",");
+  const gapLink = link.get("alignment") === "gap";
+  // Links from the first PAX6 release named the four-species example implicitly.
+  const linkedSpecies = link.get("species")?.split(",") ??
+    (gapLink ? ["human", "zebrafish", "chicken", "frog"] : []);
+  const linkedRecord = byID.get(link.get("region")) ??
+    (gapLink ? byID.get(`PAX6-vertebrates-${linkedSpecies.slice(0, 2).join("-")}`) : null);
   const linkedPosition = Number(link.get("column")) - 1;
-  const validLink = link.get("alignment") === "linked" && linkedRecord &&
+  const validSpecies = linkedRecord &&
     linkedSpecies.length >= 2 && linkedSpecies.length <= 4 &&
     new Set(linkedSpecies).size === linkedSpecies.length &&
     linkedSpecies[0] === linkedRecord.left && linkedSpecies[1] === linkedRecord.species &&
-    linkedSpecies.slice(2).every((key) => byID.has(`${linkedRecord.locus}-${linkedRecord.left}-${key}`)) &&
+    linkedSpecies.slice(2).every((key) => byID.has(`${linkedRecord.locus}-${linkedRecord.left}-${key}`));
+  const validLink = validSpecies && link.get("alignment") === "linked" &&
     Number.isInteger(linkedPosition) && linkedPosition >= 0 && linkedPosition < windows.width;
+  const validGap = gapLink && validSpecies && linkedSpecies.every((key) => gap?.rows[key]);
   let editing = null;
-  let record = (validLink && linkedRecord) || byID.get(initial) || byID.get("TB0010");
-  let selected = validLink ? linkedSpecies : (initialSelection ?? [record.left, record.species]);
+  let record = ((validLink || validGap) && linkedRecord) || byID.get(initial) || byID.get("TB0010");
+  let selected = validLink || validGap ? linkedSpecies : (initialSelection ?? [record.left, record.species]);
   const limit = windows.width - 1;
   let offset = limit / 2,
     angle = 0.25,
@@ -163,11 +169,9 @@ export function mountStrands(
       const url = new URL("https://dna-atlas.vercel.app/");
       url.searchParams.set("alignment", mode === "gap" ? "gap" : "linked");
       url.searchParams.set("column", index + 1);
-      if (mode === "linked") {
-        url.searchParams.set("region", record.id);
-        url.searchParams.set("species", selected.join(","));
-        if (stage.dataset.representation === "atoms") url.searchParams.set("view", "atoms");
-      }
+      url.searchParams.set("region", record.id);
+      url.searchParams.set("species", selected.join(","));
+      if (stage.dataset.representation === "atoms") url.searchParams.set("view", "atoms");
       return url.href;
     },
   });
@@ -605,6 +609,7 @@ export function mountStrands(
     alignment.setWindow({
       label: `${b.label} · ${b.assembly} · Chr ${b.chr}`,
       index: Math.round(offset),
+      species: keys,
       rows: rows.map((row, i) => ({ ...row, name: nameAt(i), bases: aligned[i] })),
     });
     if (update) onSelect?.(records[b.source], b.id, keys);
@@ -906,7 +911,7 @@ export function mountStrands(
   stage.onpointercancel = finish;
   stage.onlostpointercapture = finish;
   choose(record, validLink ? linkedPosition : limit / 2, selected, false);
-  if (validLink && link.get("view") === "atoms") {
+  if ((validLink || validGap) && link.get("view") === "atoms") {
     el('input[name="representation"][value="atoms"]').checked = true;
     scene.setMode("atoms");
     showKey("atoms");
@@ -915,7 +920,7 @@ export function mountStrands(
     pin = { side: 0, index: linkedPosition };
     alignment.open();
     paint();
-  } else if (example && link.get("alignment") === "gap") {
+  } else if (validGap) {
     alignment.open("gap", linkedPosition);
   }
   syncMotion();
