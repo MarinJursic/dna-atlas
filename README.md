@@ -1,12 +1,10 @@
 # Human–Ape Chromosome Atlas
 
-Pick a stretch of human DNA. Where is its counterpart in a great ape? [Open the strand atlas](https://marinjursic.github.io/human-ape-chromosome-atlas/)
+![Atoms view of aligned human and bonobo DNA, shown side by side as two ball-and-stick helices.](outputs/Linked-strands-atoms.png)
 
-[![Animated chromosome map. A copper ribbon grows from the human region on the left to the model’s bonobo match on the right, then twists between the same two endpoints.](outputs/Atlas-preview.webp)](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4)
+Compare a short stretch of DNA in two species and see where the letters A, C, G and T match or differ. In the **Atoms** view above, each ball represents an atom and each stick a bond. Hover over an atom to see the DNA letter at that position in both species.
 
-**Follow the copper ribbon.** The left arc is human chromosome 4. The right is bonobo chromosome 3. The ribbon reaches the region the model picked. The published map connects the same two places. Its twist shows that the DNA runs in opposite directions.
-
-[Watch the 12-second loop](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4) · [English captions](outputs/Atlas-showcase.vtt) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
+Choose **Atoms** in the species picker to try this view. [Open the atlas](https://marinjursic.github.io/human-ape-chromosome-atlas/)
 
 ## Compare two species
 
@@ -18,13 +16,19 @@ In the opening window, **120 of 121 letters match**. Choose **Next difference** 
 
 [![The human and bonobo helices turn, move together along the alignment and turn gray around one selected base.](outputs/Linked-strands.webp)](https://marinjursic.github.io/human-ape-chromosome-atlas/)
 
-In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. Choose **Atoms** to inspect the same position as a ball-and-stick model. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. The two six-species windows and all 293 human–ape windows work offline.
+In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. The two six-species windows and all 293 human–ape windows work offline.
 
 [Explore the live site](https://marinjursic.github.io/human-ape-chromosome-atlas/) · [Download the offline viewer](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Linked-DNA-strands.html) · [Full-resolution still](outputs/Linked-strands-desktop.png) · [Watch in 4K](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Linked-strands.mp4)
 
 ## What is it for?
 
 A researcher may know where a region sits in the human genome and want its address in another species. The atlas ranks possible partners from an existing alignment map by their size, order and position. Open **Details** to read the two addresses or check where the model picked the wrong region.
+
+[![A copper ribbon connects the human region on the left to the model’s bonobo match on the right, then twists between the same two endpoints.](outputs/Atlas-preview.webp)](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4)
+
+The left arc is human chromosome 4. The right is bonobo chromosome 3. The ribbon reaches the region the model picked. The published map connects the same two places. Its twist shows that the DNA runs in opposite directions.
+
+[Watch the 12-second loop](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/download/v2.2.2/Atlas-showcase.mp4) · [English captions](outputs/Atlas-showcase.vtt) · [Download the offline atlas](https://github.com/MarinJursic/human-ape-chromosome-atlas/releases/latest/download/Comparative-Chromosome-Atlas.html)
 
 ## What did the model find?
 
