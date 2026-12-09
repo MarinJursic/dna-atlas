@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.0 · Fish, bird and frog
+
+- Added zebrafish, chicken and European common frog. Choose any two to four of the nine species in the PAX6 and SOX2 vertebrate windows.
+- Verified both 121-position examples against the source assemblies and joined the cat row through the shared human reference.
+
 ## 2.13.3 · Link preview and site icons
 
 - Added a share image captured from the strand viewer, a short description, and updated browser and Apple icons. The homepage, search metadata, and sitemap use dna-atlas.vercel.app.

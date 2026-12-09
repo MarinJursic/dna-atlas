@@ -283,11 +283,11 @@ try {
       });
       await instrument.goto(url);
       await instrument.waitForFunction(
-        () => document.querySelector(".load-number")?.textContent === "60",
+        () => document.querySelector(".load-number")?.textContent === "67",
       );
       assert.equal(
         await instrument.getByRole("progressbar").getAttribute("aria-valuenow"),
-        "60",
+        "67",
       );
       assert.ok(await instrument.locator("main").isHidden());
       if (capture || process.argv.includes("--capture-loader")) {
@@ -632,6 +632,11 @@ try {
     await page.keyboard.press("End");
     assert.equal(
       await page.evaluate(() => document.activeElement.dataset.animal),
+      "frog",
+    );
+    await page.keyboard.press("ArrowUp");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.dataset.animal),
       "dog",
     );
     await page.keyboard.press("Enter");
@@ -680,7 +685,7 @@ try {
         .evaluateAll(
           (imgs) => imgs.filter((i) => i.complete && i.naturalWidth).length,
         ),
-      6,
+      9,
     );
     await pickSpecies("left", "human");
     await pickSpecies("right", "gorilla");
@@ -754,6 +759,58 @@ try {
   const speciesWindows = JSON.parse(
     await fs.readFile(path.join(root, "data/species-windows.json")),
   );
+  const vertebrateWindows = JSON.parse(
+    await fs.readFile(path.join(root, "data/vertebrate-windows.json")),
+  );
+  async function checkVertebrates() {
+    const active = page.locator(".strand-object:not([hidden])");
+    const range = page.locator("#strand-offset");
+    const readouts = page.locator(".strand-readouts div:not([hidden]) output");
+    const ids = ["human", "zebrafish", "chicken", "frog"];
+    await page.click("#strand-open");
+    await page.getByRole("radio", { name: "Compare 4 species" }).check();
+    for (const [slot, key] of [
+      ["species", "zebrafish"],
+      ["third", "chicken"],
+      ["fourth", "frog"],
+    ]) {
+      await page.click(`#strand-${slot}`);
+      await page.locator(`[data-animal="${key}"]`).click();
+    }
+    assert.equal(await active.count(), 4);
+    await page.selectOption("#strand-chrom", "3");
+    assert.equal(await page.locator("#strand-region").inputValue(), "SOX2-vertebrates-human-zebrafish");
+    const { rows } = vertebrateWindows.loci.find((item) => item.id === "SOX2-vertebrates");
+    const position = (key, i) => rows[key].strand > 0 ? i : 120 - i;
+    const addresses = (i) => ids.map((key) => `${(rows[key].start + position(key, i) + 1).toLocaleString("en-US")} bp`);
+    const letters = (i) => ids.map((key) => {
+      const base = rows[key].bases[position(key, i)];
+      return rows[key].strand > 0 ? base : { A: "T", T: "A", C: "G", G: "C" }[base];
+    });
+    const same = Array.from({ length: 121 }, (_, i) => new Set(letters(i)).size === 1);
+    assert.equal(same.filter(Boolean).length, 87);
+    assert.equal(await page.locator("#strand-summary").innerText(), `${same.filter(Boolean).length}/121 positions match in all`);
+    if ((await page.locator(".strand-note").getAttribute("open")) === null)
+      await page.locator(".strand-note summary").click();
+    await range.press("Home");
+    assert.deepEqual(await readouts.allTextContents(), addresses(0));
+    await page.click("#strand-done");
+    await active.nth(1).press("ArrowDown");
+    assert.deepEqual(await readouts.allTextContents(), addresses(1));
+    await page.click("#strand-next-difference");
+    const next = same.findIndex((match, i) => i > 1 && !match);
+    assert.deepEqual(await readouts.allTextContents(), addresses(next));
+    assert.deepEqual(
+      await page.locator(".strand-location:not([hidden]) .current").allTextContents(),
+      letters(next),
+    );
+    await page.click("#strand-open");
+    await page.getByRole("radio", { name: "Compare 2 species" }).check();
+    const original = await readouts.allTextContents();
+    await page.click("#strand-swap");
+    assert.deepEqual(await readouts.allTextContents(), original.reverse());
+    await page.click("#strand-done");
+  }
   async function checkMultiSpecies(testAtoms) {
     const active = page.locator(".strand-object:not([hidden])");
     const count = (n) =>
@@ -876,6 +933,7 @@ try {
     await page.click("#strand-done");
   }
   await checkMultiSpecies(true);
+  await checkVertebrates();
   await page.goto(researchAtlas);
   await page.locator(".fiber.active").waitFor();
   await page.selectOption("#match-query", "TB0010");
@@ -1185,6 +1243,7 @@ try {
   );
   await checkStrands();
   await checkMultiSpecies(false);
+  await checkVertebrates();
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

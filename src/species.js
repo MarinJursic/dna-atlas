@@ -5,16 +5,20 @@ export const strandNames = {
   gorilla: "Gorilla",
   cat: "Cat",
   dog: "Dog",
+  zebrafish: "Zebrafish",
+  chicken: "Chicken",
+  frog: "Common frog",
 };
 
 // Both base strings stay assembly-forward. Flipping the pair changes which
 // species supplies the 5′→3′ comparison direction, even on a negative link.
-export function strandCatalog(windows, references, records, mammals) {
+export function strandCatalog(windows, references, records, ...catalogs) {
   const panel = [];
-  function add(id, locus, left, right, source) {
+  function add(id, locus, left, right, source, label = locus) {
     panel.push({
       id,
       locus,
+      label,
       source,
       left: left.key,
       species: right.key,
@@ -50,16 +54,17 @@ export function strandCatalog(windows, references, records, mammals) {
     add(id, id, human, ape, id);
     add(id + "-rev", id, ape, human, id);
   }
-  for (const { name, rows } of mammals.loci) {
+  for (const { name, id = name, rows } of catalogs.flatMap((catalog) => catalog.loci)) {
     for (const left of Object.keys(rows)) {
       for (const right of Object.keys(rows)) {
         if (left === right) continue;
         add(
-          [name, left, right].join("-"),
-          name,
+          [id, left, right].join("-"),
+          id,
           { key: left, ...rows[left] },
           { key: right, ...rows[right] },
           null,
+          name,
         );
       }
     }

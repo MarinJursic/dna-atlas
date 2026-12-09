@@ -10,15 +10,15 @@ Choose **Atoms** in the species picker to try this view. [Open the atlas](https:
 
 Open the species picker and choose **2**, **3**, or **4**. Drag up or down on any strand to move them all through the same published alignment. Drag sideways to rotate. Hover or tap a base to see the aligned letters and chromosome addresses together. **≠** jumps to a position where at least one of the selected species differs. [See four species side by side](outputs/Linked-strands-four.png)
 
-Groups of three or four share the 121-position **PAX6** and **SOX2** windows. In a group, the match count is the number of positions where every selected species has the same letter. The two-species view also offers 293 human–ape windows.
+Choose any two to four of the nine species in the 121-position **PAX6 (vertebrates)** and **SOX2 (vertebrates)** windows. Try human, zebrafish, chicken and common frog on human chromosome 3. All four share the same letter at **87 of 121 positions** in that SOX2 stretch. The two-species view also offers 293 human–ape windows. [Windows, assemblies and sources](docs/SPECIES.md)
 
-In the **PAX6** window, cat and dog share **119 of 121 letters (98.3%)**. In the **SOX2** window, they share **121 of 121 (100%)**. Each percentage describes the selected stretch. [Windows, assemblies and sources](docs/SPECIES.md)
+In the original mammal windows, cat and dog share **119 of 121 letters (98.3%)** in **PAX6** and **121 of 121 (100%)** in **SOX2**. Each percentage describes the selected stretch.
 
 In the opening window, **120 of 121 letters match**. Choose the **≠** button beside the picker. At human chromosome 4 position **46,900,004**, the letter is **T**. The aligned bonobo letter is **C**, read on the reverse strand of chromosome 3 at **80,937,731**.
 
 [![The human and bonobo helices turn, move together along the alignment and turn gray around two different bases.](outputs/Linked-strands.webp)](https://dna-atlas.vercel.app/)
 
-In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. The two six-species windows and all 293 human–ape windows work offline.
+In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. All viewer windows work offline.
 
 [Explore on Vercel](https://dna-atlas.vercel.app/) · [Download the offline viewer](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-DNA-strands.html) · [Full-resolution still](outputs/Linked-strands-desktop.png) · [Watch in 4K](https://github.com/MarinJursic/dna-atlas/releases/latest/download/Linked-strands.mp4)
 
@@ -72,5 +72,6 @@ Open the downloaded HTML in a browser. To run from source with Node 22 or later,
 
 - Yoo et al. describe the ape genome assemblies in [*Complete sequencing of ape genomes*, Nature (2025)](https://doi.org/10.1038/s41586-025-08816-3).
 - The chromosome intervals come from the [UCSC T2T-Primates alignment release](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/). The linear map uses [UCSC human chromosome bands](https://genome.ucsc.edu/cgi-bin/hgTrackUi?db=hs1&g=cytoBand).
+- The vertebrate windows use the [VGP 577-way Cactus alignment](https://hgdownload.soe.ucsc.edu/hubs/VGP/vgp577way/bbi/GCA_944039275.1/vgp577way.html) and [Ensembl Compara 116](https://jun2026.archive.ensembl.org/info/genome/compara/multiple_genome_alignments.html).
 - The displayed base letters come from the [UCSC sequence API](https://genome.ucsc.edu/goldenpath/help/api.html). The 3D geometry uses [PDB 1BNA](https://www.rcsb.org/structure/1BNA).
 - [Data processing](docs/ATLAS.md) · [Credits and reuse terms](docs/ATTRIBUTION.md)

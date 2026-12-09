@@ -7,6 +7,7 @@ const catalogNames = [
   "strand-references",
   "transfer",
   "species-windows",
+  "vertebrate-windows",
 ];
 
 async function loadViewerCatalog(name) {
@@ -19,7 +20,7 @@ async function loadViewerCatalog(name) {
 
 async function startViewer() {
   let loaded = 0;
-  const [windows, references, transfer, mammals] = await Promise.all(
+  const [windows, references, transfer, mammals, vertebrates] = await Promise.all(
     catalogNames.map(async (name) => {
       const catalog = await loadViewerCatalog(name);
       loader.progress((++loaded * 100) / (catalogNames.length + 1));
@@ -36,7 +37,7 @@ async function startViewer() {
     records,
     "TB0010",
     null,
-    mammals,
+    [mammals, vertebrates],
   );
   loader.finish();
 }

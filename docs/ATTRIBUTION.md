@@ -31,4 +31,4 @@ The T2T Consortium and T2T-Primates project released the human and ape reference
 
 Cortex resolves an inspected patch of the brain surface to a named parcel. Here the picked surface resolves to a base or backbone and, in the atomic view, the name of the picked atom. The Spiral mesh follows the named ring atoms in each 1BNA motif. Its beveled plates distinguish the one-ring and two-ring families. Hover leaves the picked feature and its aligned counterpart in color. The atomic view displays covalent bonds. [Cortex inspection](https://github.com/MarinJursic/Cortex/blob/392832255d8cd2e45b60af6e0a6e09c63dc383ac/components/brain/brain-scene.tsx) · [RCSB nucleic acid lessons](https://pdb101.rcsb.org/teach/box-of-lessons/topics/nucleic-acids)
 
-The six species silhouettes, the Manrope and Sora font licenses, the Ensembl display windows and the element colors are credited in the [species viewer notes](SPECIES.md).
+The nine species silhouettes, the Manrope and Sora font licenses, the vertebrate and Ensembl display windows and the element colors are credited in the [species viewer notes](SPECIES.md).

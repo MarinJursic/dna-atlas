@@ -71,7 +71,7 @@ Spiral converts its sRGB swatches to linear light before shading, then converts 
 
 The public Vercel site opens directly in the strand viewer. Use `npm start` for the same entry point locally.
 
-The live and standalone strand viewers count four parsed catalogs plus their first render. The offline research atlas counts ten parsed catalogs plus its first render. To reproduce the loading screenshot, run `npm run browser-test -- --capture-loader`. The test holds one catalog response, captures the dial, then releases that response and checks the reveal. It also checks a failed request, retry, keyboard focus and reduced motion.
+The live and standalone strand viewers count five parsed catalogs plus their first render. The offline research atlas counts eleven parsed catalogs plus its first render. To reproduce the loading screenshot, run `npm run browser-test -- --capture-loader`. The test holds one catalog response, captures the dial, then releases that response and checks the reveal. It also checks a failed request, retry, keyboard focus and reduced motion.
 
 
 ### Reference letters in the viewer
@@ -84,4 +84,4 @@ The two physical helices run in their own assembly-forward order. Each rung show
 
 Run `python3 scripts/reference_letters.py --verify-samples` for an independent check against four versioned GenBank chromosome records. This uses one-based inclusive coordinates and compares all 121 calls at both ends of TB0010, at the chimpanzee end of TC0001 and at the gorilla end of TG0001. [NCBI EFetch conventions](https://www.ncbi.nlm.nih.gov/sites/books/NBK25499/) · [Human chromosome aliases](https://hgdownload.soe.ucsc.edu/goldenPath/hs1/bigZips/hs1.chromAlias.txt)
 
-Rebuild the separate six-species catalog with `python3 scripts/species_windows.py`. [Interval sources, reference checks and assemblies](SPECIES.md)
+Rebuild the six-mammal catalog with `python3 scripts/species_windows.py`. The nine-species catalog uses `python3 scripts/vertebrate_windows.py` after installing the range reader. [Acquisition commands, interval sources and assemblies](SPECIES.md)

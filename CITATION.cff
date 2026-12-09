@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: Jursic
     given-names: Marin
-version: 2.13.3
+version: 2.14.0
 date-released: 2026-12-09
 repository-code: "https://github.com/MarinJursic/dna-atlas"
 keywords:
@@ -13,4 +13,4 @@ keywords:
   - metric learning
   - bipartite matching
   - scientific visualization
-abstract: "An interactive atlas of aligned DNA across six species, with a reproducible benchmark for recovering published human–ape interval correspondences from coordinate catalogs."
+abstract: "An interactive atlas of aligned DNA across nine species, with a reproducible benchmark for recovering published human–ape interval correspondences from coordinate catalogs."

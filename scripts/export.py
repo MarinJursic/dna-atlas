@@ -53,7 +53,7 @@ def catalogs(*names):
         contents += f'<script type="application/json" id="data-{name}">{payload}</script>\n'
     return contents
 
-viewer_catalogs = catalogs('strand-windows', 'strand-references', 'transfer', 'species-windows')
+viewer_catalogs = catalogs('strand-windows', 'strand-references', 'transfer', 'species-windows', 'vertebrate-windows')
 research_catalogs = catalogs('atlas', 'results', 'study', 'predictions', 'sight', 'sight-chapters')
 for media, mime in (("src/sight/eye.jpg", "image/jpeg"), ("outputs/Sight-explainer.mp4", "video/mp4"),
                     ("outputs/Sight-captions.vtt", "text/vtt")):

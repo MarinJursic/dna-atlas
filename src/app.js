@@ -53,6 +53,7 @@ let atlas,
   strandWindows,
   strandReferences,
   mammalWindows,
+  vertebrateWindows,
   transferById,
   byId,
   queryById,
@@ -704,7 +705,7 @@ function render() {
           });
         state.strands = { id, selection, lastStudy: state.match.selected };
       },
-      mammalWindows,
+      [mammalWindows, vertebrateWindows],
       saved.selection,
     );
   }
@@ -736,6 +737,7 @@ async function start() {
     strandWindows,
     strandReferences,
     mammalWindows,
+    vertebrateWindows,
   ] = await Promise.all(
     [
       "atlas",
@@ -748,10 +750,11 @@ async function start() {
       "strand-windows",
       "strand-references",
       "species-windows",
-    ].map(async (name) => {
+      "vertebrate-windows",
+    ].map(async (name, _, catalogs) => {
       const catalog = await loadData(name);
       // One milestone per parsed catalog, followed by the first rendered view.
-      loader.progress((++loaded * 100) / 11);
+      loader.progress((++loaded * 100) / (catalogs.length + 1));
       return catalog;
     }),
   );

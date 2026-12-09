@@ -41,7 +41,9 @@ try {
   );
   await page.screenshot({ path: file("Linked-strands-desktop.png") });
   await page.click("#strand-open");
+  await page.click("#strand-species");
   await page.screenshot({ path: file("Linked-strands-picker.png") });
+  await page.click("#strand-species");
   await page.getByRole("radio", { name: "Atoms", exact: true }).check();
   await page.click("#strand-done");
   await page.mouse.move(0, 0);
@@ -196,12 +198,14 @@ try {
   await page.click("#strand-open");
   await page.getByRole("radio", { name: "Compare 4 species" }).check();
   for (const [slot, species] of [
-    ["third", "cat"],
-    ["fourth", "dog"],
+    ["species", "zebrafish"],
+    ["third", "chicken"],
+    ["fourth", "frog"],
   ]) {
     await page.click(`#strand-${slot}`);
     await page.locator(`[data-animal="${species}"]`).click();
   }
+  await page.selectOption("#strand-chrom", "3");
   await page.click("#strand-done");
   await page.mouse.move(0, 0);
   await page.locator("#strand-open").evaluate((button) => button.blur());

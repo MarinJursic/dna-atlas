@@ -48,10 +48,10 @@ export function mountStrands(
   records,
   initial,
   onSelect,
-  mammals,
+  catalogs,
   initialSelection,
 ) {
-  const options = strandCatalog(windows, references, records, mammals);
+  const options = strandCatalog(windows, references, records, ...catalogs);
   const byID = new Map(options.map((b) => [b.id, b]));
   let editing = null;
   let record = options.find((b) => b.id === initial) || byID.get("TB0010");
@@ -418,7 +418,7 @@ export function mountStrands(
       (item) =>
         item.left === left &&
         item.species === right &&
-        (!extra.length || !item.source),
+        extra.every((key) => byID.has(`${item.locus}-${left}-${key}`)),
     );
   function choose(b, position = limit / 2, keys = selected, update = true) {
     cancelTurn();
@@ -520,7 +520,7 @@ export function mountStrands(
       el("#strand-region"),
       regions.map((item) => [
         item.id,
-        item.locus + " · " + printBp.format(item.starts[0] + 1),
+        item.label + " · " + printBp.format(item.starts[0] + 1),
       ]),
       b.id,
     );
@@ -533,14 +533,14 @@ export function mountStrands(
     el("#strand-open").setAttribute(
       "aria-label",
       multi
-        ? `Select strands, ${displayNames.join(", ")}, ${b.locus}`
+        ? `Select strands, ${displayNames.join(", ")}, ${b.label}`
         : `Select strands, ${displayNames.join(" and ")}, chromosomes ${b.chr} and ${b.apeChr}`,
     );
     el("#strand-pair-chr").textContent = multi
-      ? `${b.locus} · ${windows.width} bp`
+      ? `${b.label} · ${windows.width} bp`
       : percent + " match · " + windows.width + " bp";
     el("#strand-orientation").textContent = multi
-      ? `${b.locus} · Letters read in the ${nameAt(0)} reference direction`
+      ? `${b.label} · Letters read in the ${nameAt(0)} reference direction`
       : reverse[1]
         ? "Opposite directions"
         : "Same direction";
