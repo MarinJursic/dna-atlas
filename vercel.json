@@ -1,5 +1,5 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "mkdir -p dist/outputs && cp index.html favicon.ico favicon.png apple-touch-icon.png robots.txt sitemap.xml dist/ && cp -R src data dist/ && cp outputs/Sight-explainer.mp4 outputs/Sight-captions.vtt dist/outputs/",
+  "buildCommand": "mkdir -p dist/outputs && cp index.html favicon.ico favicon.png apple-touch-icon.png robots.txt sitemap.xml dist/ && cp -R src data dist/ && cp outputs/Sight-explainer.mp4 outputs/Sight-captions.vtt outputs/DNA-Atlas-preview.mp4 dist/outputs/",
   "outputDirectory": "dist"
 }

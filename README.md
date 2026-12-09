@@ -1,10 +1,10 @@
 # DNA Atlas
 
-[![Four ball-and-stick DNA helices from human, zebrafish, chicken and common frog.](outputs/DNA-Atlas-thumbnail.webp)](outputs/DNA-Atlas-preview.mp4)
+[![Four ball-and-stick DNA helices from human, zebrafish, chicken and common frog.](outputs/DNA-Atlas-thumbnail.webp)](https://dna-atlas.vercel.app/outputs/DNA-Atlas-preview.mp4)
 
 Compare a short stretch of DNA in two to four species and see where the letters match or differ. The thumbnail shows the **Atoms** view for human, zebrafish, chicken and common frog.
 
-[Watch the 8-second preview](outputs/DNA-Atlas-preview.mp4) · [Open the atlas](https://dna-atlas.vercel.app/)
+[Watch the 8-second preview](https://dna-atlas.vercel.app/outputs/DNA-Atlas-preview.mp4) · [Open the atlas](https://dna-atlas.vercel.app/)
 
 ## Compare up to four species
 
@@ -16,7 +16,7 @@ In the original mammal windows, cat and dog share **119 of 121 letters (98.3%)**
 
 In the opening window, **120 of 121 letters match**. Choose the **≠** button beside the picker. At human chromosome 4 position **46,900,004**, the letter is **T**. The aligned bonobo letter is **C**, read on the reverse strand of chromosome 3 at **80,937,731**.
 
-[![Four aligned strands rotate in Atoms, switch to Spiral, move together and highlight a position where their letters differ.](outputs/DNA-Atlas-preview.webp)](outputs/DNA-Atlas-preview.mp4)
+[![Four aligned strands rotate in Atoms, switch to Spiral, move together and highlight a position where their letters differ.](outputs/DNA-Atlas-preview.webp)](https://dna-atlas.vercel.app/outputs/DNA-Atlas-preview.mp4)
 
 In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. All viewer windows work offline.
 
