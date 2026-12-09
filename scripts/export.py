@@ -6,6 +6,11 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 viewer_shell = (ROOT / 'index.html').read_text()
+favicon = base64.b64encode((ROOT / 'favicon.png').read_bytes()).decode('ascii')
+viewer_shell = re.sub(r'<!-- Online metadata -->.*?<!-- End online metadata -->',
+                      f'<link rel="icon" type="image/png" href="data:image/png;base64,{favicon}">\n'
+                      '  <meta name="robots" content="noindex">',
+                      viewer_shell, count=1, flags=re.DOTALL)
 css = (ROOT / 'src/style.css').read_text()
 def font_data(m):
     data = (ROOT / 'src' / m[1]).read_bytes()

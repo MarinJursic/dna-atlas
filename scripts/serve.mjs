@@ -9,6 +9,9 @@ const types = {
   ".mp4": "video/mp4",
   ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
+  ".png": "image/png",
+  ".ico": "image/x-icon",
+  ".xml": "application/xml",
   ".vtt": "text/vtt",
   ".html": "text/html",
   ".css": "text/css",
@@ -17,6 +20,14 @@ const types = {
   ".woff2": "font/woff2",
   ".txt": "text/plain",
 };
+const rootAssets = new Set([
+  "index.html",
+  "favicon.ico",
+  "favicon.png",
+  "apple-touch-icon.png",
+  "robots.txt",
+  "sitemap.xml",
+]);
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -24,7 +35,7 @@ const server = http.createServer(async (req, res) => {
     const name = decodeURIComponent(url.pathname).slice(1) || "index.html";
     if (
       !(
-        name === "index.html" ||
+        rootAssets.has(name) ||
         ["outputs/Sight-explainer.mp4", "outputs/Sight-captions.vtt"].includes(
           name,
         ) ||

@@ -44,6 +44,47 @@ try {
   await page.goto(url);
   await page.locator("#strand-open").waitFor();
   await page.evaluate(() => document.fonts.ready);
+  const homepage = "https://dna-atlas.vercel.app/";
+  const previewAsset = "/src/share/dna-atlas.jpg";
+  assert.equal(await page.title(), "DNA Atlas | Compare DNA in 3D");
+  assert.equal(
+    await page.locator('link[rel="canonical"]').getAttribute("href"),
+    homepage,
+  );
+  assert.equal(
+    await page.locator('meta[property="og:url"]').getAttribute("content"),
+    homepage,
+  );
+  assert.equal(
+    await page.locator('meta[property="og:image"]').getAttribute("content"),
+    homepage + previewAsset.slice(1),
+  );
+  assert.equal(
+    await page.locator('meta[name="twitter:card"]').getAttribute("content"),
+    "summary_large_image",
+  );
+  const schema = JSON.parse(
+    await page.locator('script[type="application/ld+json"]').textContent(),
+  );
+  assert.equal(schema["@type"], "WebSite");
+  assert.equal(schema.name, "DNA Atlas");
+  assert.equal(schema.url, homepage);
+  for (const [asset, width, height] of [
+    [previewAsset, 1200, 630],
+    ["/favicon.png", 96, 96],
+    ["/apple-touch-icon.png", 180, 180],
+  ]) {
+    const dimensions = await page.evaluate(async (source) => {
+      const image = new Image();
+      image.src = source;
+      await image.decode();
+      return [image.naturalWidth, image.naturalHeight];
+    }, asset);
+    assert.deepEqual(dimensions, [width, height], asset);
+  }
+  const sitemap = await ctx.request.get(`${url}/sitemap.xml`);
+  assert.equal(sitemap.status(), 200);
+  assert.ok((await sitemap.text()).includes(`<loc>${homepage}</loc>`));
   async function audit() {
     await page.addScriptTag({ path: require.resolve("axe-core/axe.min.js") });
     const violations = await page.evaluate(async () =>
@@ -1137,6 +1178,11 @@ try {
     pathToFileURL(path.join(root, "outputs/Linked-DNA-strands.html")).href,
   );
   await page.setViewportSize({ width: 390, height: 844 });
+  assert.equal(await page.locator('link[rel="canonical"]').count(), 0);
+  assert.match(
+    await page.locator('link[rel="icon"]').getAttribute("href"),
+    /^data:image\/png;base64,/,
+  );
   await checkStrands();
   await checkMultiSpecies(false);
   assert.ok(

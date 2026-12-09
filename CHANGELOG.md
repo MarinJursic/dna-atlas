@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.3 · Link preview and site icons
+
+- Added a share image captured from the strand viewer, a short description, and updated browser and Apple icons. The homepage, search metadata, and sitemap use dna-atlas.vercel.app.
+
 ## 2.13.2 · Strand viewer only on the live site
 
 - Removed the atlas shortcut from the species picker. The live site opens directly in the strand viewer, and the map and benchmark are available in the offline research atlas.
