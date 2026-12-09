@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.12.2 · Satin silver backbone
+
+- Spiral uses a muted silver backbone that gives the twist more contrast against the white grid.
+
 ## 2.12.1 · Pearl backbone
 
 - Spiral’s near-white backbone uses softer reflections and cool shadows to keep the twist visible against the white grid.
