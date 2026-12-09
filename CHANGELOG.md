@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.12.0 · Find differences
+
+- A difference button beside the picker jumps to the next mismatch. Marks in the picker show where mismatches fall in the current window.
+- Each species has one illustrated chooser with arrow-key selection. The position drawer keeps the chromosome readouts and slider.
+- Spiral uses a cooler backbone and more distinct colors for the four bases.
+
 ## 2.11.1 · Comparative Chromosome Atlas
 
 - Renamed the repository and live site to reflect the six-species viewer. Updated the offline viewer links and the Orion case study.

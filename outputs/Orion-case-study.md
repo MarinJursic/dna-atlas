@@ -12,7 +12,7 @@ Pick two species, drag through a short stretch of DNA, and see where their lette
 
 ## Follow one difference
 
-In the opening example, 120 of 121 letters match. Select **Next difference** to find a **T** in the human reference and a **C** at the aligned position in the bonobo reference. Both bases light up, and the card beside them shows their chromosome positions.
+In the opening example, 120 of 121 letters match. Select the **≠** button to find a **T** in the human reference and a **C** at the aligned position in the bonobo reference. Both bases light up, and the card beside them shows their chromosome positions.
 
 ![The selected human and bonobo positions show T and C beside their chromosome coordinates.](Linked-strands-inspect.png)
 

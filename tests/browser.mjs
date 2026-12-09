@@ -526,7 +526,11 @@ try {
       await page.locator("#strand-summary").innerText(),
       "99.2% match · 120/121",
     );
-    await page.click("#strand-next-difference");
+    assert.equal(
+      await page.locator("#difference-marks").getAttribute("d"),
+      "M28.5 1v8",
+    );
+    await page.click("#strand-picker-difference");
     assert.equal(await page.locator("#strand-index").innerText(), "29 / 121");
     assert.equal(
       await page.locator("#strand-human-letters .current").innerText(),
@@ -546,10 +550,15 @@ try {
     );
     await audit();
     await page.locator(".strand-object").first().press("Escape");
-    await page.click("#strand-open");
-    await page.locator(".strand-note").evaluate((e) => (e.open = true));
-    await page.click("#strand-reset");
-    await page.click("#strand-done");
+    await page
+      .getByRole("button", { name: "Next difference", exact: true })
+      .press("Enter");
+    assert.equal(
+      await page.locator("#strand-agreement").innerText(),
+      "Different bases",
+    );
+    await page.reload();
+    await page.locator("#strand-open").waitFor();
   }
   await checkPublishedDifference();
   await checkRungPicking();
@@ -559,11 +568,33 @@ try {
     const number = async (id) =>
       Number((await page.locator(id).textContent()).replace(/[^0-9]/g, ""));
     await page.click("#strand-open");
-    assert.equal(await page.locator("#strand-species option").count(), 5);
-    await page.click('[data-edit="1"]');
-    await page.click('[data-animal="dog"]');
-    await page.click('[data-edit="0"]');
-    await page.click('[data-animal="cat"]');
+    const pickSpecies = async (side, value) => {
+      await page.click(side === "left" ? "#strand-left" : "#strand-species");
+      await page.click(`[data-animal="${value}"]`);
+    };
+    assert.ok(await page.locator("#species-gallery").isHidden());
+    await page.locator("#strand-species").press("Enter");
+    assert.equal(
+      await page.locator("#strand-species").getAttribute("aria-expanded"),
+      "true",
+    );
+    assert.ok(await page.locator('[data-animal="human"]').isDisabled());
+    assert.equal(
+      await page.locator("#species-gallery [tabindex='0']").count(),
+      1,
+    );
+    await page.keyboard.press("End");
+    assert.equal(
+      await page.evaluate(() => document.activeElement.dataset.animal),
+      "dog",
+    );
+    await page.keyboard.press("Enter");
+    assert.ok(await page.locator("#species-gallery").isHidden());
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "strand-species",
+    );
+    await pickSpecies("left", "cat");
     assert.equal(await page.locator("#strand-pair").textContent(), "Cat × Dog");
     assert.equal(
       await page.locator("#strand-pair-chr").textContent(),
@@ -587,6 +618,16 @@ try {
       "100.0% match · 121/121",
     );
     assert.ok(await page.locator("#strand-next-difference").isHidden());
+    assert.ok(await page.locator("#strand-picker-difference").isHidden());
+    assert.ok(await page.locator("#difference-track").isHidden());
+    await page.locator("#strand-left").press("Enter");
+    await page.keyboard.press("Escape");
+    assert.ok(await page.locator("#species-gallery").isHidden());
+    assert.ok(await page.locator("#strand-picker").isVisible());
+    assert.equal(
+      await page.evaluate(() => document.activeElement.id),
+      "strand-left",
+    );
     assert.equal(
       await page
         .locator(".species-gallery img")
@@ -595,14 +636,14 @@ try {
         ),
       6,
     );
-    await page.selectOption("#strand-left", "human");
-    await page.selectOption("#strand-species", "gorilla");
+    await pickSpecies("left", "human");
+    await pickSpecies("right", "gorilla");
     assert.ok(
       (await page.locator("#strand-ape-name").textContent()).includes(
         "Gorilla",
       ),
     );
-    await page.selectOption("#strand-species", "bonobo");
+    await pickSpecies("right", "bonobo");
     await page.selectOption("#strand-chrom", "4");
     await page.selectOption("#strand-region", "TB0010");
     const h = await number("#strand-human-bp"),
@@ -658,9 +699,7 @@ try {
     assert.equal(await number("#strand-ape-bp"), forward + 1);
     await range.press("End");
     assert.equal(await range.inputValue(), "120");
-    await page.locator(".strand-note").evaluate((e) => (e.open = true));
-    await page.click("#strand-reset");
-    assert.equal(await range.inputValue(), "60");
+
     await page.keyboard.press("Escape");
     assert.equal(await page.locator("#strand-picker").isVisible(), false);
     await audit();
@@ -963,7 +1002,7 @@ try {
   await page.locator('nav a[href="#strands"]').click();
   await page.click("#strand-open");
   await page.locator(".strand-note summary").click();
-  assert.match(await page.locator("#strand-proof").innerText(), /TB0003/);
+  assert.equal(await page.locator("#strand-region").inputValue(), "TB0003");
   await page.goto(
     pathToFileURL(path.join(root, "outputs/Linked-DNA-strands.html")).href,
   );

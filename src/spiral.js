@@ -467,7 +467,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
     bool sugar=abs(kind-4.5)<.55;
     bool active=focus>1.5 && (feature<-.5 || abs(kind-feature)<.25);
     vec3 pigment=base?(kind<1.5?toneA:toneB)
-        :(rail?vec3(.23,.265,.255):sugar?vec3(.56,.49,.35):vec3(.30,.295,.25));
+        :(rail?vec3(.32,.39,.45):sugar?vec3(.57,.50,.36):vec3(.30,.295,.25));
     if(active && !base && feature>=0.)pigment=vec3(.5,.15,.058);
     vec3 n=normalize(normal), viewDir=vec3(0.,0.,1.);
     // Mip filtering removes subpixel surface detail as the helix moves away.
@@ -489,7 +489,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
     float strip=panel(ray,normalize(vec3(.80,-.12,.48)),vec2(.12,1.05),roughness*.68);
     vec3 environment=vec3(.10,.12,.14)+vec3(1.,.96,.89)*broad*3.1*lit
         +vec3(.86,.95,1.)*strip*2.7;
-    vec3 f0=rail?vec3(.16,.18,.18):vec3(.043);
+    vec3 f0=rail?vec3(.14,.17,.19):vec3(.043);
     vec3 fresnel=f0+(1.-f0)*pow(1.-noV,5.);
     vec3 radiance=((1.-fresnel)*pigment*irradiance + environment*fresnel*mix(.65,1.,ao))*mix(.78,1.05,front);
     // Compress only bright reflections to retain contrast across the base hues.

@@ -17,6 +17,13 @@ const strandIcon =
 const menuIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M4 7h16M8 12h12M4 17h16"/></svg>';
 
+const differenceIcon =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 9h14M5 15h14M15.5 5.5l-7 13"/></svg>';
+const chevronIcon =
+  '<svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 7 4 4 4-4"/></svg>';
+const atlasIcon =
+  '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><path d="M4 5h16M4 19h16M7 5c0 7 10 7 10 14M12 5c0 7-5 7-5 14M17 5c0 7 3 7 3 14"/></svg>';
+
 export function mountStrands(
   view,
   windows,
@@ -28,7 +35,7 @@ export function mountStrands(
 ) {
   const options = strandCatalog(windows, references, records, mammals);
   const byID = new Map(options.map((b) => [b.id, b]));
-  let editing = 1;
+  let editing = null;
   let record = options.find((b) => b.id === initial) || byID.get("TB0010");
   const limit = windows.width - 1;
   let offset = limit / 2,
@@ -51,11 +58,11 @@ export function mountStrands(
     </div>
    </div>
    <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
-    </div>
+    <button type="button" class="difference-button" id="strand-next-difference" aria-label="Next difference" title="Next difference">${differenceIcon}</button></div>
    </div>
    <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Compare species</h2><button class="strand-close" aria-label="Close selection">×</button></div>
-    <div class="species-pair">${[0, 1].map((side) => `<div class="species-slot" data-slot="${side}"><button type="button" class="species-edit" data-edit="${side}"></button><select aria-label="${side ? "Right" : "Left"} species" id="${side ? "strand-species" : "strand-left"}"></select></div>`).join('<button type="button" id="strand-swap" aria-label="Swap species">⇄</button>')}</div>
-    <fieldset class="species-gallery"><legend id="species-prompt"></legend><div>${Object.entries(
+    <div class="species-pair">${[0, 1].map((side) => `<button type="button" id="${side ? "strand-species" : "strand-left"}" class="species-slot" aria-expanded="false" aria-controls="species-gallery"><span class="species-slot-icon"></span><span class="species-slot-name"></span>${chevronIcon}</button>`).join('<button type="button" id="strand-swap" aria-label="Swap species">⇄</button>')}</div>
+    <fieldset id="species-gallery" class="species-gallery" hidden><legend id="species-prompt" class="sr"></legend><div>${Object.entries(
       strandNames,
     )
       .map(
@@ -66,18 +73,20 @@ export function mountStrands(
     <fieldset class="strand-display"><legend class="sr">Display</legend><div class="strand-switch"><label><input type="radio" name="representation" value="spiral" checked><span>Spiral</span></label><label><input type="radio" name="representation" value="atoms"><span>Atoms</span></label></div></fieldset>
     <div class="strand-key" id="strand-key"></div>
     <div class="strand-form"><div class="strand-selects"><label>Chromosome<select id="strand-chrom"></select></label><label>Region<select id="strand-region"></select></label></div>
-    <div class="strand-differences"><span id="strand-summary" aria-live="polite"></span><button type="button" id="strand-next-difference">Next difference →</button></div>
-    <details class="strand-note"><summary>Position &amp; sources</summary><div class="strand-direction" id="strand-orientation"></div>
+    <div class="strand-differences"><span id="strand-summary" aria-live="polite"></span><svg id="difference-track" aria-hidden="true" viewBox="0 0 ${windows.width} 10" preserveAspectRatio="none"><path class="difference-track-line" d="M.5 5H${windows.width - 0.5}"/><path id="difference-marks"/><circle id="difference-cursor" r="1.5" cy="5"/></svg><button type="button" class="difference-button" id="strand-picker-difference" aria-label="Next difference" title="Next difference">${differenceIcon}</button></div>
+    <details class="strand-note"><summary>Position</summary><div class="strand-direction" id="strand-orientation"></div>
     <div class="strand-readouts"><div><span id="strand-human-name"></span><output id="strand-human-bp"></output></div><div><span id="strand-ape-name"></span><output id="strand-ape-bp"></output></div></div>
-    <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div>
-    <div class="strand-move"><span>View angle</span><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button><button id="strand-reset">Reset</button></div>
-    <p id="strand-proof"></p><a id="strand-source">Published alignment ↗</a> · <a href="https://www.rcsb.org/structure/1BNA">3D model ↗</a> · <a href="https://github.com/MarinJursic/comparative-chromosome-atlas/blob/main/docs/SPECIES.md">Art credits ↗</a></details></div>
-    <div class="strand-menu-foot"><a id="strand-atlas-link" href="${onSelect ? "#matches" : "https://marinjursic.github.io/comparative-chromosome-atlas/#matches"}">Chromosome atlas ↗</a><button id="strand-done">View strands</button></div>
+    <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div></details></div>
+    <div class="strand-menu-foot"><a id="strand-atlas-link" aria-label="Chromosome atlas" title="Chromosome atlas" href="${onSelect ? "#matches" : "https://marinjursic.github.io/comparative-chromosome-atlas/#matches"}">${atlasIcon}</a><button type="button" id="strand-done">View strands</button></div>
    </dialog></section>`;
   const el = (s) => view.querySelector(s),
     stage = el(".strand-stage"),
     dialog = el("#strand-picker"),
-    slider = el("#strand-offset");
+    slider = el("#strand-offset"),
+    gallery = el("#species-gallery"),
+    speciesButtons = [...view.querySelectorAll(".species-slot")],
+    animalButtons = [...gallery.querySelectorAll("[data-animal]")],
+    differenceButtons = [...view.querySelectorAll(".difference-button")];
   const targets = Array.from(view.querySelectorAll(".strand-object"));
   const scene = makeStrandScene(stage, windows.width, record.bases);
   let aligned, differences;
@@ -256,6 +265,7 @@ export function mountStrands(
       button.style.width = 2 * d.scale + "px";
     });
     slider.value = Math.round(offset);
+    el("#difference-cursor").setAttribute("cx", Number(slider.value) + 0.5);
     el("#strand-count").textContent =
       Math.round(offset) + 1 + " / " + windows.width;
     el("#strand-human-bp").textContent = printBp.format(coords[0]) + " bp";
@@ -340,28 +350,31 @@ export function mountStrands(
     select.replaceChildren(...items.map(([v, t]) => new Option(t, v)));
     select.value = String(value);
   }
-  function showEditing(side) {
+  function setSpeciesPicker(side, focus = false) {
     editing = side;
     const keys = [record.left, record.species];
-    view.querySelectorAll(".species-slot").forEach((slot, i) => {
-      slot.classList.toggle("editing", i === side);
-      const button = slot.querySelector("button");
-      button.innerHTML = speciesArt(keys[i]);
+    speciesButtons.forEach((button, i) => {
+      button.querySelector(".species-slot-icon").innerHTML = speciesArt(
+        keys[i],
+      );
+      button.querySelector(".species-slot-name").textContent = names()[i];
       button.setAttribute(
         "aria-label",
-        "Choose " + (i ? "right" : "left") + " species by illustration",
+        `${i ? "Right" : "Left"} species, ${names()[i]}`,
       );
-      button.setAttribute("aria-pressed", String(i === side));
+      button.setAttribute("aria-expanded", String(i === side));
     });
+    gallery.hidden = side === null;
+    if (side === null) return;
     el("#species-prompt").textContent =
-      "Choose " + (side ? "right" : "left") + " species";
-    view.querySelectorAll("[data-animal]").forEach((button) => {
+      `Choose ${side ? "right" : "left"} species`;
+    for (const button of animalButtons) {
+      const current = button.dataset.animal === keys[side];
       button.disabled = button.dataset.animal === keys[1 - side];
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.animal === keys[side]),
-      );
-    });
+      button.setAttribute("aria-pressed", String(current));
+      button.tabIndex = current ? 0 : -1;
+      if (current && focus) button.focus();
+    }
   }
   function showKey(mode) {
     const atoms = mode === "atoms";
@@ -390,7 +403,13 @@ export function mountStrands(
       if (match === "Different bases") differences.push(i);
     }
 
-    el("#strand-next-difference").hidden = !differences.length;
+    for (const button of differenceButtons)
+      button.hidden = differences.length === 0;
+    el("#difference-marks").setAttribute(
+      "d",
+      differences.map((i) => `M${i + 0.5} 1v8`).join(" "),
+    );
+    el("#difference-track").toggleAttribute("hidden", !differences.length);
     scene.setLetters(pair);
     const name = names()[1];
     const percent = called
@@ -423,15 +442,7 @@ export function mountStrands(
       ]),
       b.id,
     );
-    for (const [i, id] of ["#strand-left", "#strand-species"].entries()) {
-      const other = i ? b.left : b.species;
-      setOptions(
-        el(id),
-        Object.entries(strandNames).filter(([key]) => key !== other),
-        i ? b.species : b.left,
-      );
-    }
-    showEditing(editing);
+    setSpeciesPicker(editing);
     el("#strand-pair").textContent = names()[0] + " × " + name;
     el("#strand-open").setAttribute(
       "aria-label",
@@ -456,11 +467,6 @@ export function mountStrands(
         "Inspect " + names()[side] + " chromosome " + chroms()[side],
       ),
     );
-    el("#strand-proof").textContent =
-      `${b.locus} · ${b.assembly} / ${b.acc}. ${called} called bases in this window. Addresses count from 1. Both rows read in the direction of the left reference.`;
-    el("#strand-source").href = b.source
-      ? "https://cglgenomics.ucsc.edu/february-2024-t2t-apes/"
-      : mammals.loci.find((x) => x.name === b.locus).source;
     if (update) onSelect?.(records[b.source], b.id);
     paint();
     if (update && !motion.matches) {
@@ -481,18 +487,54 @@ export function mountStrands(
       );
     else choose(list.find((x) => x.chr === record.chr) || list[0]);
   }
-  function selectSpecies(side, value) {
-    editing = side;
-    changePair(side ? record.left : value, side ? value : record.species);
+  for (const [side, button] of speciesButtons.entries()) {
+    button.onclick = () =>
+      setSpeciesPicker(editing === side ? null : side, editing !== side);
   }
-  for (const [side, id] of ["#strand-left", "#strand-species"].entries()) {
-    el(id).onchange = (e) => selectSpecies(side, e.target.value);
-    el(id).onfocus = () => showEditing(side);
-    el(`[data-edit="${side}"]`).onclick = () => showEditing(side);
-  }
-  el("#strand-swap").onclick = () => changePair(record.species, record.left);
-  for (const button of view.querySelectorAll("[data-animal]"))
-    button.onclick = () => selectSpecies(editing, button.dataset.animal);
+  el("#strand-swap").onclick = () => {
+    setSpeciesPicker(null);
+    changePair(record.species, record.left);
+  };
+  gallery.onclick = (event) => {
+    const button = event.target.closest("[data-animal]");
+    if (!button || button.disabled || editing === null) return;
+    const side = editing;
+    const value = button.dataset.animal;
+    setSpeciesPicker(null);
+    if (value !== (side ? record.species : record.left))
+      changePair(side ? record.left : value, side ? value : record.species);
+    speciesButtons[side].focus();
+  };
+  gallery.onkeydown = (event) => {
+    const steps = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -3, ArrowDown: 3 };
+    const step = steps[event.key];
+    const current = animalButtons.indexOf(event.target);
+    if (current < 0 || (!step && event.key !== "Home" && event.key !== "End"))
+      return;
+    event.preventDefault();
+    let next =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? animalButtons.length - 1
+          : (current + step + animalButtons.length) % animalButtons.length;
+    const increment = event.key === "End" || step < 0 ? -1 : 1;
+    while (animalButtons[next].disabled)
+      next = (next + increment + animalButtons.length) % animalButtons.length;
+    for (const [i, button] of animalButtons.entries())
+      button.tabIndex = i === next ? 0 : -1;
+    animalButtons[next].focus();
+  };
+  dialog.addEventListener("cancel", (event) => {
+    if (editing === null) return;
+    event.preventDefault();
+    const button = speciesButtons[editing];
+    setSpeciesPicker(null);
+    button.focus();
+  });
+  dialog.addEventListener("close", () => {
+    if (editing !== null) setSpeciesPicker(null);
+  });
   el("#strand-chrom").onchange = (e) =>
     choose(
       options.find(
@@ -560,31 +602,21 @@ export function mountStrands(
         dialog.close();
     }
   };
-  el("#strand-reset").onclick = () => {
-    offset = limit / 2;
-    pin = hover = null;
-    cancelTurn();
-    paint();
-    turnBy(Math.atan2(Math.sin(0.25 - angle), Math.cos(0.25 - angle)));
-  };
-  el("#strand-next-difference").onclick = () => {
-    offset = differences.find((i) => i > Math.round(offset)) ?? differences[0];
-    pin = { side: 0, index: offset };
-    hover = null;
-    dialog.close();
-    paint();
-  };
+  for (const button of differenceButtons)
+    button.onclick = () => {
+      if (!differences.length) return;
+      offset =
+        differences.find((i) => i > Math.round(offset)) ?? differences[0];
+      pin = { side: 0, index: offset };
+      pointer = hover = null;
+      if (dialog.open) dialog.close();
+      paint();
+    };
   slider.oninput = () => {
     offset = Number(slider.value);
     pin = hover = null;
     paint();
   };
-  for (const [i, b] of [...view.querySelectorAll(".strand-move button")]
-    .slice(0, 2)
-    .entries())
-    b.onclick = () => {
-      turnBy(((i ? 1 : -1) * Math.PI) / 8);
-    };
   for (const [side, b] of targets.entries()) {
     b.onfocus = () => {
       if (b.matches(":focus-visible"))

@@ -2,7 +2,7 @@ import { makeSpiral, spiralGL } from "./spiral.js";
 import { dnaModel } from "./strand-model.js";
 
 // Coordinates use 10 Å per scene unit. Only the displayed addresses are genomic.
-export const sceneColors = ["#458e76", "#557fa9", "#bd893d", "#b6695b"];
+export const sceneColors = ["#4b9886", "#466595", "#d5ae60", "#944744"];
 // Element colors follow CPK hue families. Base colors are specific to Spiral.
 export const elementColors = ["#a6aaa6", "#608db7", "#c66f59", "#cb9758"];
 const elementIndex = { C: 0, N: 1, O: 2, P: 3 };
@@ -17,7 +17,7 @@ const quietTone = (tone) => {
   return [gray, gray, gray];
 };
 const quietElements = rgb.map(quietTone);
-const ribbonRGB = toRGB("#858d8b");
+const ribbonRGB = toRGB("#9eb1be");
 const tilt = 0.365,
   pitch = dnaModel.rise;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));

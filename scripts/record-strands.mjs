@@ -50,7 +50,7 @@ try {
   await page.screenshot({ path: file("Linked-strands-atoms.png") });
   await page.click("#strand-open");
   await page.getByRole("radio", { name: "Spiral", exact: true }).check();
-  await page.click("#strand-next-difference");
+  await page.click("#strand-picker-difference");
   await page.mouse.move(0, 0);
   assert.equal(await page.locator("#strand-index").innerText(), "29 / 121");
   assert.equal(
@@ -58,12 +58,8 @@ try {
     "Different bases",
   );
   await page.screenshot({ path: file("Linked-strands-inspect.png") });
-  await target.press("Escape");
-  await page.click("#strand-open");
-  await page.locator(".strand-note summary").click();
-  await page.click("#strand-reset");
-  await page.locator(".strand-note summary").click();
-  await page.click("#strand-done");
+  await page.reload();
+  await target.waitFor();
   await page.mouse.move(0, 0);
   // Find an exposed base via the public hover interaction. Different camera
   // projections can put a backbone in front of a ring at the same address.
@@ -91,7 +87,7 @@ try {
   // Hide only the interface during capture. Record the normal drag handlers and mesh.
   const filmStyle = await page.addStyleTag({
     content:
-      ".strand-dock,.strand-info,.strand-identities,.strand-tags { visibility: hidden }",
+      ".strand-dock { opacity: 0 !important } .strand-info,.strand-identities,.strand-tags { visibility: hidden }",
   });
   const fps = 24,
     seconds = 7;
@@ -154,13 +150,13 @@ try {
         );
     } else if (f === 2 * gestureFrames) {
       await page.mouse.up();
-      await page.mouse.move(...hoverPoint);
-      assert.ok(
-        await page
-          .locator(".strand-stage")
-          .evaluate((el) => el.classList.contains("inspecting")),
+      await page.locator("#strand-next-difference").click();
+      assert.equal(
+        await page.locator("#strand-agreement").textContent(),
+        "Different bases",
       );
     } else if (f === fps * seconds - 9) {
+      await target.press("Escape");
       await page.mouse.move(0, 0);
     }
     const bytes = await page.screenshot({ type: "png" });
