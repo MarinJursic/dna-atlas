@@ -349,7 +349,7 @@ try {
         letters[0][i] === apeRow[i] ? "Same base" : "Different bases",
       );
       const [leftTag, rightTag] = await view
-        .locator(".strand-base-tag")
+        .locator(".strand-base-tag:not([hidden])")
         .allTextContents();
       assert.ok(
         (leftTag === letters[0][i] && rightTag === apeRow[i]) ||
@@ -442,7 +442,7 @@ try {
     );
     assert.ok(atomFocus[1] > 0, "the picked atom keeps its element color");
     assert.ok(
-      await page.locator(".strand-base-tag").evaluateAll((tags) =>
+      await page.locator(".strand-base-tag:not([hidden])").evaluateAll((tags) =>
         tags.every((tag) => {
           const rect = tag.getBoundingClientRect();
           return rect.width > 0 && getComputedStyle(tag).opacity === "1";
@@ -705,6 +705,131 @@ try {
     await audit();
   }
   await checkStrands();
+  const speciesWindows = JSON.parse(
+    await fs.readFile(path.join(root, "data/species-windows.json")),
+  );
+  async function checkMultiSpecies(testAtoms) {
+    const active = page.locator(".strand-object:not([hidden])");
+    const count = (n) =>
+      page.getByRole("radio", { name: `Compare ${n} species` });
+    const range = page.locator("#strand-offset");
+    const readouts = page.locator(".strand-readouts div:not([hidden]) output");
+    await page.click("#strand-open");
+    await count(2).press("ArrowRight");
+    assert.ok(await count(3).isChecked());
+    assert.equal(await active.count(), 3);
+    assert.ok(await page.locator("#strand-fourth").isHidden());
+    await count(4).check();
+    assert.equal(await active.count(), 4);
+    await page.click("#strand-third");
+    assert.ok(await page.locator('[data-animal="bonobo"]').isDisabled());
+    await page.click('[data-animal="cat"]');
+    await page.click("#strand-fourth");
+    await page.click('[data-animal="dog"]');
+    assert.equal(
+      await page.locator("#strand-region").inputValue(),
+      "PAX6-human-bonobo",
+    );
+    assert.deepEqual(
+      await page.locator("#strand-chrom option").allTextContents(),
+      ["Chr 3", "Chr 11"],
+    );
+    const { rows } = speciesWindows.loci.find((item) => item.name === "PAX6");
+    const group = [rows.human, rows.bonobo, rows.cat, rows.dog];
+    const assemblyIndex = (row, column) =>
+      row.strand > 0 ? column : 120 - column;
+    const assemblyBases = (column) =>
+      group.map((row) => {
+        const base = row.bases[assemblyIndex(row, column)];
+        return row.strand > 0 ? base : { A: "T", C: "G", G: "C", T: "A" }[base];
+      });
+    const differenceColumns = Array.from({ length: 121 }, (_, i) => i).filter(
+      (i) => new Set(assemblyBases(i)).size > 1,
+    );
+    assert.equal(
+      await page.locator("#strand-summary").innerText(),
+      `${121 - differenceColumns.length}/121 positions match in all`,
+    );
+    assert.equal(
+      await page.locator("#difference-marks").getAttribute("d"),
+      differenceColumns.map((i) => `M${i + 0.5} 1v8`).join(" "),
+    );
+    if (testAtoms) await audit();
+    if ((await page.locator(".strand-note").getAttribute("open")) === null)
+      await page.locator(".strand-note summary").click();
+    await range.press("Home");
+    const addresses = (column) =>
+      group.map(
+        (row) =>
+          `${(row.start + assemblyIndex(row, column) + 1).toLocaleString("en-US")} bp`,
+      );
+    assert.deepEqual(await readouts.allTextContents(), addresses(0));
+    await page.click("#strand-done");
+    const dog = active.nth(3);
+    await dog.press("ArrowDown");
+    assert.deepEqual(await readouts.allTextContents(), addresses(1));
+    await dog.press("Escape");
+    const trackBounds = await active.evaluateAll((nodes) =>
+      nodes.map((node) => {
+        const { left, right, width } = node.getBoundingClientRect();
+        return { left, right, width };
+      }),
+    );
+    assert.ok(
+      trackBounds.every(
+        (rect, i) =>
+          rect.width >= 44 && (!i || trackBounds[i - 1].right < rect.left),
+      ),
+    );
+    const dogBox = await dog.boundingBox();
+    const x = dogBox.x + dogBox.width / 2;
+    const y = dogBox.y + dogBox.height / 2;
+    const twoBases = dogBox.width * dnaModel.rise * Math.cos(0.365);
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + twoBases, { steps: 4 });
+    await page.mouse.up();
+    assert.deepEqual(await readouts.allTextContents(), addresses(3));
+    await page.click("#strand-next-difference");
+    const column = differenceColumns.find((i) => i > 3) ?? differenceColumns[0];
+    assert.equal(await range.inputValue(), String(column));
+    const assertProbe = async () => {
+      const inspected = page.locator(".strand-location:not([hidden])");
+      assert.deepEqual(
+        await inspected.locator(".current").allTextContents(),
+        assemblyBases(column),
+      );
+      assert.deepEqual(
+        await inspected.locator("strong").allTextContents(),
+        addresses(column),
+      );
+      assert.equal(
+        await page.locator("#strand-agreement").innerText(),
+        "Different bases",
+      );
+    };
+    await assertProbe();
+    if (testAtoms) {
+      await page.click("#strand-open");
+      await page.getByRole("radio", { name: "Atoms" }).check();
+      await page.click("#strand-done");
+      await assertProbe();
+      assert.equal(
+        await page.locator(".strand-stage").getAttribute("data-representation"),
+        "atoms",
+      );
+    }
+    await page.click("#strand-open");
+    await count(2).check();
+    assert.equal(await active.count(), 2);
+    assert.equal(await range.inputValue(), String(column));
+    assert.equal(
+      await page.locator("#strand-ape-bp").textContent(),
+      addresses(column)[1],
+    );
+    await page.click("#strand-done");
+  }
+  await checkMultiSpecies(true);
   await page.click("#strand-open");
   await page.click("#strand-atlas-link");
   await page.selectOption("#match-query", "TB0010");
@@ -1008,6 +1133,7 @@ try {
   );
   await page.setViewportSize({ width: 390, height: 844 });
   await checkStrands();
+  await checkMultiSpecies(false);
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

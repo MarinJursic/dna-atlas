@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.13.0 · Compare up to four species
+
+- Pick two, three, or four linked strands. The shared PAX6 and SOX2 windows support group inspection, linked motion and mismatch navigation in both Spiral and Atoms.
+
 ## 2.12.2 · Satin silver backbone
 
 - Spiral uses a muted silver backbone that gives the twist more contrast against the white grid.

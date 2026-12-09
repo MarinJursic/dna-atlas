@@ -35,6 +35,10 @@ test("ungapped positions use inclusive display addresses on both strands", async
   assert.deepEqual(strandPosition(starts, width, true, -1), [11, 35]);
   assert.deepEqual(strandPosition(starts, width, true, 4), [15, 31]);
   assert.deepEqual(strandPosition(starts, width, false, 9), [15, 35]);
+  assert.deepEqual(
+    strandPosition([10, 30, 50, 70], width, [false, true, true, false], 1),
+    [12, 34, 54, 72],
+  );
 });
 
 test("comparison rows share the human reading direction and retain ambiguity", async () => {

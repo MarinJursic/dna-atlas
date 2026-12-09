@@ -21,13 +21,14 @@ model_code = (ROOT / "src/strand-model.js").read_text().replace("export const ",
 scene_code = model_code + "\n" + scene_code.replace('import { dnaModel } from "./strand-model.js";', '')
 spiral_code = (ROOT / "src/spiral.js").read_text().replace("export function ", "function ")
 scene_code = spiral_code + "\n" + scene_code.replace('import { makeSpiral, spiralGL } from "./spiral.js";', '')
+scene_code = scene_code.replace('import { referenceIndex } from "./reference.js";', '')
 strand_code = (ROOT / "src/strands.js").read_text().replace('import { makeStrandScene, sceneColors, elementColors } from "./strand-scene.js";', '')
 species_code = (ROOT / "src/species.js").read_text().replace("export const ", "const ").replace("export function ", "function ")
 images = {p.stem: "data:image/svg+xml;base64," + base64.b64encode(p.read_bytes()).decode() for p in (ROOT / "src/species").glob("*.svg")}
 strand_code = strand_code.replace('import { strandNames, strandCatalog } from "./species.js";', species_code)
 strand_code = "const animalImages = " + json.dumps(images, sort_keys=True) + ";\n" + strand_code.replace('src/species/${key}.svg', '${animalImages[key]}')
 reference_code = (ROOT / "src/reference.js").read_text().replace("export const ", "const ").replace("export function ", "function ")
-strand_code = strand_code.replace('import { alignedReferences, compareBases, complement } from "./reference.js";', '')
+strand_code = re.sub(r'import\s*\{[^}]+\}\s*from "\./reference\.js";', '', strand_code)
 strand_code = reference_code + "\n" + scene_code + "\n" + strand_code.replace("export function ", "function ")
 code = (ROOT / 'src/geometry.js').read_text().replace('export function ', 'function ')
 app = re.sub(r"""\Aimport\s*\{[^}]+\}\s*from\s*['"]\./geometry\.js['"];\s*""",

@@ -17,7 +17,7 @@ The Sight story annotates one frozen held-out result. Use python3 scripts/sight.
 
 Rebuild the illustrative molecular templates with `python scripts/strand_model.py` in the research environment. Keep the PDB source in ignored work/. Rebuild the strand windows with python3 scripts/strand_windows.py. Keep movements within one published ungapped link. Both readouts show one-based assembly positions. The drag recording uses scripts/record-strands.mjs.
 
-The root opens the full-screen strand viewer. Keep its idle view to the two species-labeled helices and the picker. Vertical motion browses alignment coordinates. Horizontal rotation must preserve the selected position. Keep the offline entry point and public site in sync.
+The root opens the full-screen strand viewer. Keep its idle view to the selected species-labeled helices and the picker. Two species can use all pair windows. Three or four species share the PAX6 and SOX2 alignment columns. Vertical motion browses alignment coordinates. Horizontal rotation must preserve the selected position. Keep the offline entry point and public site in sync.
 
 Pick the visible rung or backbone under the pointer and show both linked addresses. Use verified assembly letters for base colors. Keep raw responses in ignored work/ and rebuild the display catalog with python3 scripts/reference_letters.py. Store both strings assembly-forward and reverse-complement the right comparison row on negative links. Keep letter data out of every experiment. The default Spiral display rotates automatically with a slight rightward tilt. Atoms is an alternative in the picker. Preserve orientation, linked position and any pinned inspection when changing display. Reduced motion keeps the model still until the user moves it.
 

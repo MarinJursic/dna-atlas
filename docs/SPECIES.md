@@ -1,6 +1,6 @@
 # Six species in the strand viewer
 
-Pick the left or right silhouette, then choose a species. The two helices show reference DNA from a published alignment. **98.3%** means the two references have the same letter at 119 of the 121 called positions in that window. In the PAX6 window this is the result for cat and dog.
+Choose two, three, or four strands in the picker, then choose each species by its silhouette. **98.3%** means two references have the same letter at 119 of the 121 called positions. In the PAX6 window this is the result for cat and dog. In a group, the match count requires the same called letter in every selected species. The difference control visits columns with different called letters.
 
 ## Where the windows come from
 
@@ -26,7 +26,7 @@ The 293 human–ape chain windows are also available in either order. These use 
 
 Run `python3 scripts/species_windows.py` from the repository root. The script requests each fixed interval from the Compara REST API, selects one row per species and removes columns where all six rows have gaps. It requires exactly 121 ungapped columns. It separately reads each of the 12 reference intervals and checks every letter, assembly coordinate and strand conversion before writing the display catalog. Raw replies stay in ignored `work/ensembl-116/`. The catalog includes the exact alignment request for each locus. [Alignment endpoint](https://rest.ensembl.org/documentation/info/genomic_alignment_region) · [Reference sequence endpoint](https://rest.ensembl.org/documentation/info/sequence_region)
 
-Each stored start is zero-based. Both species' on-screen positions are one-based. The first helix reads in its own assembly direction. The comparison reverses and complements the second reference when the two orientations differ. Swapping the pair keeps the same biological position. The percentage counts equal A, C, G or T calls divided by positions where both letters are called. A whole-window percentage can stay the same as the cursor moves.
+Each stored start is zero-based. On-screen positions are one-based. The first helix supplies the reading direction. The viewer reverse-complements each other reference whose orientation differs and shows its original assembly address. Changing the first species within the same window keeps the displayed alignment column. Counts use columns where all selected references have a called A, C, G, or T. Three- and four-species views use the two windows from the six-way alignment because those windows share a verified set of columns.
 
 ## Illustration and color credits
 

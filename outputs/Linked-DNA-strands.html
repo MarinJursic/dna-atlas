@@ -2832,7 +2832,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   background: transparent;
   color: var(--strand-ink);
 }
-.strand-identity:last-child {
+.strand-room:not(.strand-multi) .strand-identity[data-label="1"] {
   text-align: right;
 }
 .strand-identity span {
@@ -3045,10 +3045,10 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   width: clamp(32px, 3.2vw, 48px);
   height: clamp(34px, 3.4vw, 52px);
 }
-.strand-identity:last-child {
+.strand-room:not(.strand-multi) .strand-identity[data-label="1"] {
   grid-template-columns: 1fr auto;
 }
-.strand-identity:last-child i {
+.strand-room:not(.strand-multi) .strand-identity[data-label="1"] i {
   grid-column: 2;
 }
 .strand-identity small {
@@ -3190,6 +3190,89 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   width: 23px;
   height: 23px;
 }
+.strand-room
+  [hidden]:is(
+    .species-slot,
+    #strand-swap,
+    .strand-object,
+    .strand-identity,
+    .strand-base-tag,
+    .strand-location,
+    .strand-readouts > div
+  ) {
+  display: none;
+}
+#strand-size {
+  flex: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+}
+#strand-size .strand-switch {
+  border-radius: 12px;
+  background: #f0f3f6;
+}
+#strand-size .strand-switch span {
+  min-width: 39px;
+  min-height: 38px;
+  color: var(--strand-muted);
+  font-variant-numeric: tabular-nums;
+}
+#strand-size input:checked + span {
+  background: #fff;
+  color: var(--strand-strong);
+}
+.strand-multi .species-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.strand-multi .strand-identities {
+  inset-inline: 0;
+  z-index: 1;
+}
+.strand-multi .strand-stage::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 0 0 auto;
+  height: 118px;
+  pointer-events: none;
+  background: linear-gradient(#fff 0%, rgb(255 255 255 / 95%) 52%, transparent);
+}
+.strand-multi .strand-identity {
+  position: absolute;
+  left: var(--strand-center, 50%);
+  grid-template-columns: auto minmax(0, 1fr);
+  max-width: 24vw;
+  transform: translateX(-50%);
+  text-align: left;
+  white-space: nowrap;
+  background: transparent;
+}
+.strand-room[data-size="3"] .strand-identity {
+  max-width: 31vw;
+}
+.strand-multi .strand-identity i {
+  grid-column: 1;
+}
+.strand-multi .strand-info {
+  width: min(278px, calc(100% - 24px));
+}
+.strand-multi .strand-location {
+  grid-template-columns: 1fr auto 25px;
+}
+.strand-multi .strand-location small {
+  grid-column: 1 / 3;
+}
+.strand-multi .strand-letters {
+  grid-area: 1 / 3 / span 2;
+  grid-template-columns: 1fr;
+  align-self: center;
+  margin: 0;
+}
+.strand-multi .strand-letters > :not(.current) {
+  display: none;
+}
 #strand-picker :is(button, a, select, summary, input):focus-visible,
 .strand-dock button:focus-visible {
   outline: 2px solid #486180;
@@ -3205,6 +3288,43 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-identity i {
     width: 27px;
     height: 34px;
+  }
+  .strand-dialog-head {
+    gap: 5px;
+  }
+  .strand-dialog-head h2 {
+    font-size: clamp(17px, 5vw, 23px);
+  }
+  #strand-size .strand-switch span {
+    min-width: 33px;
+  }
+  .strand-multi .species-slot {
+    grid-template-columns: 24px minmax(0, 1fr) 13px;
+    gap: 5px;
+    padding-inline: 6px;
+  }
+  .strand-multi .species-slot svg {
+    width: 13px;
+  }
+  .strand-multi .strand-stage::after {
+    height: 88px;
+  }
+  .strand-multi .strand-identity {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+    padding-inline: 4px;
+  }
+  .strand-multi .strand-identity i,
+  .strand-multi .strand-identity small {
+    grid-row: auto;
+  }
+  .strand-multi .strand-identity i {
+    width: 24px;
+    height: 22px;
+  }
+  .strand-multi .strand-identity span {
+    font-size: clamp(10px, 3vw, 14px);
   }
 }
 </style>
@@ -3319,16 +3439,24 @@ const complements = Object.fromEntries(
 function complement(letter) {
   return complements[letter];
 }
+function referenceIndex(index, width, reverse) {
+  return reverse ? width - 1 - index : index;
+}
+function orientReference(bases, reverse) {
+  return reverse ? [...bases].reverse().map(complement).join("") : bases;
+}
 function alignedReferences(pair, reverse) {
-  return [
-    pair[0],
-    reverse ? [...pair[1]].reverse().map(complement).join("") : pair[1],
-  ];
+  return [pair[0], orientReference(pair[1], reverse)];
 }
 function compareBases(a, b) {
-  if (!baseTypes.includes(a) || !baseTypes.includes(b))
+  return compareColumn([a, b]);
+}
+function compareColumn(letters) {
+  if (letters.some((base) => !base || !baseTypes.includes(base)))
     return "Unresolved base";
-  return a === b ? "Same base" : "Different bases";
+  return letters.every((base) => base === letters[0])
+    ? "Same base"
+    : "Different bases";
 }
 
 // The ribbon is regularized across sequence changes. The sugar and base
@@ -4071,6 +4199,7 @@ const dnaModel = {"pdb":"1BNA","rise":0.338518,"turn":0.614224,"motifs":[{"atoms
 
 
 
+
 // Coordinates use 10 Å per scene unit. Only the displayed addresses are genomic.
 const sceneColors = ["#4b9886", "#466595", "#d5ae60", "#944744"];
 // Element colors follow CPK hue families. Base colors are specific to Spiral.
@@ -4091,14 +4220,23 @@ const ribbonRGB = toRGB("#b2b8be");
 const tilt = 0.365,
   pitch = dnaModel.rise;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-function dnaDimensions(w, h) {
-  const scale = Math.min(w * 0.181, h * 0.211);
-  const gap = Math.min(w * 0.238, scale * 1.55);
+function dnaDimensions(w, h, size) {
+  const lane = w / size;
+  const scale = Math.min(lane * (size === 2 ? 0.362 : 0.344), h * 0.211);
+  const gap =
+    size === 2 ? Math.min(w * 0.476, scale * 3.1) : Math.min(lane, scale * 2.9);
   return {
     scale,
-    centers: [w / 2 - gap, w / 2 + gap],
+    centers: Array.from(
+      { length: size },
+      (_, i) => w / 2 + (i - (size - 1) / 2) * gap,
+    ),
     mid: h * 0.5,
-    lean: Math.min(0.0873, (w / h) * 0.079),
+    lean: Math.min(
+      0.0873,
+      (w / h) * 0.079,
+      size > 2 ? (lane / h) * 0.24 : Infinity,
+    ),
     spacing: scale * pitch * Math.cos(tilt),
   };
 }
@@ -4466,7 +4604,8 @@ function makeStrandScene(stage, count, letters) {
     }
   }
   setMode("spiral");
-  const dimensions = () => dnaDimensions(stage.clientWidth, stage.clientHeight);
+  const dimensions = () =>
+    dnaDimensions(stage.clientWidth, stage.clientHeight, letters.length);
   let frame, d, w, h;
   const sprites = new Map();
   function sprite(color) {
@@ -4638,52 +4777,37 @@ function makeStrandScene(stage, count, letters) {
     }
   }
   function alignedFeatures(probe, indices, reverse) {
-    const own = probe.side,
-      other = 1 - own;
-    const features = [null, null];
+    const own = probe.side;
     if (mode === "spiral") {
-      const picked = probe.feature ?? (reverse && own ? 2 : 1);
+      const picked = probe.feature ?? (reverse[own] ? 2 : 1);
       const oppositeHalf = [3, 2, 1, 0, 5, 4];
-      features[own] = picked;
       // The order of Watson–Crick contacts can differ between pairs.
-      const linked =
-        picked >= 6
-          ? reverse && other
-            ? 2
-            : 1
-          : reverse
-            ? oppositeHalf[picked]
-            : picked;
-      const shape = model.forBase(letters[other][indices[other]]);
-      features[other] = shape.anchors[linked] ? linked : linked === 2 ? 3 : 0;
-      const source = model.forBase(letters[own][indices[own]]);
-      if (!source.anchors[picked]) features[own] = picked === 2 ? 3 : 0;
-    } else {
-      const ownGroup = model.groups[own * count + indices[own]];
-      const picked = ownGroup[probe.feature];
-      const half = picked?.half ?? Number(reverse && own === 1);
-      const atomAt = (group, side, name) =>
-        group.find((g) => g.half === side && g.atomName === name);
-      const anchor = (group, side, name) =>
-        atomAt(group, side, name) ?? atomAt(group, side, "C4'");
-      const otherGroup = model.groups[other * count + indices[other]];
-      const otherHalf = reverse ? 1 - half : half;
-      const matching = picked?.atomName
-        ? atomAt(otherGroup, otherHalf, picked.atomName)
-        : picked?.bondKey
-          ? otherGroup.find(
-              (g) => g.half === otherHalf && g.bondKey === picked.bondKey,
-            )
-          : undefined;
-      // A different base may lack the specific atom or bond. Use a shared
-      // landmark in that nucleotide instead of implying exact chemistry.
-      const landmark = picked && picked.part < 3 ? "C4'" : "N1";
-      features[own] = (picked ?? anchor(ownGroup, half, landmark)).feature;
-      features[other] = (
-        matching ?? anchor(otherGroup, otherHalf, landmark)
-      ).feature;
+      return indices.map((index, side) => {
+        let linked = picked;
+        if (side !== own && picked >= 6) linked = reverse[side] ? 2 : 1;
+        else if (reverse[side] !== reverse[own]) linked = oppositeHalf[picked];
+        const shape = model.forBase(letters[side][index]);
+        return shape.anchors[linked] ? linked : linked === 2 ? 3 : 0;
+      });
     }
-    return features;
+    const picked = model.groups[own * count + indices[own]][probe.feature];
+    const half = picked?.half ?? Number(reverse[own]);
+    return indices.map((index, side) => {
+      if (side === own && picked) return picked.feature;
+      const group = model.groups[side * count + index];
+      const linkedHalf = reverse[side] === reverse[own] ? half : 1 - half;
+      const atom = (name) =>
+        group.find((g) => g.half === linkedHalf && g.atomName === name);
+      const matching = picked?.atomName
+        ? atom(picked.atomName)
+        : picked?.bondKey &&
+          group.find(
+            (g) => g.half === linkedHalf && g.bondKey === picked.bondKey,
+          );
+      // Base changes can remove the picked atom or bond. Use a shared landmark.
+      const landmark = picked && picked.part < 3 ? "C4'" : "N1";
+      return (matching || atom(landmark) || atom("C4'")).feature;
+    });
   }
   function render(offset, reverse, angle, inspection = null) {
     w = stage.clientWidth;
@@ -4711,13 +4835,17 @@ function makeStrandScene(stage, count, letters) {
       }
     }
     const n = inspection?.index ?? Math.round(offset);
-    const offsets = [offset, reverse ? count - 1 - offset : offset];
-    const selected = [n, reverse ? count - 1 - n : n];
-    const yaws = [angle, angle + 0.55];
+    const offsets = reverse.map((flipped) =>
+      referenceIndex(offset, count, flipped),
+    );
+    const selected = reverse.map((flipped) =>
+      referenceIndex(n, count, flipped),
+    );
+    const yaws = reverse.map((_, side) => angle + 0.55 * side);
     const cameras = offsets.map((o, i) => camera(i, o, yaws[i]));
     const features = inspection
       ? alignedFeatures(inspection, selected, reverse)
-      : [null, null];
+      : selected.map(() => null);
     const points = selected.map((index, side) => {
       const group = side * count + index;
       let point = model.centers[mode === "atoms" ? group : index];
@@ -4743,8 +4871,10 @@ function makeStrandScene(stage, count, letters) {
       ctx.strokeStyle = "rgba(15, 23, 42, .29)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(points[0][0], points[0][1]);
-      ctx.lineTo(points[1][0], points[1][1]);
+      points.forEach(([x, y], side) => {
+        if (side === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
       ctx.stroke();
     }
     const active = gpu && !canvas.classList.contains("lost");
@@ -4817,7 +4947,7 @@ function makeStrandScene(stage, count, letters) {
               front = z;
               best = {
                 side,
-                index: side && frame.reverse ? count - 1 - i : i,
+                index: referenceIndex(i, count, frame.reverse[side]),
                 feature: part,
                 half: part === 1 || part === 2 ? part - 1 : undefined,
                 point,
@@ -4880,7 +5010,7 @@ function makeStrandScene(stage, count, letters) {
           front = depth;
           best = {
             side,
-            index: side && frame.reverse ? count - 1 - i : i,
+            index: referenceIndex(i, count, frame.reverse[side]),
             feature: g.feature,
             half: g.part >= 3 ? g.half : undefined,
             point: g.a.map((v, k) => v + t * (g.b[k] - v)),
@@ -4989,11 +5119,25 @@ const speciesArt = (key) =>
   `<img class="species-art" src="${animalImages[key]}" alt="" draggable="false">`;
 const printBp = new Intl.NumberFormat("en-US");
 const bounded = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
+const speciesKeys = Object.keys(strandNames);
+const slotIds = [
+  "strand-left",
+  "strand-species",
+  "strand-third",
+  "strand-fourth",
+];
+const slotNames = ["First", "Second", "Third", "Fourth"];
+const renderSlots = (html) => slotIds.map(html).join("");
+const choice = (name, value, label, checked = false, accessibleName = "") =>
+  `<label><input type="radio" name="${name}" value="${value}"${checked ? " checked" : ""}${accessibleName ? ` aria-label="${accessibleName}"` : ""}><span>${label}</span></label>`;
 
 function strandPosition(starts, width, reverse, offset) {
   const i = bounded(Math.round(offset), 0, width - 1);
+  const directions = Array.isArray(reverse) ? reverse : [false, reverse];
   // Chain intervals are zero-based, half-open. Show one-based base addresses.
-  return [starts[0] + i + 1, starts[1] + (reverse ? width - 1 - i : i) + 1];
+  return starts.map(
+    (start, side) => start + referenceIndex(i, width, directions[side]) + 1,
+  );
 }
 
 const strandIcon =
@@ -5016,11 +5160,13 @@ function mountStrands(
   initial,
   onSelect,
   mammals,
+  initialSelection,
 ) {
   const options = strandCatalog(windows, references, records, mammals);
   const byID = new Map(options.map((b) => [b.id, b]));
   let editing = null;
   let record = options.find((b) => b.id === initial) || byID.get("TB0010");
+  let selected = initialSelection ?? [record.left, record.species];
   const limit = windows.width - 1;
   let offset = limit / 2,
     angle = 0.25,
@@ -5030,22 +5176,25 @@ function mountStrands(
   view.innerHTML = `<section class="strand-room" aria-label="DNA strand viewer"><h1 class="sr">DNA strand atlas</h1>
    <div class="strand-stage">
     <canvas class="strand-guide" aria-hidden="true"></canvas><canvas class="strand-canvas" aria-hidden="true"></canvas>
-    <div class="strand-identities" aria-hidden="true">${[0, 1].map((side) => `<div class="strand-identity" data-label="${side}"><i></i><span></span><small></small></div>`).join("")}</div>
+    <div class="strand-identities" aria-hidden="true">${renderSlots((_, side) => `<div class="strand-identity" data-label="${side}"><i></i><span></span><small></small></div>`)}</div>
     <p id="strand-instructions" class="sr">Drag vertically to move along the alignment. Drag sideways to rotate. Use up and down arrows for position, left and right for rotation. Press Enter to inspect.</p>
-    ${["human", "ape"].map((s, i) => `<button class="strand-object" data-side="${i}" aria-label="Inspect ${s} strand" aria-controls="strand-info" aria-describedby="strand-instructions"></button>`).join("")}
-    <div class="strand-tags" aria-hidden="true"><span class="strand-base-tag"></span><span class="strand-base-tag"></span></div>
+    ${renderSlots((_, side) => `<button class="strand-object" data-side="${side}" aria-controls="strand-info" aria-describedby="strand-instructions"></button>`)}
+    <div class="strand-tags" aria-hidden="true">${renderSlots(() => `<span class="strand-base-tag"></span>`)}</div>
     <div id="strand-info" class="strand-info" role="status" aria-atomic="true" hidden>
       <div class="strand-info-head"><span id="strand-component">Aligned position</span><span id="strand-index"></span></div>
       <strong id="strand-agreement"></strong>
-      <div class="strand-location"><span id="strand-name"></span><strong id="strand-address"></strong><small id="strand-human-assembly"></small><div class="strand-letters" id="strand-human-letters"></div></div>
-      <div class="strand-location"><span id="strand-partner"></span><strong id="strand-partner-address"></strong><small id="strand-ape-assembly"></small><div class="strand-letters" id="strand-ape-letters"></div></div><p id="strand-reading"></p>
+      ${renderSlots((_, side) => {
+        const address = ["strand-address", "strand-partner-address"][side];
+        const letters = ["strand-human-letters", "strand-ape-letters"][side];
+        return `<div class="strand-location"><span></span><strong${address ? ` id="${address}"` : ""}></strong><small></small><div class="strand-letters"${letters ? ` id="${letters}"` : ""}></div></div>`;
+      })}<p id="strand-reading"></p>
     </div>
    </div>
    <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
     <button type="button" class="difference-button" id="strand-next-difference" aria-label="Next difference" title="Next difference">${differenceIcon}</button></div>
    </div>
-   <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Compare species</h2><button class="strand-close" aria-label="Close selection">×</button></div>
-    <div class="species-pair">${[0, 1].map((side) => `<button type="button" id="${side ? "strand-species" : "strand-left"}" class="species-slot" aria-expanded="false" aria-controls="species-gallery"><span class="species-slot-icon"></span><span class="species-slot-name"></span>${chevronIcon}</button>`).join('<button type="button" id="strand-swap" aria-label="Swap species">⇄</button>')}</div>
+   <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Compare species</h2><fieldset id="strand-size"><legend class="sr">Number of species</legend><div class="strand-switch">${[2, 3, 4].map((size) => choice("strand-size", size, size, size === 2, `Compare ${size} species`)).join("")}</div></fieldset><button class="strand-close" aria-label="Close selection">×</button></div>
+    <div class="species-pair">${renderSlots((id, side) => `<button type="button" id="${id}" class="species-slot" aria-expanded="false" aria-controls="species-gallery"><span class="species-slot-icon"></span><span class="species-slot-name"></span>${chevronIcon}</button>${side === 0 ? '<button type="button" id="strand-swap" aria-label="Swap species">⇄</button>' : ""}`)}</div>
     <fieldset id="species-gallery" class="species-gallery" hidden><legend id="species-prompt" class="sr"></legend><div>${Object.entries(
       strandNames,
     )
@@ -5054,12 +5203,15 @@ function mountStrands(
           `<button type="button" data-animal="${key}">${speciesArt(key)}<span>${name}</span></button>`,
       )
       .join("")}</div></fieldset>
-    <fieldset class="strand-display"><legend class="sr">Display</legend><div class="strand-switch"><label><input type="radio" name="representation" value="spiral" checked><span>Spiral</span></label><label><input type="radio" name="representation" value="atoms"><span>Atoms</span></label></div></fieldset>
+    <fieldset class="strand-display"><legend class="sr">Display</legend><div class="strand-switch">${choice("representation", "spiral", "Spiral", true)}${choice("representation", "atoms", "Atoms")}</div></fieldset>
     <div class="strand-key" id="strand-key"></div>
     <div class="strand-form"><div class="strand-selects"><label>Chromosome<select id="strand-chrom"></select></label><label>Region<select id="strand-region"></select></label></div>
     <div class="strand-differences"><span id="strand-summary" aria-live="polite"></span><svg id="difference-track" aria-hidden="true" viewBox="0 0 ${windows.width} 10" preserveAspectRatio="none"><path class="difference-track-line" d="M.5 5H${windows.width - 0.5}"/><path id="difference-marks"/><circle id="difference-cursor" r="1.5" cy="5"/></svg><button type="button" class="difference-button" id="strand-picker-difference" aria-label="Next difference" title="Next difference">${differenceIcon}</button></div>
     <details class="strand-note"><summary>Position</summary><div class="strand-direction" id="strand-orientation"></div>
-    <div class="strand-readouts"><div><span id="strand-human-name"></span><output id="strand-human-bp"></output></div><div><span id="strand-ape-name"></span><output id="strand-ape-bp"></output></div></div>
+    <div class="strand-readouts">${renderSlots((_, side) => {
+      const key = ["strand-human", "strand-ape"][side];
+      return `<div><span${key ? ` id="${key}-name"` : ""}></span><output${key ? ` id="${key}-bp"` : ""}></output></div>`;
+    })}</div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div></details></div>
     <div class="strand-menu-foot"><a id="strand-atlas-link" aria-label="Chromosome atlas" title="Chromosome atlas" href="${onSelect ? "#matches" : "https://marinjursic.github.io/comparative-chromosome-atlas/#matches"}">${atlasIcon}</a><button type="button" id="strand-done">View strands</button></div>
    </dialog></section>`;
@@ -5072,8 +5224,11 @@ function mountStrands(
     animalButtons = [...gallery.querySelectorAll("[data-animal]")],
     differenceButtons = [...view.querySelectorAll(".difference-button")];
   const targets = Array.from(view.querySelectorAll(".strand-object"));
+  const identities = [...view.querySelectorAll(".strand-identity")];
+  const locations = [...view.querySelectorAll(".strand-location")];
+  const readouts = [...view.querySelector(".strand-readouts").children];
   const scene = makeStrandScene(stage, windows.width, record.bases);
-  let aligned, differences;
+  let rows, aligned, reverse, differences;
   const letterNames = {
     A: "Adenine",
     C: "Cytosine",
@@ -5090,10 +5245,17 @@ function mountStrands(
       return tile;
     });
   }
-  const names = () => [strandNames[record.left], strandNames[record.species]];
-  const chroms = () => [record.chr, record.apeChr];
+  const nameAt = (side) => strandNames[selected[side]];
+  const indexAt = (index, side) =>
+    referenceIndex(index, windows.width, reverse[side]);
+  const columnAt = (index) => aligned.map((row) => row[index]);
   const coordinates = (index = offset) =>
-    strandPosition(record.starts, windows.width, record.strand === "-", index);
+    strandPosition(
+      rows.map((row) => row.start),
+      windows.width,
+      reverse,
+      index,
+    );
   const getInfo = () => pin ?? hover;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let pointer = null,
@@ -5130,50 +5292,47 @@ function mountStrands(
         component = /^(P|OP[12])$/.test(probe.atom) ? "Phosphate" : "Sugar";
       component += " " + probe.atom.replace("'", "′");
     }
-    const label = names()[probe.side] + " · " + component;
+    const label = nameAt(probe.side) + " · " + component;
     const heading = el("#strand-component");
     if (heading.textContent !== label) heading.textContent = label;
-    const key = record.id + "/" + probe.index;
+    const key = probe.index;
     if (key !== infoKey) {
       infoKey = key;
       const values = coordinates(probe.index);
-      const h = aligned[0][probe.index],
-        a = aligned[1][probe.index];
-      el("#strand-agreement").textContent = compareBases(h, a);
-      const strips = [el("#strand-human-letters"), el("#strand-ape-letters")];
-      strips.forEach((strip, side) => {
+      const bases = columnAt(probe.index);
+      const agreement = compareColumn(bases);
+      el("#strand-agreement").textContent =
+        rows.length > 2 && agreement === "Same base"
+          ? "All share a base"
+          : agreement;
+      rows.forEach((row, side) => {
+        const [name, address, assembly, strip] = locations[side].children;
+        name.textContent = `${nameAt(side)} · chr ${row.chrom}`;
+        address.textContent = printBp.format(values[side]) + " bp";
+        assembly.textContent =
+          row.assembly + (rows.length > 2 && row.reverse ? " · Reverse" : "");
         strip.replaceChildren(...letterStrip(aligned[side], probe.index));
         strip.setAttribute(
           "aria-label",
-          names()[side] + " aligned base " + aligned[side][probe.index],
+          nameAt(side) + " aligned base " + bases[side],
         );
       });
+      const rightBase = rows[1].bases[indexAt(probe.index, 1)];
       el("#strand-reading").textContent =
-        record.strand === "-"
-          ? names()[1] +
-            " reference " +
-            record.bases[1][limit - probe.index] +
-            " reads as " +
-            a +
-            " on the reverse strand."
-          : "Both rows read on the forward strand.";
+        rows.length > 2
+          ? `Letters read in the ${nameAt(0)} reference direction.`
+          : reverse[1]
+            ? `${nameAt(1)} reference ${rightBase} reads as ${bases[1]} on the reverse strand.`
+            : "Both rows read on the forward strand.";
       el("#strand-index").textContent = probe.index + 1 + " / " + windows.width;
-      el("#strand-name").textContent = names()[0] + " · chr " + record.chr;
-      el("#strand-partner").textContent =
-        names()[1] + " · chr " + record.apeChr;
-      el("#strand-address").textContent = printBp.format(values[0]) + " bp";
-      el("#strand-partner-address").textContent =
-        printBp.format(values[1]) + " bp";
-      el("#strand-human-assembly").textContent = record.assembly;
-      el("#strand-ape-assembly").textContent = record.acc;
     }
     const w = stage.clientWidth,
       h = stage.clientHeight;
     const scale = scene.dimensions().scale;
     const complementary =
-      probe.half != null &&
-      probe.half !== Number(probe.side === 1 && record.strand === "-");
-    tags.forEach((tag, side) => {
+      probe.half != null && probe.half !== Number(reverse[probe.side]);
+    points.forEach(([x, y], side) => {
+      const tag = tags[side];
       const reading = aligned[side][probe.index];
       const letter = complementary ? complement(reading) : reading;
       if (tag.textContent !== letter) {
@@ -5183,12 +5342,8 @@ function mountStrands(
           sceneColors["ACGT".indexOf(letter)] || "#64748b",
         );
       }
-      const px = bounded(
-        points[side][0] + (side ? -1 : 1) * scale * 0.96,
-        17,
-        w - 17,
-      );
-      const py = bounded(points[side][1], 16, h - 16);
+      const px = bounded(x + (x >= w / 2 ? -1 : 1) * scale * 0.96, 17, w - 17);
+      const py = bounded(y, 16, h - 16);
       tag.style.transform = `translate3d(${px}px, ${py}px, 0)`;
     });
     const [x, y] = (!pin && pointer) || points[probe.side];
@@ -5197,7 +5352,8 @@ function mountStrands(
     const minY = 62,
       maxY = Math.max(minY, h - card.offsetHeight - 98);
     const maxX = w - card.offsetWidth - inset;
-    const outward = probe.side ? x + gap : x - gap - card.offsetWidth;
+    const onRight = x >= w / 2;
+    const outward = onRight ? x + gap : x - gap - card.offsetWidth;
     const above = y - gap - card.offsetHeight,
       below = y + gap;
     const beside = outward >= inset && outward <= maxX;
@@ -5205,7 +5361,7 @@ function mountStrands(
     let py = beside ? y - 24 : below <= maxY ? below : above;
     if (!beside && py < minY) {
       // Short viewports may have room beside the hit only toward the center.
-      px = probe.side ? x - gap - card.offsetWidth : x + gap;
+      px = onRight ? x - gap - card.offsetWidth : x + gap;
       py = y - 24;
     }
     px = bounded(px, inset, Math.max(inset, maxX));
@@ -5223,7 +5379,7 @@ function mountStrands(
     lastCardY = py;
   }
   function draw() {
-    points = scene.render(offset, record.strand === "-", angle, getInfo());
+    points = scene.render(offset, reverse, angle, getInfo());
   }
   function inspect(next) {
     if (pin) return;
@@ -5244,27 +5400,24 @@ function mountStrands(
   function paint() {
     const coords = coordinates(),
       d = scene.dimensions();
-    targets.forEach((button, side) => {
-      button.style.left = d.centers[side] - d.scale + "px";
+    d.centers.forEach((center, side) => {
+      const button = targets[side];
+      button.style.left = center - d.scale + "px";
       button.style.width = 2 * d.scale + "px";
+      identities[side].style.setProperty("--strand-center", center + "px");
+      readouts[side].lastElementChild.textContent =
+        printBp.format(coords[side]) + " bp";
     });
     slider.value = Math.round(offset);
     el("#difference-cursor").setAttribute("cx", Number(slider.value) + 0.5);
     el("#strand-count").textContent =
       Math.round(offset) + 1 + " / " + windows.width;
-    el("#strand-human-bp").textContent = printBp.format(coords[0]) + " bp";
-    el("#strand-ape-bp").textContent = printBp.format(coords[1]) + " bp";
     slider.setAttribute(
       "aria-valuetext",
-      el("#strand-count").textContent +
-        ". " +
-        names()[0] +
-        " " +
-        coords[0] +
-        ". " +
-        names()[1] +
-        " " +
-        coords[1],
+      [
+        el("#strand-count").textContent,
+        ...coords.map((pos, side) => `${nameAt(side)} ${pos}`),
+      ].join(". "),
     );
     draw();
     showInfo();
@@ -5336,25 +5489,26 @@ function mountStrands(
   }
   function setSpeciesPicker(side, focus = false) {
     editing = side;
-    const keys = [record.left, record.species];
+    const pair = selected.length === 2;
+    const position = (i) => (pair ? (i ? "Right" : "Left") : slotNames[i]);
     speciesButtons.forEach((button, i) => {
+      button.hidden = i >= selected.length;
+      if (button.hidden) return;
       button.querySelector(".species-slot-icon").innerHTML = speciesArt(
-        keys[i],
+        selected[i],
       );
-      button.querySelector(".species-slot-name").textContent = names()[i];
-      button.setAttribute(
-        "aria-label",
-        `${i ? "Right" : "Left"} species, ${names()[i]}`,
-      );
+      button.querySelector(".species-slot-name").textContent = nameAt(i);
+      button.setAttribute("aria-label", `${position(i)} species, ${nameAt(i)}`);
       button.setAttribute("aria-expanded", String(i === side));
     });
+    el("#strand-swap").hidden = !pair;
     gallery.hidden = side === null;
     if (side === null) return;
     el("#species-prompt").textContent =
-      `Choose ${side ? "right" : "left"} species`;
+      `Choose ${position(side).toLowerCase()} species`;
     for (const button of animalButtons) {
-      const current = button.dataset.animal === keys[side];
-      button.disabled = button.dataset.animal === keys[1 - side];
+      const current = button.dataset.animal === selected[side];
+      button.disabled = !current && selected.includes(button.dataset.animal);
       button.setAttribute("aria-pressed", String(current));
       button.tabIndex = current ? 0 : -1;
       if (current && focus) button.focus();
@@ -5370,19 +5524,48 @@ function mountStrands(
     el("#strand-key").innerHTML =
       `<span>${atoms ? "Elements" : "Bases"}</span><span class="strand-bases">${symbols.map((v, i) => `<span title="${meanings[i]}" aria-label="${meanings[i]}"><i style="--pigment:${pigments[i]}"></i>${v}</span>`).join("")}</span>`;
   }
-  function choose(b, update = true, position = limit / 2) {
+  const available = ([left, right, ...extra]) =>
+    options.filter(
+      (item) =>
+        item.left === left &&
+        item.species === right &&
+        (!extra.length || !item.source),
+    );
+  function choose(b, position = limit / 2, keys = selected, update = true) {
     cancelTurn();
     pointer = null;
     record = b;
+    selected = keys;
     offset = position;
-    pin = null;
-    hover = null;
-    const pair = b.bases;
-    aligned = alignedReferences(pair, b.strand === "-");
+    pin = hover = null;
+    infoKey = "";
+    const multi = keys.length > 2;
+    rows = [
+      {
+        chrom: b.chr,
+        assembly: b.assembly,
+        start: b.starts[0],
+        bases: b.bases[0],
+        reverse: false,
+      },
+      ...[
+        b,
+        ...keys.slice(2).map((key) => byID.get(`${b.locus}-${b.left}-${key}`)),
+      ].map((link) => ({
+        chrom: link.apeChr,
+        assembly: link.acc,
+        start: link.starts[1],
+        bases: link.bases[1],
+        reverse: link.strand === "-",
+      })),
+    ];
+    reverse = rows.map((row) => row.reverse);
+    aligned = rows.map((row) => orientReference(row.bases, row.reverse));
+    scene.setLetters(rows.map((row) => row.bases));
     differences = [];
     let called = 0;
     for (let i = 0; i < windows.width; i++) {
-      const match = compareBases(aligned[0][i], aligned[1][i]);
+      const match = compareColumn(columnAt(i));
       if (match !== "Unresolved base") called++;
       if (match === "Different bases") differences.push(i);
     }
@@ -5394,64 +5577,86 @@ function mountStrands(
       differences.map((i) => `M${i + 0.5} 1v8`).join(" "),
     );
     el("#difference-track").toggleAttribute("hidden", !differences.length);
-    scene.setLetters(pair);
-    const name = names()[1];
+
+    const room = el(".strand-room");
+    room.dataset.size = keys.length;
+    room.classList.toggle("strand-multi", multi);
+    el(`#strand-size input[value="${keys.length}"]`).checked = true;
     const percent = called
       ? (((called - differences.length) * 100) / called).toFixed(1) + "%"
       : "—";
-    el("#strand-summary").textContent =
-      percent + " match · " + (called - differences.length) + "/" + called;
-    view.querySelectorAll(".strand-identity").forEach((label, side) => {
-      label.firstElementChild.innerHTML = speciesArt(side ? b.species : b.left);
-      label.querySelector("span").textContent = names()[side];
-      label.lastElementChild.textContent = "Chr " + chroms()[side];
+    const matched = called - differences.length;
+    el("#strand-summary").textContent = multi
+      ? `${matched}/${called} positions match in all`
+      : percent + " match · " + matched + "/" + called;
+
+    slotIds.forEach((_, side) => {
+      const label = identities[side],
+        target = targets[side],
+        row = rows[side];
+      for (const node of [
+        label,
+        target,
+        locations[side],
+        tags[side],
+        readouts[side],
+      ])
+        node.hidden = !row;
+      if (!row) {
+        tags[side].textContent = "";
+        return;
+      }
+      label.firstElementChild.innerHTML = speciesArt(keys[side]);
+      label.querySelector("span").textContent = nameAt(side);
+      label.lastElementChild.textContent = "Chr " + row.chrom;
+      readouts[side].firstElementChild.textContent =
+        `${nameAt(side)} · chr ${row.chrom}`;
+      target.setAttribute(
+        "aria-label",
+        `Inspect ${nameAt(side)} chromosome ${row.chrom}`,
+      );
     });
-    const cohort = options.filter(
-      (x) => x.left === b.left && x.species === b.species,
-    );
-    const chromosomes = [...new Set(cohort.map((x) => x.chr))].sort((a, b) =>
-      a.localeCompare(b, "en", { numeric: true }),
+
+    const cohort = available(keys);
+    const chromosomes = [...new Set(cohort.map((item) => item.chr))].sort(
+      (a, b) => a.localeCompare(b, "en", { numeric: true }),
     );
     setOptions(
       el("#strand-chrom"),
-      chromosomes.map((v) => [v, "Chr " + v]),
+      chromosomes.map((chr) => [chr, "Chr " + chr]),
       b.chr,
     );
-    const regions = cohort.filter((x) => x.chr === b.chr);
+    const regions = cohort.filter((item) => item.chr === b.chr);
     setOptions(
       el("#strand-region"),
-      regions.map((x) => [
-        x.id,
-        x.locus + " · " + printBp.format(x.starts[0] + 1),
+      regions.map((item) => [
+        item.id,
+        item.locus + " · " + printBp.format(item.starts[0] + 1),
       ]),
       b.id,
     );
+
     setSpeciesPicker(editing);
-    el("#strand-pair").textContent = names()[0] + " × " + name;
+    const displayNames = keys.map((_, side) => nameAt(side));
+    el("#strand-pair").textContent = multi
+      ? `${keys.length} species`
+      : displayNames.join(" × ");
     el("#strand-open").setAttribute(
       "aria-label",
-      "Select strands, " +
-        names()[0] +
-        " and " +
-        name +
-        ", chromosomes " +
-        b.chr +
-        " and " +
-        b.apeChr,
+      multi
+        ? `Select strands, ${displayNames.join(", ")}, ${b.locus}`
+        : `Select strands, ${displayNames.join(" and ")}, chromosomes ${b.chr} and ${b.apeChr}`,
     );
-    el("#strand-pair-chr").textContent =
-      percent + " match · " + windows.width + " bp";
-    el("#strand-orientation").textContent =
-      b.strand === "-" ? "Opposite directions" : "Same direction";
-    el("#strand-human-name").textContent = names()[0] + " · chr " + b.chr;
-    el("#strand-ape-name").textContent = name + " · chr " + b.apeChr;
-    targets.forEach((btn, side) =>
-      btn.setAttribute(
-        "aria-label",
-        "Inspect " + names()[side] + " chromosome " + chroms()[side],
-      ),
-    );
-    if (update) onSelect?.(records[b.source], b.id);
+    el("#strand-pair-chr").textContent = multi
+      ? `${b.locus} · ${windows.width} bp`
+      : percent + " match · " + windows.width + " bp";
+    el("#strand-orientation").textContent = multi
+      ? `${b.locus} · Letters read in the ${nameAt(0)} reference direction`
+      : reverse[1]
+        ? "Opposite directions"
+        : "Same direction";
+
+    if (update) onSelect?.(records[b.source], b.id, keys);
     paint();
     if (update && !motion.matches) {
       stage.animate([{ opacity: 0.6 }, { opacity: 1 }], {
@@ -5460,24 +5665,34 @@ function mountStrands(
       });
     }
   }
-  function changePair(left, right) {
-    const list = options.filter((x) => x.left === left && x.species === right);
-    const shared = list.find((x) => x.locus === record.locus);
-    if (shared)
-      choose(
-        shared,
-        true,
-        shared.leftDirection === record.leftDirection ? offset : limit - offset,
-      );
-    else choose(list.find((x) => x.chr === record.chr) || list[0]);
+  function changeSpecies(keys) {
+    const list = available(keys);
+    const shared = list.find((item) => item.locus === record.locus);
+    const next =
+      shared ?? list.find((item) => item.chr === record.chr) ?? list[0];
+    const position = !shared
+      ? limit / 2
+      : shared.leftDirection === record.leftDirection
+        ? offset
+        : limit - offset;
+    choose(next, position, keys);
   }
+  el("#strand-size").onchange = (event) => {
+    const size = Number(event.target.value);
+    const keys = [
+      ...selected,
+      ...speciesKeys.filter((key) => !selected.includes(key)),
+    ].slice(0, size);
+    setSpeciesPicker(null);
+    changeSpecies(keys);
+  };
   for (const [side, button] of speciesButtons.entries()) {
     button.onclick = () =>
       setSpeciesPicker(editing === side ? null : side, editing !== side);
   }
   el("#strand-swap").onclick = () => {
     setSpeciesPicker(null);
-    changePair(record.species, record.left);
+    changeSpecies([selected[1], selected[0]]);
   };
   gallery.onclick = (event) => {
     const button = event.target.closest("[data-animal]");
@@ -5485,8 +5700,8 @@ function mountStrands(
     const side = editing;
     const value = button.dataset.animal;
     setSpeciesPicker(null);
-    if (value !== (side ? record.species : record.left))
-      changePair(side ? record.left : value, side ? value : record.species);
+    if (value !== selected[side])
+      changeSpecies(selected.map((key, i) => (i === side ? value : key)));
     speciesButtons[side].focus();
   };
   gallery.onkeydown = (event) => {
@@ -5519,15 +5734,8 @@ function mountStrands(
   dialog.addEventListener("close", () => {
     if (editing !== null) setSpeciesPicker(null);
   });
-  el("#strand-chrom").onchange = (e) =>
-    choose(
-      options.find(
-        (x) =>
-          x.left === record.left &&
-          x.species === record.species &&
-          x.chr === e.target.value,
-      ),
-    );
+  el("#strand-chrom").onchange = (event) =>
+    choose(available(selected).find((item) => item.chr === event.target.value));
   el("#strand-region").onchange = (e) => choose(byID.get(e.target.value));
   showKey("spiral");
   el(".strand-display").onchange = (event) => {
@@ -5615,7 +5823,7 @@ function mountStrands(
     };
     b.onkeydown = (e) => {
       if (e.altKey || e.ctrlKey || e.metaKey) return;
-      const sign = side && record.strand === "-" ? -1 : 1;
+      const sign = reverse[side] ? -1 : 1;
       if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
         e.preventDefault();
         turnBy(((e.key === "ArrowLeft" ? -1 : 1) * Math.PI) / 12);
@@ -5650,7 +5858,11 @@ function mountStrands(
       e.clientY - rect.top,
       e.pointerType === "touch",
     );
-    const side = hit?.side ?? Number(e.clientX - rect.left > rect.width / 2);
+    const centerDistances = scene
+      .dimensions()
+      .centers.map((x) => Math.abs(e.clientX - rect.left - x));
+    const side =
+      hit?.side ?? centerDistances.indexOf(Math.min(...centerDistances));
     drag = {
       id: e.pointerId,
       x: e.clientX,
@@ -5689,8 +5901,7 @@ function mountStrands(
     else
       offset = bounded(
         drag.offset -
-          (dy * (drag.side && record.strand === "-" ? -1 : 1)) /
-            scene.dimensions().spacing,
+          (dy * (reverse[drag.side] ? -1 : 1)) / scene.dimensions().spacing,
         0,
         limit,
       );
@@ -5731,7 +5942,7 @@ function mountStrands(
   stage.onpointerup = finish;
   stage.onpointercancel = finish;
   stage.onlostpointercapture = finish;
-  choose(record, false);
+  choose(record, limit / 2, selected, false);
   syncMotion();
   const observe = new ResizeObserver(paint);
   observe.observe(stage);

@@ -688,15 +688,15 @@ function render() {
       state.match,
     );
   if (page === "strands") {
+    const saved =
+      state.strands.lastStudy === state.match.selected ? state.strands : {};
     unmountMatches = mountStrands(
       view,
       strandWindows,
       strandReferences,
       transferById,
-      (state.strands.lastStudy === state.match.selected && state.strands.id) ||
-        state.match.selected ||
-        "TB0010",
-      (block, id) => {
+      saved.id || state.match.selected || "TB0010",
+      (block, id, selection) => {
         if (block)
           Object.assign(state.match, {
             selected: block.id,
@@ -704,9 +704,10 @@ function render() {
             chrom: block.chr,
             published: true,
           });
-        state.strands = { id, lastStudy: state.match.selected };
+        state.strands = { id, selection, lastStudy: state.match.selected };
       },
       mammalWindows,
+      saved.selection,
     );
   }
   if (page === "atlas") drawAtlas();

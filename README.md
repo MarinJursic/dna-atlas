@@ -2,13 +2,15 @@
 
 ![Atoms view of aligned human and bonobo DNA, shown side by side as two ball-and-stick helices.](outputs/Linked-strands-atoms.png)
 
-Compare a short stretch of DNA in two species and see where the letters A, C, G and T match or differ. In the **Atoms** view above, each ball represents an atom and each stick a bond. Hover over an atom to see the DNA letter at that position in both species.
+Compare a short stretch of DNA in two to four species and see where the letters A, C, G and T match or differ. In the **Atoms** view above, each ball represents an atom and each stick a bond. Hover over an atom to see the DNA letter at the same aligned position in each species.
 
 Choose **Atoms** in the species picker to try this view. [Open the atlas](https://marinjursic.github.io/comparative-chromosome-atlas/)
 
-## Compare two species
+## Compare up to four species
 
-Choose any two of six species by their silhouettes. Drag to move along a published alignment. Drag sideways to rotate. Hover or tap a base to see it and its aligned counterpart in color. The detail card opens beside the selected spot. The two labels show the aligned letters and their chromosome addresses.
+Open the species picker and choose **2**, **3**, or **4**. Drag up or down on any strand to move them all through the same published alignment. Drag sideways to rotate. Hover or tap a base to see the aligned letters and chromosome addresses together. **≠** jumps to a position where at least one of the selected species differs. [See four species side by side](outputs/Linked-strands-four.png)
+
+Groups of three or four share the 121-position **PAX6** and **SOX2** windows. In a group, the match count is the number of positions where every selected species has the same letter. The two-species view also offers 293 human–ape windows.
 
 In the **PAX6** window, cat and dog share **119 of 121 letters (98.3%)**. In the **SOX2** window, they share **121 of 121 (100%)**. Each percentage describes the selected stretch. [Windows, assemblies and sources](docs/SPECIES.md)
 

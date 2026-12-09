@@ -1,5 +1,6 @@
 import { makeSpiral, spiralGL } from "./spiral.js";
 import { dnaModel } from "./strand-model.js";
+import { referenceIndex } from "./reference.js";
 
 // Coordinates use 10 Å per scene unit. Only the displayed addresses are genomic.
 export const sceneColors = ["#4b9886", "#466595", "#d5ae60", "#944744"];
@@ -21,14 +22,23 @@ const ribbonRGB = toRGB("#b2b8be");
 const tilt = 0.365,
   pitch = dnaModel.rise;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
-function dnaDimensions(w, h) {
-  const scale = Math.min(w * 0.181, h * 0.211);
-  const gap = Math.min(w * 0.238, scale * 1.55);
+function dnaDimensions(w, h, size) {
+  const lane = w / size;
+  const scale = Math.min(lane * (size === 2 ? 0.362 : 0.344), h * 0.211);
+  const gap =
+    size === 2 ? Math.min(w * 0.476, scale * 3.1) : Math.min(lane, scale * 2.9);
   return {
     scale,
-    centers: [w / 2 - gap, w / 2 + gap],
+    centers: Array.from(
+      { length: size },
+      (_, i) => w / 2 + (i - (size - 1) / 2) * gap,
+    ),
     mid: h * 0.5,
-    lean: Math.min(0.0873, (w / h) * 0.079),
+    lean: Math.min(
+      0.0873,
+      (w / h) * 0.079,
+      size > 2 ? (lane / h) * 0.24 : Infinity,
+    ),
     spacing: scale * pitch * Math.cos(tilt),
   };
 }
@@ -396,7 +406,8 @@ export function makeStrandScene(stage, count, letters) {
     }
   }
   setMode("spiral");
-  const dimensions = () => dnaDimensions(stage.clientWidth, stage.clientHeight);
+  const dimensions = () =>
+    dnaDimensions(stage.clientWidth, stage.clientHeight, letters.length);
   let frame, d, w, h;
   const sprites = new Map();
   function sprite(color) {
@@ -568,52 +579,37 @@ export function makeStrandScene(stage, count, letters) {
     }
   }
   function alignedFeatures(probe, indices, reverse) {
-    const own = probe.side,
-      other = 1 - own;
-    const features = [null, null];
+    const own = probe.side;
     if (mode === "spiral") {
-      const picked = probe.feature ?? (reverse && own ? 2 : 1);
+      const picked = probe.feature ?? (reverse[own] ? 2 : 1);
       const oppositeHalf = [3, 2, 1, 0, 5, 4];
-      features[own] = picked;
       // The order of Watson–Crick contacts can differ between pairs.
-      const linked =
-        picked >= 6
-          ? reverse && other
-            ? 2
-            : 1
-          : reverse
-            ? oppositeHalf[picked]
-            : picked;
-      const shape = model.forBase(letters[other][indices[other]]);
-      features[other] = shape.anchors[linked] ? linked : linked === 2 ? 3 : 0;
-      const source = model.forBase(letters[own][indices[own]]);
-      if (!source.anchors[picked]) features[own] = picked === 2 ? 3 : 0;
-    } else {
-      const ownGroup = model.groups[own * count + indices[own]];
-      const picked = ownGroup[probe.feature];
-      const half = picked?.half ?? Number(reverse && own === 1);
-      const atomAt = (group, side, name) =>
-        group.find((g) => g.half === side && g.atomName === name);
-      const anchor = (group, side, name) =>
-        atomAt(group, side, name) ?? atomAt(group, side, "C4'");
-      const otherGroup = model.groups[other * count + indices[other]];
-      const otherHalf = reverse ? 1 - half : half;
-      const matching = picked?.atomName
-        ? atomAt(otherGroup, otherHalf, picked.atomName)
-        : picked?.bondKey
-          ? otherGroup.find(
-              (g) => g.half === otherHalf && g.bondKey === picked.bondKey,
-            )
-          : undefined;
-      // A different base may lack the specific atom or bond. Use a shared
-      // landmark in that nucleotide instead of implying exact chemistry.
-      const landmark = picked && picked.part < 3 ? "C4'" : "N1";
-      features[own] = (picked ?? anchor(ownGroup, half, landmark)).feature;
-      features[other] = (
-        matching ?? anchor(otherGroup, otherHalf, landmark)
-      ).feature;
+      return indices.map((index, side) => {
+        let linked = picked;
+        if (side !== own && picked >= 6) linked = reverse[side] ? 2 : 1;
+        else if (reverse[side] !== reverse[own]) linked = oppositeHalf[picked];
+        const shape = model.forBase(letters[side][index]);
+        return shape.anchors[linked] ? linked : linked === 2 ? 3 : 0;
+      });
     }
-    return features;
+    const picked = model.groups[own * count + indices[own]][probe.feature];
+    const half = picked?.half ?? Number(reverse[own]);
+    return indices.map((index, side) => {
+      if (side === own && picked) return picked.feature;
+      const group = model.groups[side * count + index];
+      const linkedHalf = reverse[side] === reverse[own] ? half : 1 - half;
+      const atom = (name) =>
+        group.find((g) => g.half === linkedHalf && g.atomName === name);
+      const matching = picked?.atomName
+        ? atom(picked.atomName)
+        : picked?.bondKey &&
+          group.find(
+            (g) => g.half === linkedHalf && g.bondKey === picked.bondKey,
+          );
+      // Base changes can remove the picked atom or bond. Use a shared landmark.
+      const landmark = picked && picked.part < 3 ? "C4'" : "N1";
+      return (matching || atom(landmark) || atom("C4'")).feature;
+    });
   }
   function render(offset, reverse, angle, inspection = null) {
     w = stage.clientWidth;
@@ -641,13 +637,17 @@ export function makeStrandScene(stage, count, letters) {
       }
     }
     const n = inspection?.index ?? Math.round(offset);
-    const offsets = [offset, reverse ? count - 1 - offset : offset];
-    const selected = [n, reverse ? count - 1 - n : n];
-    const yaws = [angle, angle + 0.55];
+    const offsets = reverse.map((flipped) =>
+      referenceIndex(offset, count, flipped),
+    );
+    const selected = reverse.map((flipped) =>
+      referenceIndex(n, count, flipped),
+    );
+    const yaws = reverse.map((_, side) => angle + 0.55 * side);
     const cameras = offsets.map((o, i) => camera(i, o, yaws[i]));
     const features = inspection
       ? alignedFeatures(inspection, selected, reverse)
-      : [null, null];
+      : selected.map(() => null);
     const points = selected.map((index, side) => {
       const group = side * count + index;
       let point = model.centers[mode === "atoms" ? group : index];
@@ -673,8 +673,10 @@ export function makeStrandScene(stage, count, letters) {
       ctx.strokeStyle = "rgba(15, 23, 42, .29)";
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(points[0][0], points[0][1]);
-      ctx.lineTo(points[1][0], points[1][1]);
+      points.forEach(([x, y], side) => {
+        if (side === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
       ctx.stroke();
     }
     const active = gpu && !canvas.classList.contains("lost");
@@ -747,7 +749,7 @@ export function makeStrandScene(stage, count, letters) {
               front = z;
               best = {
                 side,
-                index: side && frame.reverse ? count - 1 - i : i,
+                index: referenceIndex(i, count, frame.reverse[side]),
                 feature: part,
                 half: part === 1 || part === 2 ? part - 1 : undefined,
                 point,
@@ -810,7 +812,7 @@ export function makeStrandScene(stage, count, letters) {
           front = depth;
           best = {
             side,
-            index: side && frame.reverse ? count - 1 - i : i,
+            index: referenceIndex(i, count, frame.reverse[side]),
             feature: g.feature,
             half: g.part >= 3 ? g.half : undefined,
             point: g.a.map((v, k) => v + t * (g.b[k] - v)),

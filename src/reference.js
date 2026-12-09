@@ -7,14 +7,22 @@ const complements = Object.fromEntries(
 export function complement(letter) {
   return complements[letter];
 }
+export function referenceIndex(index, width, reverse) {
+  return reverse ? width - 1 - index : index;
+}
+export function orientReference(bases, reverse) {
+  return reverse ? [...bases].reverse().map(complement).join("") : bases;
+}
 export function alignedReferences(pair, reverse) {
-  return [
-    pair[0],
-    reverse ? [...pair[1]].reverse().map(complement).join("") : pair[1],
-  ];
+  return [pair[0], orientReference(pair[1], reverse)];
 }
 export function compareBases(a, b) {
-  if (!baseTypes.includes(a) || !baseTypes.includes(b))
+  return compareColumn([a, b]);
+}
+export function compareColumn(letters) {
+  if (letters.some((base) => !base || !baseTypes.includes(base)))
     return "Unresolved base";
-  return a === b ? "Same base" : "Different bases";
+  return letters.every((base) => base === letters[0])
+    ? "Same base"
+    : "Different bases";
 }

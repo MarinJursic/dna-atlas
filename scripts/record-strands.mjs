@@ -195,6 +195,27 @@ try {
       new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))),
   );
   await page.screenshot({ path: file("Linked-strands-mobile.png") });
+  await page.click("#strand-open");
+  await page.getByRole("radio", { name: "Compare 4 species" }).check();
+  for (const [slot, species] of [
+    ["third", "cat"],
+    ["fourth", "dog"],
+  ]) {
+    await page.click(`#strand-${slot}`);
+    await page.locator(`[data-animal="${species}"]`).click();
+  }
+  await page.click("#strand-done");
+  await page.mouse.move(0, 0);
+  await page.locator("#strand-open").evaluate((button) => button.blur());
+  await page.screenshot({ path: file("Linked-strands-four-mobile.png") });
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForFunction(
+    () =>
+      document
+        .querySelectorAll(".strand-object:not([hidden])")[3]
+        .getBoundingClientRect().left > 960,
+  );
+  await page.screenshot({ path: file("Linked-strands-four.png") });
 } finally {
   if (encoder && encoder.exitCode === null) encoder.kill();
   await browser.close();
