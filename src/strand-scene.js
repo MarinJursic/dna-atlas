@@ -2,11 +2,16 @@ import { makeSpiral, spiralGL } from "./spiral.js";
 import { dnaModel } from "./strand-model.js";
 
 // Coordinates use 10 Å per scene unit. Only the displayed addresses are genomic.
-export const sceneColors = ["#839a80", "#819cac", "#c3a063", "#bd877f"];
-const materials = ["#c4c1b6", "#aeb8b3", "#ab9272", ...sceneColors, "#a9a591"];
-const rgb = materials.map((hex) =>
-  [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255),
-);
+export const sceneColors = ["#76a18c", "#799fbe", "#c49b58", "#bd7e72"];
+// Element colors follow CPK hue families. Base colors are specific to Spiral.
+export const elementColors = ["#a6aaa6", "#608db7", "#c66f59", "#cb9758"];
+const elementIndex = { C: 0, N: 1, O: 2, P: 3 };
+const toRGB = (hex) =>
+  [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255);
+const rgb = elementColors.map(toRGB);
+const spiralPigments = [...sceneColors, "#a9a591"].map(toRGB);
+const litElements = rgb.map((tone) => tone.map((v) => v * 0.84 + 0.16));
+const ribbonRGB = toRGB("#c8c9c1");
 const tilt = 0.205,
   pitch = dnaModel.rise;
 const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
@@ -57,7 +62,7 @@ function molecularGeometry(letters) {
     const i = globalIndex % count;
     const shapes = [];
     const adj = points.map(() => [0, 0, 0]);
-    const paint = (atom) => {
+    const partAt = (atom) => {
       const part = m.atoms[atom][3];
       return part < 3
         ? part
@@ -65,17 +70,25 @@ function molecularGeometry(letters) {
           ? 7
           : 3 + (part === 3 ? code : 3 - code);
     };
-    function capsule(a, b, r, material, occlusion = [0, 0, 0], atomName = "") {
-      shapes.push({ a, b, r, material, atomName });
+    function capsule(
+      a,
+      b,
+      r,
+      material,
+      part,
+      occlusion = [0, 0, 0],
+      atomName = "",
+    ) {
+      shapes.push({ a, b, r, material, part, atomName });
       for (const q of quad)
         packed.push(...a, ...b, r, material, i, ...q, ...occlusion);
     }
-    function bond(a, b, ma, mb, r) {
-      if (ma === mb) capsule(a, b, r, ma);
+    function bond(a, b, ma, mb, pa, pb, r) {
+      if (ma === mb && pa === pb) capsule(a, b, r, ma, pa);
       else {
         const mid = mix(a, b, 0.5);
-        capsule(a, mid, r, ma);
-        capsule(mid, b, r, mb);
+        capsule(a, mid, r, ma, pa);
+        capsule(mid, b, r, mb, pb);
       }
     }
     for (const [j, k] of m.bonds) {
@@ -88,13 +101,29 @@ function molecularGeometry(letters) {
         adj[j][l] += dir * 0.5;
         adj[k][l] -= dir * 0.5;
       }
-      bond(a, b, paint(j), paint(k), 0.032);
+      bond(
+        a,
+        b,
+        elementIndex[m.names[j][0]],
+        elementIndex[m.names[k][0]],
+        partAt(j),
+        partAt(k),
+        0.032,
+      );
     }
     for (let j = 0; j < points.length; j++) {
       if (code < 0 && m.atoms[j][3] >= 3) continue;
-      const material = paint(j);
-      const radius = material === 2 ? 0.104 : material < 3 ? 0.079 : 0.068;
-      capsule(points[j], points[j], radius, material, adj[j], m.names[j]);
+      const material = elementIndex[m.names[j][0]];
+      const radius = [0.082, 0.076, 0.073, 0.104][material];
+      capsule(
+        points[j],
+        points[j],
+        radius,
+        material,
+        partAt(j),
+        adj[j],
+        m.names[j],
+      );
     }
     const contactCenters = [];
     for (const [j, k] of m.contacts) {
@@ -115,7 +144,15 @@ function molecularGeometry(letters) {
         const k = next.m.previous[side],
           a = points[j],
           b = next.points[k];
-        bond(a, b, paint(j), next.m.atoms[k][3], 0.038);
+        bond(
+          a,
+          b,
+          elementIndex[m.names[j][0]],
+          elementIndex[next.m.names[k][0]],
+          partAt(j),
+          next.m.atoms[k][3],
+          0.038,
+        );
       }
     groups.push(shapes);
     ranges.push(packed.length / 14);
@@ -159,7 +196,7 @@ void main(){
    .slice(1)
    .map((v, i) => "if(kind>" + (i + 0.5) + ") tint=vec3(" + v.join(",") + ");")
    .join("\n")}
- if(kind<2.5) tint=mix(tint,vec3(.73,.41,.24),marked*.8);
+ tint=mix(tint,vec3(1.,.98,.93),marked*.16);
  vec3 key=normalize(vec3(-.44,-.69,.75)), fill=normalize(vec3(.82,.18,.4));
  float light=max(dot(n,key),0.), side=max(dot(n,fill),0.);
  float spec=pow(max(dot(n,normalize(key+vec3(0.,0.,1.))),0.),30.);
@@ -261,7 +298,7 @@ export function makeStrandScene(stage, count, letters) {
       try {
         renderer =
           name === "spiral"
-            ? spiralGL(gl, geometry, dnaModel, cameraShader, rgb.slice(3, 8))
+            ? spiralGL(gl, geometry, dnaModel, cameraShader, spiralPigments)
             : molecularGL(gl, geometry);
       } catch (e) {
         console.warn("Using the 2D strand renderer", e);
@@ -343,7 +380,7 @@ export function makeStrandScene(stage, count, letters) {
           b,
           r: g.r * d.scale,
           material: g.material,
-          accent: i === selected && g.material < 3,
+          accent: i === selected,
           atom,
           z: (a[2] + b[2]) / 2 + (atom ? g.r * d.scale * 0.35 : 0),
         });
@@ -353,14 +390,14 @@ export function makeStrandScene(stage, count, letters) {
       if (o.atom) {
         const r = (o.r * 48) / 46;
         ctx.drawImage(
-          sprite(o.accent ? copper : rgb[o.material]),
+          sprite(o.accent ? litElements[o.material] : rgb[o.material]),
           o.a[0] - r,
           o.a[1] - r,
           2 * r,
           2 * r,
         );
       } else {
-        ctx.strokeStyle = o.accent ? "#ac7965" : materials[o.material];
+        ctx.strokeStyle = elementColors[o.material];
         ctx.lineWidth = 2 * o.r;
         ctx.beginPath();
         ctx.moveTo(o.a[0], o.a[1]);
@@ -396,8 +433,8 @@ export function makeStrandScene(stage, count, letters) {
             part === 0
               ? selected === i
                 ? copper
-                : rgb[0]
-              : rgb[code < 0 ? 7 : 3 + (part === 1 ? code : 3 - code)];
+                : ribbonRGB
+              : spiralPigments[code < 0 ? 4 : part === 1 ? code : 3 - code];
         const color =
           "rgb(" +
           base
@@ -576,9 +613,7 @@ export function makeStrandScene(stage, count, letters) {
             index: side && frame.reverse ? count - 1 - i : i,
             atom: g.atomName,
             component:
-              g.material < 3
-                ? "Backbone"
-                : "ACGT"[g.material - 3] || "Unresolved base",
+              g.part < 3 ? "Backbone" : "ACGT"[g.part - 3] || "Unresolved base",
           };
         }
     }

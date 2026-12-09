@@ -41,6 +41,7 @@ try {
   };
   await page.screenshot({ path: file("Linked-strands-desktop.png") });
   await page.click("#strand-open");
+  await page.screenshot({ path: file("Linked-strands-picker.png") });
   await page.getByRole("radio", { name: "Atoms", exact: true }).check();
   await page.click("#strand-done");
   await page.mouse.move(0, 0);
@@ -57,7 +58,9 @@ try {
   await page.screenshot({ path: file("Linked-strands-inspect.png") });
   await target.press("Escape");
   await page.click("#strand-open");
+  await page.locator(".strand-note summary").click();
   await page.click("#strand-reset");
+  await page.locator(".strand-note summary").click();
   await page.click("#strand-done");
   await page.mouse.move(0, 0);
   // Hide only the interface during capture. Record the normal drag handlers and mesh.

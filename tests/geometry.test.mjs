@@ -38,8 +38,9 @@ test("ungapped positions use inclusive display addresses on both strands", async
 });
 
 test("comparison rows share the human reading direction and retain ambiguity", async () => {
-  const { alignedReferences, compareBases, complement } =
-    await import("../src/reference.js");
+  const { alignedReferences, compareBases, complement } = await import(
+    "../src/reference.js"
+  );
   // Synthetic calls exercise orientation independently of the empirical catalog.
   const forward = ["GACTA", "TACTC"];
   assert.deepEqual(alignedReferences(forward, false), forward);
@@ -75,5 +76,38 @@ test("every display row is bound to the frozen window and empirical calls", asyn
   for (const pair of Object.values(refs.rows)) {
     assert.equal(pair.length, 2);
     for (const row of pair) assert.match(row, /^[ACGT]{121}$/);
+  }
+});
+
+test("every six-species pairing preserves the same published columns in either order", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { strandCatalog } = await import("../src/species.js");
+  const { alignedReferences } = await import("../src/reference.js");
+  const catalog = JSON.parse(
+    await readFile(new URL("../data/species-windows.json", import.meta.url)),
+  );
+  const panel = strandCatalog({ starts: {} }, {}, {}, catalog);
+  assert.equal(panel.length, 60);
+  assert.equal(new Set(panel.map((b) => b.id)).size, 60);
+  for (const locus of catalog.loci) {
+    for (const b of panel.filter((b) => b.locus === locus.name)) {
+      const rows = [locus.rows[b.left], locus.rows[b.species]];
+      const order = rows.map(
+        (r) => alignedReferences(["", r.bases], r.strand === -1)[1],
+      );
+      const aligned = alignedReferences(b.bases, b.strand === "-");
+      const identity = (letters) =>
+        [...letters[0]].map((v, i) => v === letters[1][i]);
+      assert.deepEqual(
+        identity(aligned),
+        rows[0].strand < 0 ? identity(order).reverse() : identity(order),
+      );
+      assert.equal(b.source, null);
+      assert.equal(b.bases[0].length, catalog.width);
+      assert.deepEqual(
+        b.starts,
+        rows.map((r) => r.start),
+      );
+    }
   }
 });

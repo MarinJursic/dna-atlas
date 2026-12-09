@@ -7,6 +7,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const port = Number(process.env.PORT || 4173);
 const types = {
   ".mp4": "video/mp4",
+  ".svg": "image/svg+xml",
   ".jpg": "image/jpeg",
   ".vtt": "text/vtt",
   ".html": "text/html",

@@ -1,5 +1,5 @@
 // Both source strings run forward on their own assemblies. Only the comparison
-// row is read in the human orientation. Chromosome coordinates stay forward.
+// row is read in the left reference orientation. Chromosome coordinates stay forward.
 export const baseTypes = "ACGT";
 const complements = Object.fromEntries(
   [..."ACGTRYSWKMBDHVN"].map((letter, i) => [letter, "TGCAYRSWMKVHDBN"[i]]),

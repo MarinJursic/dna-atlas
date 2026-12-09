@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.9.0 · Six-species viewer
+
+- Compare any two of six mammals in two verified Ensembl windows. Swap sides at the same aligned position and see local identity.
+- Choose species by licensed PhyloPic silhouettes. Use continuous ribbons or element-colored atoms, with the same typefaces as Cortex.
+- Both offline editions embed the windows, illustrations and typefaces.
+
+
 ## 2.8.0 · 2026-12-09
 
 - The strand viewer shows verified reference letters for all 293 windows. Inspect a position to compare seven nearby letters or jump to the next difference.

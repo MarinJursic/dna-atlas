@@ -1,11 +1,8 @@
 import { alignedReferences, compareBases } from "./reference.js";
-import { makeStrandScene, sceneColors } from "./strand-scene.js";
-// Each rung is an aligned position in a single ungapped UCSC chain link.
-const strandNames = {
-  bonobo: "Bonobo",
-  chimp: "Chimpanzee",
-  gorilla: "Gorilla",
-};
+import { makeStrandScene, sceneColors, elementColors } from "./strand-scene.js";
+import { strandNames, strandCatalog } from "./species.js";
+const speciesArt = (key) =>
+  `<img class="species-art" src="src/species/${key}.svg" alt="" draggable="false">`;
 const printBp = new Intl.NumberFormat("en-US");
 const bounded = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
@@ -27,9 +24,12 @@ export function mountStrands(
   records,
   initial,
   onSelect,
+  mammals,
 ) {
-  const options = Object.keys(windows.starts).map((id) => records[id]);
-  let record = options.find((b) => b.id === initial) || records.TB0010;
+  const options = strandCatalog(windows, references, records, mammals);
+  const byID = new Map(options.map((b) => [b.id, b]));
+  let editing = 1;
+  let record = options.find((b) => b.id === initial) || byID.get("TB0010");
   const limit = windows.width - 1;
   let offset = limit / 2,
     angle = 0.25,
@@ -39,7 +39,7 @@ export function mountStrands(
   view.innerHTML = `<section class="strand-room" aria-label="DNA strand viewer"><h1 class="sr">DNA strand atlas</h1>
    <div class="strand-stage">
     <canvas class="strand-guide" aria-hidden="true"></canvas><canvas class="strand-canvas" aria-hidden="true"></canvas>
-    <div class="strand-identities" aria-hidden="true">${[0, 1].map((side) => `<div class="strand-identity" data-label="${side}"><span></span><small></small></div>`).join("")}</div>
+    <div class="strand-identities" aria-hidden="true">${[0, 1].map((side) => `<div class="strand-identity" data-label="${side}"><i></i><span></span><small></small></div>`).join("")}</div>
     <p id="strand-instructions" class="sr">Drag vertically to move along the alignment. Drag sideways to rotate. Use up and down arrows for position, left and right for rotation. Press Enter to inspect.</p>
     ${["human", "ape"].map((s, i) => `<button class="strand-object" data-side="${i}" aria-label="Inspect ${s} strand" aria-controls="strand-info" aria-describedby="strand-instructions"></button>`).join("")}
     <div class="strand-tags" aria-hidden="true"><span class="strand-base-tag"></span><span class="strand-base-tag"></span></div>
@@ -52,18 +52,26 @@ export function mountStrands(
    </div>
    <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
     </div>
-    <div class="strand-key"><span>Reference bases</span><span class="strand-bases" aria-label="Adenine, cytosine, guanine, thymine">${["A", "C", "G", "T"].map((letter, i) => `<span><i style="--pigment:${sceneColors[i]}"></i>${letter}</span>`).join("")}</span></div>
    </div>
-   <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Select strands</h2><button class="strand-close" aria-label="Close selection">×</button></div>
-    <fieldset class="strand-display"><legend>Display</legend><div class="strand-switch"><label><input type="radio" name="representation" value="spiral" checked><span>Spiral</span></label><label><input type="radio" name="representation" value="atoms"><span>Atoms</span></label></div></fieldset>
-    <div class="strand-form"><label>Compare human with<select id="strand-species"></select></label><div class="strand-selects"><label>Human chromosome<select id="strand-chrom"></select></label><label>Aligned region<select id="strand-region"></select></label></div>
-    <div class="strand-direction" id="strand-orientation"></div>
+   <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Compare species</h2><button class="strand-close" aria-label="Close selection">×</button></div>
+    <div class="species-pair">${[0, 1].map((side) => `<div class="species-slot" data-slot="${side}"><button type="button" class="species-edit" data-edit="${side}"></button><select aria-label="${side ? "Right" : "Left"} species" id="${side ? "strand-species" : "strand-left"}"></select></div>`).join('<button type="button" id="strand-swap" aria-label="Swap species">⇄</button>')}</div>
+    <fieldset class="species-gallery"><legend id="species-prompt"></legend><div>${Object.entries(
+      strandNames,
+    )
+      .map(
+        ([key, name]) =>
+          `<button type="button" data-animal="${key}">${speciesArt(key)}<span>${name}</span></button>`,
+      )
+      .join("")}</div></fieldset>
+    <fieldset class="strand-display"><legend class="sr">Display</legend><div class="strand-switch"><label><input type="radio" name="representation" value="spiral" checked><span>Spiral</span></label><label><input type="radio" name="representation" value="atoms"><span>Atoms</span></label></div></fieldset>
+    <div class="strand-key" id="strand-key"></div>
+    <div class="strand-form"><div class="strand-selects"><label>Chromosome<select id="strand-chrom"></select></label><label>Region<select id="strand-region"></select></label></div>
+    <div class="strand-differences"><span id="strand-summary" aria-live="polite"></span><button type="button" id="strand-next-difference">Next difference →</button></div>
+    <details class="strand-note"><summary>Position &amp; sources</summary><div class="strand-direction" id="strand-orientation"></div>
     <div class="strand-readouts"><div><span id="strand-human-name"></span><output id="strand-human-bp"></output></div><div><span id="strand-ape-name"></span><output id="strand-ape-bp"></output></div></div>
-    <div class="strand-differences"><span id="strand-summary"></span><button type="button" id="strand-next-difference">Next difference →</button></div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div>
-    <div class="strand-move"><span>View angle</span><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button><button id="strand-reset">Reset</button></div></div>
-    <div class="strand-footnote">Drag up or down to move. Drag sideways to turn. Hover or tap a rung for both addresses.</div>
-    <details class="strand-note"><summary>Alignment details</summary><p id="strand-proof"></p><a href="https://cglgenomics.ucsc.edu/february-2024-t2t-apes/">Published coordinates ↗</a> · <a href="https://www.rcsb.org/structure/1BNA">3D model · PDB 1BNA ↗</a></details>
+    <div class="strand-move"><span>View angle</span><button aria-label="Rotate left">↶</button><button aria-label="Rotate right">↷</button><button id="strand-reset">Reset</button></div>
+    <p id="strand-proof"></p><a id="strand-source">Published alignment ↗</a> · <a href="https://www.rcsb.org/structure/1BNA">3D model ↗</a> · <a href="https://github.com/MarinJursic/human-ape-chromosome-atlas/blob/main/docs/SPECIES.md">Art credits ↗</a></details></div>
     <div class="strand-menu-foot"><a id="strand-atlas-link" href="${onSelect ? "#matches" : "https://marinjursic.github.io/human-ape-chromosome-atlas/#matches"}">Chromosome atlas ↗</a><button id="strand-done">View strands</button></div>
    </dialog></section>`;
   const el = (s) => view.querySelector(s),
@@ -71,11 +79,7 @@ export function mountStrands(
     dialog = el("#strand-picker"),
     slider = el("#strand-offset");
   const targets = Array.from(view.querySelectorAll(".strand-object"));
-  const scene = makeStrandScene(
-    stage,
-    windows.width,
-    references.rows[record.id],
-  );
+  const scene = makeStrandScene(stage, windows.width, record.bases);
   let aligned, differences;
   const letterNames = {
     A: "Adenine",
@@ -93,15 +97,10 @@ export function mountStrands(
       return tile;
     });
   }
-  const names = () => ["Human", strandNames[record.species]];
+  const names = () => [strandNames[record.left], strandNames[record.species]];
   const chroms = () => [record.chr, record.apeChr];
   const coordinates = (index = offset) =>
-    strandPosition(
-      windows.starts[record.id],
-      windows.width,
-      record.strand === "-",
-      index,
-    );
+    strandPosition(record.starts, windows.width, record.strand === "-", index);
   const getInfo = () => pin ?? hover;
   const motion = matchMedia("(prefers-reduced-motion: reduce)");
   let pointer = null,
@@ -158,19 +157,19 @@ export function mountStrands(
         record.strand === "-"
           ? names()[1] +
             " reference " +
-            references.rows[record.id][1][limit - probe.index] +
+            record.bases[1][limit - probe.index] +
             " reads as " +
             a +
             " on the reverse strand."
           : "Both rows read on the forward strand.";
       el("#strand-index").textContent = probe.index + 1 + " / " + windows.width;
-      el("#strand-name").textContent = "Human · chr " + record.chr;
+      el("#strand-name").textContent = names()[0] + " · chr " + record.chr;
       el("#strand-partner").textContent =
         names()[1] + " · chr " + record.apeChr;
       el("#strand-address").textContent = printBp.format(values[0]) + " bp";
       el("#strand-partner-address").textContent =
         printBp.format(values[1]) + " bp";
-      el("#strand-human-assembly").textContent = "CHM13 v2.0";
+      el("#strand-human-assembly").textContent = record.assembly;
       el("#strand-ape-assembly").textContent = record.acc;
     }
     const w = stage.clientWidth,
@@ -249,7 +248,9 @@ export function mountStrands(
     slider.setAttribute(
       "aria-valuetext",
       el("#strand-count").textContent +
-        ". Human " +
+        ". " +
+        names()[0] +
+        " " +
         coords[0] +
         ". " +
         names()[1] +
@@ -323,15 +324,47 @@ export function mountStrands(
     select.replaceChildren(...items.map(([v, t]) => new Option(t, v)));
     select.value = String(value);
   }
-  const shortId = (b) => b.id.slice(-4);
-  function choose(b, update = true) {
+  function showEditing(side) {
+    editing = side;
+    const keys = [record.left, record.species];
+    view.querySelectorAll(".species-slot").forEach((slot, i) => {
+      slot.classList.toggle("editing", i === side);
+      const button = slot.querySelector("button");
+      button.innerHTML = speciesArt(keys[i]);
+      button.setAttribute(
+        "aria-label",
+        "Choose " + (i ? "right" : "left") + " species by illustration",
+      );
+      button.setAttribute("aria-pressed", String(i === side));
+    });
+    el("#species-prompt").textContent =
+      "Choose " + (side ? "right" : "left") + " species";
+    view.querySelectorAll("[data-animal]").forEach((button) => {
+      button.disabled = button.dataset.animal === keys[1 - side];
+      button.setAttribute(
+        "aria-pressed",
+        String(button.dataset.animal === keys[side]),
+      );
+    });
+  }
+  function showKey(mode) {
+    const atoms = mode === "atoms";
+    const symbols = atoms ? ["C", "N", "O", "P"] : ["A", "C", "G", "T"];
+    const pigments = atoms ? elementColors : sceneColors;
+    const meanings = atoms
+      ? ["Carbon", "Nitrogen", "Oxygen", "Phosphorus"]
+      : ["Adenine", "Cytosine", "Guanine", "Thymine"];
+    el("#strand-key").innerHTML =
+      `<span>${atoms ? "Elements" : "Bases"}</span><span class="strand-bases">${symbols.map((v, i) => `<span title="${meanings[i]}" aria-label="${meanings[i]}"><i style="--pigment:${pigments[i]}"></i>${v}</span>`).join("")}</span>`;
+  }
+  function choose(b, update = true, position = limit / 2) {
     cancelTurn();
     pointer = null;
     record = b;
-    offset = limit / 2;
+    offset = position;
     pin = null;
     hover = null;
-    const pair = references.rows[b.id];
+    const pair = b.bases;
     aligned = alignedReferences(pair, b.strand === "-");
     differences = [];
     let called = 0;
@@ -340,18 +373,25 @@ export function mountStrands(
       if (match !== "Unresolved base") called++;
       if (match === "Different bases") differences.push(i);
     }
-    el("#strand-summary").textContent =
-      called - differences.length + " of " + called + " called positions match";
+
     el("#strand-next-difference").hidden = !differences.length;
     scene.setLetters(pair);
     const name = names()[1];
+    const percent = called
+      ? (((called - differences.length) * 100) / called).toFixed(1) + "%"
+      : "—";
+    el("#strand-summary").textContent =
+      percent + " match · " + (called - differences.length) + "/" + called;
     view.querySelectorAll(".strand-identity").forEach((label, side) => {
-      label.firstElementChild.textContent = names()[side];
+      label.firstElementChild.innerHTML = speciesArt(side ? b.species : b.left);
+      label.querySelector("span").textContent = names()[side];
       label.lastElementChild.textContent = "Chr " + chroms()[side];
     });
-    const cohort = options.filter((x) => x.species === b.species);
-    const chromosomes = [...new Set(cohort.map((x) => x.chr))].sort(
-      (a, b) => a - b,
+    const cohort = options.filter(
+      (x) => x.left === b.left && x.species === b.species,
+    );
+    const chromosomes = [...new Set(cohort.map((x) => x.chr))].sort((a, b) =>
+      a.localeCompare(b, "en", { numeric: true }),
     );
     setOptions(
       el("#strand-chrom"),
@@ -363,25 +403,36 @@ export function mountStrands(
       el("#strand-region"),
       regions.map((x) => [
         x.id,
-        shortId(x) + " · " + printBp.format(windows.starts[x.id][0] + 1),
+        x.locus + " · " + printBp.format(x.starts[0] + 1),
       ]),
       b.id,
     );
-    el("#strand-species").value = b.species;
-    el("#strand-pair").textContent = "Human × " + name;
+    for (const [i, id] of ["#strand-left", "#strand-species"].entries()) {
+      const other = i ? b.left : b.species;
+      setOptions(
+        el(id),
+        Object.entries(strandNames).filter(([key]) => key !== other),
+        i ? b.species : b.left,
+      );
+    }
+    showEditing(editing);
+    el("#strand-pair").textContent = names()[0] + " × " + name;
     el("#strand-open").setAttribute(
       "aria-label",
-      "Select strands, human and " +
+      "Select strands, " +
+        names()[0] +
+        " and " +
         name +
         ", chromosomes " +
         b.chr +
         " and " +
         b.apeChr,
     );
-    el("#strand-pair-chr").textContent = "Chr " + b.chr + " / Chr " + b.apeChr;
+    el("#strand-pair-chr").textContent =
+      percent + " match · " + windows.width + " bp";
     el("#strand-orientation").textContent =
       b.strand === "-" ? "Opposite directions" : "Same direction";
-    el("#strand-human-name").textContent = "Human · chr " + b.chr;
+    el("#strand-human-name").textContent = names()[0] + " · chr " + b.chr;
     el("#strand-ape-name").textContent = name + " · chr " + b.apeChr;
     targets.forEach((btn, side) =>
       btn.setAttribute(
@@ -390,15 +441,11 @@ export function mountStrands(
       ),
     );
     el("#strand-proof").textContent =
-      b.id +
-      " · Human CHM13 v2.0 and " +
-      name +
-      " " +
-      b.acc +
-      ". Each rung represents one of " +
-      windows.width +
-      " aligned positions in a gap-free stretch. Addresses count from 1. Letters come from these reference assemblies. Each helix shows a base and its complement. The two letter rows compare species in the human reading direction. The 3D shapes are fitted to PDB 1BNA.";
-    if (update) onSelect?.(b);
+      `${b.locus} · ${b.assembly} / ${b.acc}. ${called} called bases in this window. Addresses count from 1. Both rows read in the direction of the left reference.`;
+    el("#strand-source").href = b.source
+      ? "https://cglgenomics.ucsc.edu/february-2024-t2t-apes/"
+      : mammals.loci.find((x) => x.name === b.locus).source;
+    if (update) onSelect?.(records[b.source], b.id);
     paint();
     if (update && !motion.matches) {
       stage.animate([{ opacity: 0.6 }, { opacity: 1 }], {
@@ -407,22 +454,40 @@ export function mountStrands(
       });
     }
   }
-  setOptions(
-    el("#strand-species"),
-    [...new Set(options.map((b) => b.species))].map((s) => [s, strandNames[s]]),
-    record.species,
-  );
-  el("#strand-species").onchange = (e) => {
-    const list = options.filter((x) => x.species === e.target.value);
-    choose(list.find((x) => x.chr === record.chr) || list[0]);
-  };
+  function changePair(left, right) {
+    const list = options.filter((x) => x.left === left && x.species === right);
+    const shared = list.find((x) => x.locus === record.locus);
+    if (shared)
+      choose(
+        shared,
+        true,
+        shared.leftDirection === record.leftDirection ? offset : limit - offset,
+      );
+    else choose(list.find((x) => x.chr === record.chr) || list[0]);
+  }
+  function selectSpecies(side, value) {
+    editing = side;
+    changePair(side ? record.left : value, side ? value : record.species);
+  }
+  for (const [side, id] of ["#strand-left", "#strand-species"].entries()) {
+    el(id).onchange = (e) => selectSpecies(side, e.target.value);
+    el(id).onfocus = () => showEditing(side);
+    el(`[data-edit="${side}"]`).onclick = () => showEditing(side);
+  }
+  el("#strand-swap").onclick = () => changePair(record.species, record.left);
+  for (const button of view.querySelectorAll("[data-animal]"))
+    button.onclick = () => selectSpecies(editing, button.dataset.animal);
   el("#strand-chrom").onchange = (e) =>
     choose(
       options.find(
-        (x) => x.species === record.species && x.chr === Number(e.target.value),
+        (x) =>
+          x.left === record.left &&
+          x.species === record.species &&
+          x.chr === e.target.value,
       ),
     );
-  el("#strand-region").onchange = (e) => choose(records[e.target.value]);
+  el("#strand-region").onchange = (e) => choose(byID.get(e.target.value));
+  showKey("spiral");
   el(".strand-display").onchange = (event) => {
     el(".strand-blend")?.remove();
     let previous;
@@ -442,6 +507,7 @@ export function mountStrands(
       mesh.after(previous);
     }
     scene.setMode(event.target.value);
+    showKey(event.target.value);
     if (pin) pin = { side: pin.side, index: pin.index };
     hover = null;
     infoKey = "";

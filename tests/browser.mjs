@@ -183,11 +183,11 @@ try {
       });
       await instrument.goto(url);
       await instrument.waitForFunction(
-        () => document.querySelector(".load-number")?.textContent === "80",
+        () => document.querySelector(".load-number")?.textContent === "82",
       );
       assert.equal(
         await instrument.getByRole("progressbar").getAttribute("aria-valuenow"),
-        "80",
+        "82",
       );
       assert.ok(await instrument.locator("main").isHidden());
       if (capture || process.argv.includes("--capture-loader")) {
@@ -389,7 +389,7 @@ try {
     await page.click("#strand-open");
     assert.equal(
       await page.locator("#strand-summary").innerText(),
-      "120 of 121 called positions match",
+      "99.2% match · 120/121",
     );
     await page.click("#strand-next-difference");
     assert.equal(await page.locator("#strand-index").innerText(), "29 / 121");
@@ -412,6 +412,7 @@ try {
     await audit();
     await page.locator(".strand-object").first().press("Escape");
     await page.click("#strand-open");
+    await page.locator(".strand-note").evaluate((e) => (e.open = true));
     await page.click("#strand-reset");
     await page.click("#strand-done");
   }
@@ -423,7 +424,43 @@ try {
     const number = async (id) =>
       Number((await page.locator(id).textContent()).replace(/[^0-9]/g, ""));
     await page.click("#strand-open");
-    assert.equal(await page.locator("#strand-species option").count(), 3);
+    assert.equal(await page.locator("#strand-species option").count(), 5);
+    await page.click('[data-edit="1"]');
+    await page.click('[data-animal="dog"]');
+    await page.click('[data-edit="0"]');
+    await page.click('[data-animal="cat"]');
+    assert.equal(await page.locator("#strand-pair").textContent(), "Cat × Dog");
+    assert.equal(
+      await page.locator("#strand-pair-chr").textContent(),
+      "98.3% match · 121 bp",
+    );
+    assert.equal(
+      await page.locator("#strand-summary").innerText(),
+      "98.3% match · 119/121",
+    );
+    await page.locator(".strand-note").evaluate((e) => (e.open = true));
+    await range.press("Home");
+    const catStart = await number("#strand-human-bp"),
+      dogEnd = await number("#strand-ape-bp");
+    await page.click("#strand-swap");
+    assert.equal(await number("#strand-human-bp"), dogEnd);
+    assert.equal(await number("#strand-ape-bp"), catStart);
+    assert.equal(await range.inputValue(), "120");
+    await page.selectOption("#strand-chrom", "34");
+    assert.equal(
+      await page.locator("#strand-summary").innerText(),
+      "100.0% match · 121/121",
+    );
+    assert.ok(await page.locator("#strand-next-difference").isHidden());
+    assert.equal(
+      await page
+        .locator(".species-gallery img")
+        .evaluateAll(
+          (imgs) => imgs.filter((i) => i.complete && i.naturalWidth).length,
+        ),
+      6,
+    );
+    await page.selectOption("#strand-left", "human");
     await page.selectOption("#strand-species", "gorilla");
     assert.ok(
       (await page.locator("#strand-ape-name").textContent()).includes(
@@ -435,6 +472,7 @@ try {
     await page.selectOption("#strand-region", "TB0010");
     const h = await number("#strand-human-bp"),
       a = await number("#strand-ape-bp");
+    await page.locator(".strand-note").evaluate((e) => (e.open = true));
     await range.press("ArrowRight");
     assert.equal(await number("#strand-human-bp"), h + 1);
     assert.equal(await number("#strand-ape-bp"), a - 1);
@@ -481,10 +519,12 @@ try {
     await page.click("#strand-open");
     await page.selectOption("#strand-region", "TB0006");
     const forward = await number("#strand-ape-bp");
+    await page.locator(".strand-note").evaluate((e) => (e.open = true));
     await range.press("ArrowRight");
     assert.equal(await number("#strand-ape-bp"), forward + 1);
     await range.press("End");
     assert.equal(await range.inputValue(), "120");
+    await page.locator(".strand-note").evaluate((e) => (e.open = true));
     await page.click("#strand-reset");
     assert.equal(await range.inputValue(), "60");
     await page.keyboard.press("Escape");

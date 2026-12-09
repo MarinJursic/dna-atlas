@@ -14,7 +14,6 @@ export function makeSpiral(model, count, lowDetail = false) {
     normals = [],
     parts = [],
     shades = [],
-    positions = [],
     stamps = [],
     faces = [];
   const sides = lowDetail ? 10 : 28,
@@ -28,12 +27,11 @@ export function makeSpiral(model, count, lowDetail = false) {
     a[2] * b[0] - a[0] * b[2],
     a[0] * b[1] - a[1] * b[0],
   ];
-  const put = (p, n, part, shade, along = 0, stamp = [0, 0]) => {
+  const put = (p, n, part, shade, stamp = [0, 0]) => {
     vertices.push(p);
     normals.push(n);
     parts.push(part);
     shades.push(shade);
-    positions.push(along);
     stamps.push(stamp);
   };
   function between(start) {
@@ -77,13 +75,11 @@ export function makeSpiral(model, count, lowDetail = false) {
       for (let j = 0; j < sides; j++) {
         // A wide satin face and softly rolled edges, all with continuous normals.
         const [x, y, nx, ny] = section(j, 0.08, 0.183, 0.66);
-        const inset = Math.abs(t) === 0.5 ? 0.955 : 1;
         put(
-          p.map((v, l) => v + inset * (radial[l] * x + lateral[l] * y)),
+          p.map((v, l) => v + radial[l] * x + lateral[l] * y),
           unit(radial.map((v, l) => v * nx + lateral[l] * ny)),
           0,
           1,
-          t * rise,
         );
       }
       if (k) between(start);
@@ -120,7 +116,6 @@ export function makeSpiral(model, count, lowDetail = false) {
           unit(radial.map((v, l) => v * (1 - Math.abs(cap)) + axis[l] * cap)),
           half + 1,
           ao,
-          0,
           [inward, x / width],
         );
       }
@@ -166,7 +161,6 @@ export function makeSpiral(model, count, lowDetail = false) {
       ...normals[i],
       parts[i],
       shades[i],
-      positions[i],
       ...stamps[i],
     ]),
   );
@@ -263,16 +257,16 @@ export function makeSpiral(model, count, lowDetail = false) {
 export function spiralGL(gl, mesh, model, camera, pigments) {
   if (!gl) return null;
   const vs = `
-  attribute vec3 p,n;attribute float part,shade,position;attribute vec2 stamp;
+  attribute vec3 p,n;attribute float part,shade;attribute vec2 stamp;
   uniform vec2 center,view,phase;uniform float scale,yaw,lean,delta;
-  varying vec3 normal;varying float kind,ao,depth,along;varying vec2 engraving;
+  varying vec3 normal;varying float kind,ao,depth;varying vec2 engraving;
   ${camera}
   vec3 twist(vec3 v){return vec3(phase.x*v.x-phase.y*v.z,v.y,phase.y*v.x+phase.x*v.z);}
   void main(){vec3 v=camera(twist(p)+vec3(0.,delta,0.));normal=camera(twist(n));
-   kind=part;ao=shade;engraving=stamp;depth=v.z-delta*sin(.205);along=position;
+   kind=part;ao=shade;engraving=stamp;depth=v.z-delta*sin(.205);
    vec2 xy=(center+scale*v.xy)/view;gl_Position=vec4(2.*xy.x-1.,1.-2.*xy.y,-v.z*.064,1.);}
   `;
-  const fs = `precision highp float;varying vec3 normal;varying float kind,ao,depth,along;varying vec2 engraving;
+  const fs = `precision highp float;varying vec3 normal;varying float kind,ao,depth;varying vec2 engraving;
   uniform vec3 toneA,toneB;uniform float selected,baseCode;
   float ring(vec2 p,float sides,float radius){
     float sector=6.2831853/sides, a=atan(p.y,p.x);
@@ -282,10 +276,6 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
     vec3 n=normalize(normal),v=vec3(0.,0.,1.);float rail=1.-step(.5,kind);
     vec3 clay=kind<.5?vec3(.785,.790,.755):(kind<1.5?toneA:toneB);
     float focus=step(1.5,selected);
-    float band=min(1.,selected)*(1.-.7*focus)*(1.-smoothstep(.027,.032,abs(along)))*rail;
-    float seam=rail*smoothstep(.153,.168,abs(along));
-    clay*=1.-.17*seam;
-    clay=mix(clay,vec3(.72,.41,.27),band);
     clay=mix(clay,vec3(.77,.52,.36),focus*rail*.56);
     if(rail<.5 && baseCode>=0.){
       float code=kind<1.5?baseCode:3.-baseCode;
@@ -332,8 +322,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
     ["n", 3, 3],
     ["part", 1, 6],
     ["shade", 1, 7],
-    ["position", 1, 8],
-    ["stamp", 2, 9],
+    ["stamp", 2, 8],
   ].map(([name, size, start]) => [
     gl.getAttribLocation(program, name),
     size,
@@ -361,7 +350,7 @@ export function spiralGL(gl, mesh, model, camera, pigments) {
       gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, element);
       for (const [a, size, start] of attrs) {
         gl.enableVertexAttribArray(a);
-        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 44, start * 4);
+        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 40, start * 4);
       }
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.enable(gl.DEPTH_TEST);

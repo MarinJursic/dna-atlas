@@ -42,6 +42,7 @@ const state = {
   centers: null,
   filter: "all",
   match: {},
+  strands: {},
 };
 let atlas,
   results,
@@ -51,6 +52,7 @@ let atlas,
   sightChapters,
   strandWindows,
   strandReferences,
+  mammalWindows,
   transferById,
   byId,
   queryById,
@@ -691,15 +693,20 @@ function render() {
       strandWindows,
       strandReferences,
       transferById,
-      state.match.selected || "TB0010",
-      (block) => {
-        Object.assign(state.match, {
-          selected: block.id,
-          species: block.species,
-          chrom: block.chr,
-          published: true,
-        });
+      (state.strands.lastStudy === state.match.selected && state.strands.id) ||
+        state.match.selected ||
+        "TB0010",
+      (block, id) => {
+        if (block)
+          Object.assign(state.match, {
+            selected: block.id,
+            species: block.species,
+            chrom: block.chr,
+            published: true,
+          });
+        state.strands = { id, lastStudy: state.match.selected };
       },
+      mammalWindows,
     );
   }
   if (page === "atlas") drawAtlas();
@@ -729,6 +736,7 @@ async function start() {
     sightChapters,
     strandWindows,
     strandReferences,
+    mammalWindows,
   ] = await Promise.all(
     [
       "atlas",
@@ -740,10 +748,11 @@ async function start() {
       "sight-chapters",
       "strand-windows",
       "strand-references",
+      "species-windows",
     ].map(async (name) => {
       const catalog = await loadData(name);
       // One milestone per parsed catalog, followed by the first rendered view.
-      loader.progress((++loaded * 100) / 10);
+      loader.progress((++loaded * 100) / 11);
       return catalog;
     }),
   );

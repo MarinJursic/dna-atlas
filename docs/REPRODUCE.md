@@ -65,7 +65,7 @@ To rebuild the display geometry, run `python scripts/strand_model.py` in the res
 
 Run `node scripts/record-strands.mjs` with FFmpeg on PATH to capture the seven-second rotation and drag, its animated preview and the desktop, atomic, inspect and mobile screenshots. The public website serves the repository root from GitHub Pages. Use `npm start` for the same entry point locally.
 
-The public entry and full offline atlas count nine parsed catalogs plus the first rendered view. The compact offline viewer embeds its catalog in its script and completes the dial on its first draw. The percentage measures completed tasks. To reproduce the loading screenshot, run `npm run browser-test -- --capture-loader`. The test holds one catalog response, captures the dial, then releases that response and checks the reveal. It also checks a failed request, retry, keyboard focus and reduced motion.
+The public entry and full offline atlas count ten parsed catalogs plus the first rendered view. The compact offline viewer embeds its catalog in its script and completes the dial on its first draw. The percentage measures completed tasks. To reproduce the loading screenshot, run `npm run browser-test -- --capture-loader`. The test holds one catalog response, captures the dial, then releases that response and checks the reveal. It also checks a failed request, retry, keyboard focus and reduced motion.
 
 
 ### Reference letters in the viewer
@@ -74,6 +74,8 @@ Run `python3 scripts/reference_letters.py` to rebuild the display catalog. Its i
 
 The 9 December 2026 snapshot contains 582 distinct intervals and 35,453 aligned position comparisons. All calls were A, C, G or T. Of the comparisons, 624 had different bases, spread over 232 windows. These counts describe the selected atlas windows. Chromosome positions can overlap across species comparisons. The ranker never reads this catalog.
 
-The two physical helices run in their own assembly-forward order. Each rung shows that base and its complement. The letter rows, circular markers and difference count use the human reading direction, so a minus-strand partner uses the reverse complement. A non-ACGT call would be marked unresolved and excluded from the count. The ribbon seam marks one nucleotide step. Engravings distinguish one-ring and two-ring bases. Model shapes are schematic.
+The two physical helices run in their own assembly-forward order. Each rung shows that base and its complement. The letter rows, circular markers and difference count use the reading direction of the left reference, so a minus-strand partner uses the reverse complement. A non-ACGT call would be marked unresolved and excluded from the count. Engravings distinguish one-ring and two-ring bases. Model shapes are schematic.
 
 Run `python3 scripts/reference_letters.py --verify-samples` for an independent check against four versioned GenBank chromosome records. This uses one-based inclusive coordinates and compares all 121 calls at both ends of TB0010, at the chimpanzee end of TC0001 and at the gorilla end of TG0001. [NCBI EFetch conventions](https://www.ncbi.nlm.nih.gov/sites/books/NBK25499/) · [Human chromosome aliases](https://hgdownload.soe.ucsc.edu/goldenPath/hs1/bigZips/hs1.chromAlias.txt)
+
+Rebuild the separate six-species catalog with `python3 scripts/species_windows.py`. [Interval sources, reference checks and assemblies](SPECIES.md)
