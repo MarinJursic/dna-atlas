@@ -1,10 +1,10 @@
 # DNA Atlas
 
-![Atoms view of aligned human and bonobo DNA, shown side by side as two ball-and-stick helices.](outputs/Linked-strands-atoms.png)
+[![Four ball-and-stick DNA helices from human, zebrafish, chicken and common frog.](outputs/DNA-Atlas-thumbnail.webp)](outputs/DNA-Atlas-preview.mp4)
 
-Compare a short stretch of DNA in two to four species and see where the letters A, C, G and T match or differ. In the **Atoms** view above, each ball represents an atom and each stick a bond. Hover over an atom to see the DNA letter at the same aligned position in each species.
+Compare a short stretch of DNA in two to four species and see where the letters match or differ. The thumbnail shows the **Atoms** view for human, zebrafish, chicken and common frog.
 
-Choose **Atoms** in the species picker to try this view. [Open the atlas](https://dna-atlas.vercel.app/)
+[Watch the 8-second preview](outputs/DNA-Atlas-preview.mp4) · [Open the atlas](https://dna-atlas.vercel.app/)
 
 ## Compare up to four species
 
@@ -16,7 +16,7 @@ In the original mammal windows, cat and dog share **119 of 121 letters (98.3%)**
 
 In the opening window, **120 of 121 letters match**. Choose the **≠** button beside the picker. At human chromosome 4 position **46,900,004**, the letter is **T**. The aligned bonobo letter is **C**, read on the reverse strand of chromosome 3 at **80,937,731**.
 
-[![The human and bonobo helices turn, move together along the alignment and turn gray around two different bases.](outputs/Linked-strands.webp)](https://dna-atlas.vercel.app/)
+[![Four aligned strands rotate in Atoms, switch to Spiral, move together and highlight a position where their letters differ.](outputs/DNA-Atlas-preview.webp)](outputs/DNA-Atlas-preview.mp4)
 
 In **Spiral**, adenine and guanine have two fused rings. Cytosine and thymine have one. The letters come from the reference genomes. The shapes use the 1BNA DNA crystal structure. All viewer windows work offline.
 

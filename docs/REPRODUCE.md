@@ -29,6 +29,8 @@ npm run export
 
 Run `node scripts/share-assets.mjs` to rebuild the favicon, Apple touch icon, and link-preview image. The preview captures the live Spiral rendering with the controls hidden.
 
+Run `npm run export` followed by `node scripts/record-readme.mjs` to rebuild the README thumbnail, eight-second MP4 and inline loop. The recording uses the human, zebrafish, chicken and common frog comparison in the SOX2 vertebrate window. It rotates Atoms, switches to Spiral at the same position, drags the strands together and lands on a verified mismatch. The footage is silent and contains no visible text. The same FFMPEG and BROWSER_PATH options apply.
+
 Run `npm run browser-test -- --capture` to refresh the screenshots. Run `npm run showcase` with FFmpeg on PATH to capture the 12-second ribbon film, its optional English captions and the animated README preview. Set FFMPEG to choose an alternate FFmpeg executable with libx264 and libwebp_anim. Set BROWSER_PATH to select a Chromium binary for either command.
 
 The recording script opens the text-free focus view on region TB0010, human chromosome 4 and bonobo chromosome 3. It traces the selected ribbon, holds the other catalog lines still, then slows the viewer’s switch to the published orientation. It checks that both endpoint spans stay fixed while the strand reverses. The MP4 uses 30 frames per second and the preview uses 15. The visual interpolation represents block orientation.
