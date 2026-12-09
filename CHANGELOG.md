@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.0 · Linked alignment strip
+
+- Inspect the columns behind the 3D comparison, navigate them by keyboard and copy a link to a selected position. Explore a published PAX6 gap in a separate linear view.
+- Smaller atom spheres and stronger sugar-phosphate bonds make the double helix easier to follow.
+
 ## 2.14.0 · Fish, bird and frog
 
 - Added zebrafish, chicken and European common frog. Choose any two to four of the nine species in the PAX6 and SOX2 vertebrate windows.

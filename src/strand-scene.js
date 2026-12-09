@@ -160,7 +160,7 @@ function molecularGeometry(letters) {
         elementIndex[m.names[k][0]],
         partAt(j),
         partAt(k),
-        0.032,
+        m.atoms[j][3] < 3 && m.atoms[k][3] < 3 ? 0.025 : 0.015,
         halfOf(j),
         [m.names[j], m.names[k]],
       );
@@ -168,7 +168,9 @@ function molecularGeometry(letters) {
     for (let j = 0; j < points.length; j++) {
       if (code < 0 && m.atoms[j][3] >= 3) continue;
       const material = elementIndex[m.names[j][0]];
-      const radius = [0.082, 0.076, 0.073, 0.104][material];
+      // Keep space between neighboring atoms so the two covalent rails read
+      // clearly through the base pairs. Phosphates retain a larger landmark.
+      const radius = [0.047, 0.047, 0.043, 0.071][material];
       capsule(
         points[j],
         points[j],
@@ -206,7 +208,7 @@ function molecularGeometry(letters) {
           elementIndex[next.m.names[k][0]],
           partAt(j),
           next.m.atoms[k][3],
-          0.038,
+          0.030,
           side,
         );
       }

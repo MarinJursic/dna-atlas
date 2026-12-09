@@ -934,6 +934,54 @@ try {
   }
   await checkMultiSpecies(true);
   await checkVertebrates();
+  await page.goto(url);
+  await page.click("#strand-next-difference");
+  const strip = page.locator("#strand-alignment");
+  const stripColumns = page.getByRole("listbox", { name: "Aligned positions" });
+  const stripOffset = page.locator("#strand-offset");
+  const stripSelection = () => stripColumns.locator('[aria-selected="true"]');
+  assert.ok(await strip.isVisible());
+  assert.equal(await stripSelection().getAttribute("data-column"), "28");
+  assert.match(await stripSelection().getAttribute("aria-label"), /46,900,004.*80,937,731.*reverse strand/);
+  await audit();
+  const captureStrip = capture || process.argv.includes("--capture-alignment");
+  if (captureStrip)
+    await page.screenshot({path: path.join(root, "outputs/Linked-strands-alignment.png")});
+  await stripColumns.press("ArrowRight");
+  assert.equal(await stripOffset.inputValue(), "29");
+  await page.locator(".strand-object").first().press("ArrowUp");
+  assert.equal(await stripSelection().getAttribute("data-column"), "30");
+  await stripColumns.locator('[data-column="31"]').click();
+  assert.equal(await stripOffset.inputValue(), "31");
+  await page.click("#alignment-example");
+  assert.ok(await page.locator(".strand-stage").isHidden());
+  assert.equal(await stripColumns.getByRole("option").count(), 41);
+  assert.match(await stripSelection().getAttribute("aria-label"), /31,801,792.*Common frog, gap/);
+  assert.equal(await page.locator("#alignment-rows > div").last().innerText(), "Common frog\nGap");
+  await stripColumns.press("ArrowLeft");
+  assert.match(await stripSelection().getAttribute("aria-label"), /31,297,939, reverse strand/);
+  await stripColumns.press("ArrowRight");
+  await page.setViewportSize({width: 390, height: 844});
+  assert.ok(await strip.evaluate(node => node.getBoundingClientRect().right <= innerWidth));
+  await audit();
+  if (captureStrip)
+    await page.screenshot({path: path.join(root, "outputs/Linked-strands-alignment-mobile.png")});
+  await page.click("#alignment-example");
+  assert.ok(await page.locator(".strand-stage").isVisible());
+  assert.equal(await stripSelection().getAttribute("data-column"), "31");
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], {origin: url});
+  await page.click("#alignment-copy");
+  await page.getByRole("button", {name: "Copied"}).waitFor();
+  const link = new URL(await page.evaluate(() => navigator.clipboard.readText()));
+  assert.equal(link.hostname, "dna-atlas.vercel.app");
+  assert.equal(link.searchParams.get("column"), "32");
+  await stripColumns.press("Escape");
+  assert.ok(await strip.isHidden());
+  await page.goto(url + link.search);
+  await stripColumns.waitFor();
+  assert.equal(await stripOffset.inputValue(), "31");
+  assert.equal(await stripSelection().getAttribute("data-column"), "31");
+  await page.setViewportSize({width: 1440, height: 900});
   await page.goto(researchAtlas);
   await page.locator(".fiber.active").waitFor();
   await page.selectOption("#match-query", "TB0010");
@@ -1244,6 +1292,10 @@ try {
   await checkStrands();
   await checkMultiSpecies(false);
   await checkVertebrates();
+  await page.goto(pathToFileURL(path.join(root, "outputs/Linked-DNA-strands.html")).href + "?alignment=gap&column=15");
+  await stripColumns.waitFor();
+  assert.equal(await stripColumns.getByRole("option").count(), 41);
+  assert.match(await stripSelection().getAttribute("aria-label"), /Common frog, gap/);
   assert.ok(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

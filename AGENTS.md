@@ -26,3 +26,5 @@ Keep the first-load percentage tied to completed work. Both offline exports reus
 Use Manrope and Sora in the strand viewer. Preserve continuous backbones, the element palette in Atoms, per-window identity, and the nine illustrated species choices. The two Ensembl mammal windows rebuild with python3 scripts/species_windows.py. Rebuild the two nine-species windows with python3 scripts/vertebrate_windows.py and the range-reader setup in docs/SPECIES.md. Keep attribution with their species art.
 
 Keep Spiral’s base and sugar rings tied to the named atoms in the 1BNA motifs. Picking must respect occlusion and isolate the visible feature and its aligned counterpart in color on both WebGL and Canvas. Preserve both aligned addresses during inspection.
+
+The linked strip uses the same columns as the helices. Rebuild the PAX6 gap example with the vertebrate catalog. Keep gaps distinct from unresolved letters, leave their genomic addresses empty, and keep the gapped example in its linear view. Shared links restore a catalog window, species and column.

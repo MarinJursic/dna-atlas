@@ -50,6 +50,7 @@ try {
   await page.addStyleTag({ content: `
     .strand-dock { opacity: 0 !important }
     .strand-info, .strand-identities, .strand-tags { visibility: hidden !important }
+    .strand-alignment { display: none !important }
     .strand-stage::after { display: none !important }
   ` });
   assert.deepEqual(

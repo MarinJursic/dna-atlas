@@ -10,6 +10,8 @@ Compare a short stretch of DNA in two to four species and see where the letters 
 
 Open the species picker and choose **2**, **3**, or **4**. Drag up or down on any strand to move them all through the same published alignment. Drag sideways to rotate. Hover or tap a base to see the aligned letters and chromosome addresses together. **≠** jumps to a position where at least one of the selected species differs. [See four species side by side](outputs/Linked-strands-four.png)
 
+**≠** also opens the alignment strip. Select a column to move the helices there, or drag a helix and watch the strip follow. Use **Copy link** to share the exact position. In **PAX6 gaps**, a dash marks a position where the published alignment has no base in that row. [See the frog gap](https://dna-atlas.vercel.app/?alignment=gap&column=15)
+
 Choose any two to four of the nine species in the 121-position **PAX6 (vertebrates)** and **SOX2 (vertebrates)** windows. Try human, zebrafish, chicken and common frog on human chromosome 3. All four share the same letter at **87 of 121 positions** in that SOX2 stretch. The two-species view also offers 293 human–ape windows. [Windows, assemblies and sources](docs/SPECIES.md)
 
 In the original mammal windows, cat and dog share **119 of 121 letters (98.3%)** in **PAX6** and **121 of 121 (100%)** in **SOX2**. Each percentage describes the selected stretch.

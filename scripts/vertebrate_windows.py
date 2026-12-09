@@ -1,4 +1,4 @@
-"""Verify two 121-position display windows against public vertebrate references."""
+"""Verify the display windows and PAX6 gap example against public references."""
 
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha256
@@ -34,6 +34,9 @@ CHROMOSOMES = {
 }
 # Lowest included GRCh38 position, zero-based.
 WINDOWS = {"PAX6": ("11", 31801584), "SOX2": ("3", 181712519)}
+GAP_SPECIES = ("human", "zebrafish", "chicken", "frog")
+GAP_START = 31801779
+GAP_WIDTH = 39
 CAT_SPECIES = {"human": "homo_sapiens", "cat": "felis_catus"}
 COMPLEMENT = str.maketrans("ACGT", "TGCA")
 
@@ -59,9 +62,10 @@ def read_blocks(name, chrom, start):
     return json.loads(dest.read_bytes())
 
 
-def crop_block(block, chrom, start):
+def crop_block(block, chrom, start, width=WIDTH, species_keys=ASSEMBLIES, gaps=False):
     rows = {}
-    for species, assembly in ASSEMBLIES.items():
+    for species in species_keys:
+        assembly = ASSEMBLIES[species]
         matches = [r for r in block["rows"] if r[1].startswith(assembly + ".")]
         if len(matches) != 1:
             return None
@@ -78,29 +82,33 @@ def crop_block(block, chrom, start):
     human_columns = [i for i, base in enumerate(human) if base != "-"]
     verify(len(human_columns) == block["end"] - block["start"], "The human MAF span and row differ")
     offset = start - human_start
-    columns = range(human_columns[offset], human_columns[offset + WIDTH - 1] + 1)
+    columns = range(human_columns[offset], human_columns[offset + width - 1] + 1)
     # Other species in the source can contribute insertions that are gaps in all
     # eight selected rows. Only those uninformative columns can be discarded.
     columns = [i for i in columns if any(row[-1][i] != "-" for row in rows.values())]
-    if len(columns) != WIDTH or any(row[-1][i] not in "ACGT" for row in rows.values() for i in columns):
+    alphabet = "ACGT-" if gaps else "ACGT"
+    if (not gaps and len(columns) != width) or any(row[-1][i] not in alphabet for row in rows.values() for i in columns):
         return None
 
     result = {}
     for species, (acc, row_start, total, strand, aligned) in rows.items():
         first = row_start + len(aligned[: columns[0]].replace("-", ""))
         sequence = "".join(aligned[i] for i in columns)
+        calls = sequence.replace("-", "")
         if strand == "-":
-            first = total - first - WIDTH
-            sequence = sequence.translate(COMPLEMENT)[::-1]
+            first = total - first - len(calls)
+            calls = calls.translate(COMPLEMENT)[::-1]
         assembly = ASSEMBLIES[species]
         result[species] = dict(
             chrom=chrom if species == "human" else CHROMOSOMES[acc],
             accession=acc,
             start=first,
             strand=1 if strand == "+" else -1,
-            bases=sequence,
+            bases=calls,
             assembly="GRCh38" if species == "human" else assembly,
         )
+        if gaps:
+            result[species]["aligned"] = sequence
     return result
 
 
@@ -133,27 +141,41 @@ def add_cat(rows, chrom, start):
     return API + route
 
 
-def build(name, chrom, start):
+def verified_rows(name, chrom, start, blocks, width=WIDTH, species_keys=ASSEMBLIES, gaps=False):
     matches = [
-        crop_block(block, chrom, start)
-        for block in read_blocks(name, chrom, start)
-        if block["start"] <= start and block["end"] >= start + WIDTH
+        crop_block(block, chrom, start, width, species_keys, gaps)
+        for block in blocks
+        if block["start"] <= start and block["end"] >= start + width
     ]
     matches = [rows for rows in matches if rows is not None]
-    verify(len(matches) == 1, f"{name}: expected one Cactus block with all eight rows, found {len(matches)}")
+    verify(len(matches) == 1, f"{name}: expected one Cactus block covering the selected rows, found {len(matches)}")
     rows = matches[0]
 
     def check_reference(item):
         species, row = item
         reference = read_interval((ASSEMBLIES[species], row["accession"], row["start"]))
-        verify(row["bases"] == reference, f"{name}: {species} forward reference letters differ")
+        verify(reference.startswith(row["bases"]), f"{name}: {species} forward reference letters differ")
 
     with ThreadPoolExecutor(max_workers=3) as pool:
         list(pool.map(check_reference, rows.items()))
+    return rows
+
+
+def build(name, chrom, start):
+    rows = verified_rows(name, chrom, start, read_blocks(name, chrom, start))
     source = add_cat(rows, chrom, start)
     return dict(
         id=f"{name}-vertebrates", name=f"{name} (vertebrates)", catSource=source, rows=rows
     )
+
+
+def build_gap_example():
+    # The previously fetched indexed PAX6 block also covers this nearby slice.
+    blocks = read_blocks("PAX6", *WINDOWS["PAX6"])
+    rows = verified_rows("PAX6 gaps", "11", GAP_START, blocks, GAP_WIDTH, GAP_SPECIES, gaps=True)
+    columns = list(zip(*(row["aligned"] for row in rows.values())))
+    verify(len(columns) == 41 and sum("-" in col for col in columns) == 10, "Unexpected PAX6 gap snapshot")
+    return dict(name="PAX6 gaps", rows=rows)
 
 
 def main():
@@ -164,13 +186,15 @@ def main():
         source=TRACK,
         reference=ENDPOINT,
         loci=[build(name, *position) for name, position in WINDOWS.items()],
+        gapExample=build_gap_example(),
     )
     payload = (json.dumps(catalog, separators=(",", ":"), ensure_ascii=False) + "\n").encode()
     destination = DATA / "vertebrate-windows.json"
     if destination.exists():
         verify(destination.read_bytes() == payload, "An upstream result changed. Review the alignments before replacing the catalog.")
     destination.write_bytes(payload)
-    print(f"{len(WINDOWS)} windows × {len(ASSEMBLIES) + 1} references verified. SHA-256 {sha256(payload).hexdigest()}")
+    print(f"{len(WINDOWS)} windows × {len(ASSEMBLIES) + 1} references and the four PAX6 gap rows verified.")
+    print(f"SHA-256 {sha256(payload).hexdigest()}")
 
 
 if __name__ == "__main__":

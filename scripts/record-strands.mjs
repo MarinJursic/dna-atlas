@@ -87,7 +87,7 @@ try {
   // Hide only the interface during capture. Record the normal drag handlers and mesh.
   const filmStyle = await page.addStyleTag({
     content:
-      ".strand-dock { opacity: 0 !important } .strand-info,.strand-identities,.strand-tags { visibility: hidden }",
+      ".strand-dock { opacity: 0 !important } .strand-info,.strand-identities,.strand-tags { visibility: hidden } .strand-alignment { display: none !important }",
   });
   const fps = 24,
     seconds = 7;

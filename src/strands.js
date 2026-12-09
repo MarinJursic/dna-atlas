@@ -6,6 +6,7 @@ import {
 } from "./reference.js";
 import { makeStrandScene, sceneColors, elementColors } from "./strand-scene.js";
 import { strandNames, strandCatalog } from "./species.js";
+import { mountAlignmentStrip } from "./alignment-strip.js";
 const speciesArt = (key) =>
   `<img class="species-art" src="src/species/${key}.svg" alt="" draggable="false">`;
 const printBp = new Intl.NumberFormat("en-US");
@@ -53,9 +54,28 @@ export function mountStrands(
 ) {
   const options = strandCatalog(windows, references, records, ...catalogs);
   const byID = new Map(options.map((b) => [b.id, b]));
+  const gap = catalogs.find((catalog) => catalog.gapExample)?.gapExample;
+  const example = gap && {
+    name: gap.name,
+    rows: Object.entries(gap.rows).map(([key, row]) => ({
+      ...row, name: strandNames[key], reverse: row.strand < 0, bases: row.aligned,
+    })),
+  };
+  const link = document.body.dataset.edition === "research"
+    ? new URLSearchParams()
+    : new URLSearchParams(location.search);
+  const linkedRecord = byID.get(link.get("region"));
+  const linkedSpecies = (link.get("species") || "").split(",");
+  const linkedPosition = Number(link.get("column")) - 1;
+  const validLink = link.get("alignment") === "linked" && linkedRecord &&
+    linkedSpecies.length >= 2 && linkedSpecies.length <= 4 &&
+    new Set(linkedSpecies).size === linkedSpecies.length &&
+    linkedSpecies[0] === linkedRecord.left && linkedSpecies[1] === linkedRecord.species &&
+    linkedSpecies.slice(2).every((key) => byID.has(`${linkedRecord.locus}-${linkedRecord.left}-${key}`)) &&
+    Number.isInteger(linkedPosition) && linkedPosition >= 0 && linkedPosition < windows.width;
   let editing = null;
-  let record = options.find((b) => b.id === initial) || byID.get("TB0010");
-  let selected = initialSelection ?? [record.left, record.species];
+  let record = (validLink && linkedRecord) || byID.get(initial) || byID.get("TB0010");
+  let selected = validLink ? linkedSpecies : (initialSelection ?? [record.left, record.species]);
   const limit = windows.width - 1;
   let offset = limit / 2,
     angle = 0.25,
@@ -80,8 +100,9 @@ export function mountStrands(
     </div>
    </div>
    <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
-    <button type="button" class="difference-button" id="strand-next-difference" aria-label="Next difference" title="Next difference">${differenceIcon}</button></div>
+    <button type="button" class="difference-button" id="strand-next-difference" aria-label="Next difference" aria-controls="strand-alignment" aria-expanded="false" title="Next difference">${differenceIcon}</button></div>
    </div>
+   <section id="strand-alignment" class="strand-alignment" aria-labelledby="alignment-heading" hidden></section>
    <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Compare species</h2><fieldset id="strand-size"><legend class="sr">Number of species</legend><div class="strand-switch">${[2, 3, 4].map((size) => choice("strand-size", size, size, size === 2, `Compare ${size} species`)).join("")}</div></fieldset><button class="strand-close" aria-label="Close selection">×</button></div>
     <div class="species-pair">${renderSlots((id, side) => `<button type="button" id="${id}" class="species-slot" aria-expanded="false" aria-controls="species-gallery"><span class="species-slot-icon"></span><span class="species-slot-name"></span>${chevronIcon}</button>${side === 0 ? '<button type="button" id="strand-swap" aria-label="Swap species">⇄</button>' : ""}`)}</div>
     <fieldset id="species-gallery" class="species-gallery" hidden><legend id="species-prompt" class="sr"></legend><div>${Object.entries(
@@ -102,7 +123,7 @@ export function mountStrands(
       return `<div><span${key ? ` id="${key}-name"` : ""}></span><output${key ? ` id="${key}-bp"` : ""}></output></div>`;
     })}</div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div></details></div>
-    <div class="strand-menu-foot"><button type="button" id="strand-done">View strands</button></div>
+    <div class="strand-menu-foot"><button type="button" id="strand-picker-alignment">Alignment strip</button><button type="button" id="strand-done">View strands</button></div>
    </dialog></section>`;
   const el = (s) => view.querySelector(s),
     stage = el(".strand-stage"),
@@ -117,6 +138,39 @@ export function mountStrands(
   const locations = [...view.querySelectorAll(".strand-location")];
   const readouts = [...view.querySelector(".strand-readouts").children];
   const scene = makeStrandScene(stage, windows.width, record.bases);
+  const room = el(".strand-room");
+  const panel = el("#strand-alignment");
+  const difference = el("#strand-next-difference");
+  let stripTrigger = el("#strand-open");
+  const alignment = mountAlignmentStrip(panel, {
+    example,
+    seek(index) {
+      offset = index;
+      pin = { side: 0, index };
+      pointer = hover = null;
+      paint();
+    },
+    close() {
+      alignment.close();
+      (stripTrigger.hidden ? el("#strand-open") : stripTrigger).focus({ preventScroll: true });
+      paint();
+    },
+    changeMode(mode) {
+      room.dataset.alignment = mode;
+      difference.setAttribute("aria-expanded", String(mode === "linked"));
+    },
+    share(mode, index) {
+      const url = new URL("https://dna-atlas.vercel.app/");
+      url.searchParams.set("alignment", mode === "gap" ? "gap" : "linked");
+      url.searchParams.set("column", index + 1);
+      if (mode === "linked") {
+        url.searchParams.set("region", record.id);
+        url.searchParams.set("species", selected.join(","));
+        if (stage.dataset.representation === "atoms") url.searchParams.set("view", "atoms");
+      }
+      return url.href;
+    },
+  });
   let rows, aligned, reverse, differences;
   const letterNames = {
     A: "Adenine",
@@ -158,6 +212,7 @@ export function mountStrands(
   function showInfo() {
     const probe = getInfo(),
       card = el("#strand-info");
+    alignment.sync(probe?.index ?? Math.round(offset));
     const cardWasHidden = card.hidden;
     if (cardWasHidden !== !probe) {
       card.hidden = !probe;
@@ -239,7 +294,10 @@ export function mountStrands(
     const inset = 12,
       gap = 14;
     const minY = 62,
-      maxY = Math.max(minY, h - card.offsetHeight - 98);
+      bottom = room.dataset.alignment === "linked" && panel.offsetHeight
+        ? h - panel.offsetTop + 8
+        : 98,
+      maxY = Math.max(minY, h - card.offsetHeight - bottom);
     const maxX = w - card.offsetWidth - inset;
     const onRight = x >= w / 2;
     const outward = onRight ? x + gap : x - gap - card.offsetWidth;
@@ -467,7 +525,6 @@ export function mountStrands(
     );
     el("#difference-track").toggleAttribute("hidden", !differences.length);
 
-    const room = el(".strand-room");
     room.dataset.size = keys.length;
     room.classList.toggle("strand-multi", multi);
     el(`#strand-size input[value="${keys.length}"]`).checked = true;
@@ -545,6 +602,11 @@ export function mountStrands(
         ? "Opposite directions"
         : "Same direction";
 
+    alignment.setWindow({
+      label: `${b.label} · ${b.assembly} · Chr ${b.chr}`,
+      index: Math.round(offset),
+      rows: rows.map((row, i) => ({ ...row, name: nameAt(i), bases: aligned[i] })),
+    });
     if (update) onSelect?.(records[b.source], b.id, keys);
     paint();
     if (update && !motion.matches) {
@@ -664,6 +726,7 @@ export function mountStrands(
     }
   };
   el("#strand-open").onclick = () => {
+    if (room.dataset.alignment === "gap") alignment.close();
     hover = null;
     pointer = null;
     paint();
@@ -671,6 +734,13 @@ export function mountStrands(
   };
   for (const name of [".strand-close", "#strand-done"])
     el(name).onclick = () => dialog.close();
+  el("#strand-picker-alignment").onclick = () => {
+    dialog.close();
+    stripTrigger = el("#strand-open");
+    alignment.open();
+    alignment.focus();
+    paint();
+  };
   dialog.onclick = (e) => {
     if (e.target === dialog) {
       const b = dialog.getBoundingClientRect();
@@ -691,6 +761,10 @@ export function mountStrands(
       pin = { side: 0, index: offset };
       pointer = hover = null;
       if (dialog.open) dialog.close();
+      if (panel.hidden || room.dataset.alignment === "gap") {
+        stripTrigger = button === difference ? difference : el("#strand-open");
+        alignment.open();
+      }
       paint();
     };
   slider.oninput = () => {
@@ -831,7 +905,19 @@ export function mountStrands(
   stage.onpointerup = finish;
   stage.onpointercancel = finish;
   stage.onlostpointercapture = finish;
-  choose(record, limit / 2, selected, false);
+  choose(record, validLink ? linkedPosition : limit / 2, selected, false);
+  if (validLink && link.get("view") === "atoms") {
+    el('input[name="representation"][value="atoms"]').checked = true;
+    scene.setMode("atoms");
+    showKey("atoms");
+  }
+  if (validLink) {
+    pin = { side: 0, index: linkedPosition };
+    alignment.open();
+    paint();
+  } else if (example && link.get("alignment") === "gap") {
+    alignment.open("gap", linkedPosition);
+  }
   syncMotion();
   const observe = new ResizeObserver(paint);
   observe.observe(stage);

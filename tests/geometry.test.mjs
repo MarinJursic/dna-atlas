@@ -117,3 +117,22 @@ test("each multi-species pairing preserves the same reference columns in either 
     }
   }
 });
+
+test("gap columns keep their place without inventing forward or reverse genomic coordinates", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const { alignmentPositions, alignmentStatus } = await import("../src/alignment-strip.js");
+  const { gapExample } = JSON.parse(
+    await readFile(new URL("../data/vertebrate-windows.json", import.meta.url)),
+  );
+  const { human, frog } = gapExample.rows;
+  const h = alignmentPositions(human.aligned, human.start, false);
+  const f = alignmentPositions(frog.aligned, frog.start, true);
+  assert.equal(h.length, 41);
+  const column = h.indexOf(31801792);
+  assert.deepEqual(f.slice(column - 1, column + 2), [31297939, null, 31297938]);
+  assert.equal(h.filter((position) => position === null).length, 2);
+  assert.equal(alignmentStatus([human.aligned[column], frog.aligned[column]]), "Alignment gap");
+  assert.equal(alignmentStatus(["C", "T"]), "Different bases");
+  assert.equal(alignmentStatus(["N", "C"]), "Unresolved base");
+  assert.deepEqual(alignmentPositions("N-A", 12, false), [13, null, 14]);
+});

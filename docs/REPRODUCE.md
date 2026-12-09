@@ -33,6 +33,8 @@ Run `npm run export` followed by `node scripts/record-readme.mjs` to rebuild the
 
 Run `npm run browser-test -- --capture` to refresh the screenshots. Run `npm run showcase` with FFmpeg on PATH to capture the 12-second ribbon film, its optional English captions and the animated README preview. Set FFMPEG to choose an alternate FFmpeg executable with libx264 and libwebp_anim. Set BROWSER_PATH to select a Chromium binary for either command.
 
+Run `npm run browser-test -- --capture-alignment` for the desktop alignment strip and mobile gap example. The test checks keyboard selection, movement in both directions between the strip and viewer, link restoration and opening the gap example offline.
+
 The recording script opens the text-free focus view on region TB0010, human chromosome 4 and bonobo chromosome 3. It traces the selected ribbon, holds the other catalog lines still, then slows the viewer’s switch to the published orientation. It checks that both endpoint spans stay fixed while the strand reverses. The MP4 uses 30 frames per second and the preview uses 15. The visual interpolation represents block orientation.
 
 ## Where the measurements live
