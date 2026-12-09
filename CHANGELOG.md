@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.11.1 · Comparative Chromosome Atlas
+
+- Renamed the repository and live site to reflect the six-species viewer. Updated the offline viewer links and the Orion case study.
+
 ## 2.11.0 · Linked inspection
 
 - Hover or tap to color the picked feature and the feature at the aligned position. Both DNA letters stay visible, and the card opens beside the inspection point.
@@ -89,4 +93,4 @@
 
 ## 1.0.0 · 2026-12-08
 
-Initial atlas with linked tracks, three chromosome windows, the six-feature historical ranker and a standalone offline edition. [Original revision](https://github.com/MarinJursic/human-ape-chromosome-atlas/commit/2ff9fdc154f167d8d0fa6f7f7522615c4aed75f0)
+Initial atlas with linked tracks, three chromosome windows, the six-feature historical ranker and a standalone offline edition. [Original revision](https://github.com/MarinJursic/comparative-chromosome-atlas/commit/2ff9fdc154f167d8d0fa6f7f7522615c4aed75f0)

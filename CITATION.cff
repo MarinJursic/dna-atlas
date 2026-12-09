@@ -5,12 +5,12 @@ type: software
 authors:
   - family-names: Jursic
     given-names: Marin
-version: 2.11.0
+version: 2.11.1
 date-released: 2026-12-09
-repository-code: "https://github.com/MarinJursic/human-ape-chromosome-atlas"
+repository-code: "https://github.com/MarinJursic/comparative-chromosome-atlas"
 keywords:
   - comparative genomics
   - metric learning
   - bipartite matching
   - scientific visualization
-abstract: "An interactive atlas and reproducible benchmark for recovering published human–ape interval correspondences from independent coordinate catalogs."
+abstract: "An interactive atlas of aligned DNA across six species, with a reproducible benchmark for recovering published human–ape interval correspondences from coordinate catalogs."

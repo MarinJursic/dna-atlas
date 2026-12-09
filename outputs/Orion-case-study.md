@@ -1,26 +1,34 @@
-# Human–Ape Chromosome Atlas
+# Comparative Chromosome Atlas
 
-Which ape region matches a selected human chromosome region? Each side of the circle is a coordinate scale. The ribbons show the model’s choices. Switching to the published pairings reveals where they agree, where they differ and where an interval runs in reverse.
+**Independent study · Interactive data visualization**
 
-[![A human-to-bonobo ribbon twisting between two fixed regions](Atlas-preview.webp)](Atlas-showcase.mp4)
+Pick two species, drag through a short stretch of DNA, and see where their letters match or differ. The atlas turns published genome alignments into a browser-based comparison you can explore one base at a time.
 
-## What can a match tell us?
+[![Two DNA helices turn, move together along an alignment and highlight the selected pair of bases.](Linked-strands.webp)](https://marinjursic.github.io/comparative-chromosome-atlas/)
 
-A gene on human chromosome 1 helps the eye regain sensitivity in dim light. The model found the published bonobo region containing the corresponding stretch. A 42-second film moves from a human eye to the two chromosome maps. [Watch the narrated example](Sight-explainer.mp4) · [See the illustrated plate](Sight-explained.png) · [Sources](../docs/SIGHT.md)
+[Open the live atlas](https://marinjursic.github.io/comparative-chromosome-atlas/) · [Watch the seven-second demo in 4K](https://github.com/MarinJursic/comparative-chromosome-atlas/releases/latest/download/Linked-strands.mp4)
 
-## Why compare against length?
+## Follow one difference
 
-The first model found 79 of 106 published partners on two held-out chromosomes. Matching by exact length found 90. That result set the question for the next experiment. Would order and neighboring regions help when both methods already knew the lengths?
+In the opening example, 120 of 121 letters match. Select **Next difference** to find a **T** in the human reference and a **C** at the aligned position in the bonobo reference. Both bases light up, and the card beside them shows their chromosome positions.
 
-## What changed?
+![The selected human and bonobo positions show T and C beside their chromosome coordinates.](Linked-strands-inspect.png)
 
-The new model learned from 129 region pairs on four human chromosomes. It scored every candidate in each test group, then assigned each target to one human region. The test used eight fresh human chromosomes and included a separate bonobo alignment.
+## From a whole region to a single letter
 
-| First-choice matches | Model | Length alone |
+The chromosome map shows where two regions correspond and when one runs in reverse. The linked helices let you inspect the same kind of correspondence at the level of individual bases. Vertical dragging moves through the alignment. Sideways dragging rotates the model. The species picker uses silhouettes to make the six references easy to find, and the Atoms view lets you look closer.
+
+![The compact strand viewer shows the two species, their helices and the picker.](Linked-strands-mobile.png)
+
+## How we checked the matching model
+
+A separate experiment used coordinates to rank candidate chromosome regions already supplied by an alignment. It compared a learned model with matching by length, on eight held-out human chromosomes.
+
+| Test group | Correct first choice, model | By length |
 | --- | ---: | ---: |
 | Bonobo | 89 / 91 | 83 / 91 |
 | Chimpanzee and gorilla | 180 / 202 | 171 / 202 |
 
-The two bonobo misses were one swap on human chromosome 10. The length rule got both right. Across chromosomes the average bonobo gain was 6.16 percentage points, with p = 0.25. The small sample limits how far that result can be generalized.
+The bonobo model swapped two regions on chromosome 10 that the length rule got right. Across the eight chromosomes, the average bonobo gain was 6.16 percentage points (paired sign-flip p = 0.25). The small sample limits how far the result can be generalized. [Methods and error analysis](../docs/STUDY.md)
 
-[Explore the atlas](Comparative-Chromosome-Atlas.html) · [Watch the film](Atlas-showcase.mp4) · [Study methods](../docs/STUDY.md) · [Published alignments](https://cglgenomics.ucsc.edu/february-2024-t2t-apes/)
+[Source code](https://github.com/MarinJursic/comparative-chromosome-atlas) · [Data and visual credits](../docs/ATTRIBUTION.md)
