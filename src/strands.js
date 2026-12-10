@@ -107,9 +107,8 @@ export function mountStrands(
       })}<p id="strand-reading"></p>
     </div>
    </div>
-   <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
+   <div class="strand-dock"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
     <button type="button" id="strand-alignment-toggle" aria-controls="strand-alignment" aria-expanded="false">${alignmentIcon}<span>Alignment</span></button>
-    <button type="button" class="difference-button" id="strand-next-difference" aria-label="Next difference" aria-controls="strand-alignment" aria-expanded="false" title="Next difference">${differenceIcon}</button></div>
    </div>
    <section id="strand-alignment" class="strand-alignment" aria-labelledby="alignment-heading" aria-describedby="alignment-locus" hidden></section>
    <dialog id="strand-picker" aria-labelledby="strand-menu-title"><div class="strand-dialog-head"><h2 id="strand-menu-title">Compare species</h2><fieldset id="strand-size"><legend class="sr">Number of species</legend><div class="strand-switch">${[2, 3, 4].map((size) => choice("strand-size", size, size, size === 2, `Compare ${size} species`)).join("")}</div></fieldset><button class="strand-close" aria-label="Close selection">×</button></div>
@@ -140,8 +139,7 @@ export function mountStrands(
     slider = el("#strand-offset"),
     gallery = el("#species-gallery"),
     speciesButtons = [...view.querySelectorAll(".species-slot")],
-    animalButtons = [...gallery.querySelectorAll("[data-animal]")],
-    differenceButtons = [...view.querySelectorAll(".difference-button")];
+    animalButtons = [...gallery.querySelectorAll("[data-animal]")];
   const targets = Array.from(view.querySelectorAll(".strand-object"));
   const identities = [...view.querySelectorAll(".strand-identity")];
   const locations = [...view.querySelectorAll(".strand-location")];
@@ -149,9 +147,8 @@ export function mountStrands(
   const scene = makeStrandScene(stage, windows.width, record.bases);
   const room = el(".strand-room");
   const panel = el("#strand-alignment");
-  const difference = el("#strand-next-difference");
+  const difference = el("#strand-picker-difference");
   const alignmentToggle = el("#strand-alignment-toggle");
-  let stripTrigger = alignmentToggle;
   const alignment = mountAlignmentStrip(panel, {
     example,
     seek(index) {
@@ -162,12 +159,10 @@ export function mountStrands(
     },
     close() {
       alignment.close();
-      (stripTrigger.hidden ? alignmentToggle : stripTrigger).focus({ preventScroll: true });
+      alignmentToggle.focus({ preventScroll: true });
       paint();
     },
     changeMode(mode) {
-      room.dataset.alignment = mode;
-      difference.setAttribute("aria-expanded", String(mode === "linked"));
       alignmentToggle.setAttribute("aria-expanded", String(Boolean(mode)));
       if (mode === "gap" && (pin || hover)) {
         pin = hover = pointer = null;
@@ -184,9 +179,8 @@ export function mountStrands(
       return url.href;
     },
   });
-  function openAlignment(trigger = alignmentToggle, mode, column) {
+  function openAlignment(mode, column) {
     if (dialog.open) dialog.close();
-    stripTrigger = trigger;
     alignment.open(mode, column);
   }
   let rows, aligned, reverse, differences;
@@ -620,8 +614,7 @@ export function mountStrands(
       if (match === "Different bases") differences.push(i);
     }
 
-    for (const button of differenceButtons)
-      button.hidden = differences.length === 0;
+    difference.hidden = differences.length === 0;
     el("#difference-marks").setAttribute(
       "d",
       differences.map((i) => `M${i + 0.5} 1v8`).join(" "),
@@ -860,19 +853,15 @@ export function mountStrands(
         dialog.close();
     }
   };
-  for (const button of differenceButtons)
-    button.onclick = () => {
-      if (!differences.length) return;
-      offset =
-        differences.find((i) => i > Math.round(offset)) ?? differences[0];
-      pin = { side: 0, index: offset };
-      pointer = hover = null;
-      if (panel.hidden || room.dataset.alignment === "gap") {
-        openAlignment(button === difference ? difference : alignmentToggle);
-        if (button !== difference) alignment.focus();
-      }
-      paint();
-    };
+  difference.onclick = () => {
+    if (!differences.length) return;
+    offset = differences.find((i) => i > Math.round(offset)) ?? differences[0];
+    pin = { side: 0, index: offset };
+    pointer = hover = null;
+    openAlignment();
+    alignment.focus();
+    paint();
+  };
   slider.oninput = () => {
     offset = Number(slider.value);
     pin = hover = null;
@@ -1022,7 +1011,7 @@ export function mountStrands(
     openAlignment();
     paint();
   } else if (validGap) {
-    openAlignment(alignmentToggle, "gap", linkedPosition);
+    openAlignment("gap", linkedPosition);
     paint();
   }
   syncMotion();

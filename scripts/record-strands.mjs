@@ -150,7 +150,8 @@ try {
         );
     } else if (f === 2 * gestureFrames) {
       await page.mouse.up();
-      await page.locator("#strand-next-difference").click();
+      await page.click("#strand-open");
+      await page.click("#strand-picker-difference");
       assert.equal(
         await page.locator("#strand-agreement").textContent(),
         "Different bases",

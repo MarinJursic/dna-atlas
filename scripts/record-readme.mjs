@@ -107,7 +107,8 @@ try {
       assert.ok(Number(await position.inputValue()) < Number(initialPosition));
       await page.mouse.move(0, 0);
     } else if (frame === focusAt) {
-      await page.locator("#strand-next-difference").click();
+      await picker.click();
+      await page.locator("#strand-picker-difference").click();
       await page.mouse.move(0, 0);
       assert.equal(await page.locator("#strand-agreement").textContent(), "Different bases");
       assert.equal(await page.locator(".strand-location:not([hidden]) .current").count(), 4);

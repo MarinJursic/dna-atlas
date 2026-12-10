@@ -154,11 +154,13 @@ body[data-page="strands"],
   color: #80462e;
 }
 .strand-dock {
+  display: flex;
+  align-items: center;
   position: absolute;
   bottom: max(24px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(414px, calc(100% - 24px));
+  width: min(362px, calc(100% - 24px));
   border: 0;
   border-radius: 40px;
   overflow: hidden;
@@ -166,10 +168,6 @@ body[data-page="strands"],
   box-shadow:
     0 6px 30px rgb(15 23 42 / 8%),
     0 1px 3px rgb(15 23 42 / 7%);
-}
-.strand-dock-main {
-  display: flex;
-  align-items: center;
 }
 .strand-key {
   padding: 0 2px 6px;
@@ -229,7 +227,7 @@ body[data-page="strands"],
   flex: none;
   gap: 5px;
   min-height: 44px;
-  margin-right: 6px;
+  margin-right: 8px;
   padding: 0 10px;
   border: 0;
   border-radius: 24px;
@@ -765,9 +763,6 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 .difference-button[hidden],
 #difference-track[hidden] {
   display: none;
-}
-#strand-next-difference {
-  margin-right: 7px;
 }
 #difference-track {
   width: 100%;

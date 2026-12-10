@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.15.4 · Simpler viewer controls
+
+- The bottom controls show the species picker and Alignment. The next-difference shortcut is inside the picker.
+
 ## 2.15.3 · PAX6 view and panel switching
 
 - The helices stay visible while the PAX6 gap example is open.

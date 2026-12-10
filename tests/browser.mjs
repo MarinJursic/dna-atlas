@@ -44,6 +44,14 @@ try {
   await page.goto(url);
   await page.locator("#strand-open").waitFor();
   await page.evaluate(() => document.fonts.ready);
+  assert.deepEqual(
+    await page.locator(".strand-dock button").evaluateAll((buttons) => buttons.map((button) => button.id)),
+    ["strand-open", "strand-alignment-toggle"],
+  );
+  async function jumpToDifference() {
+    await page.click("#strand-open");
+    await page.click("#strand-picker-difference");
+  }
   const homepage = "https://dna-atlas.vercel.app/";
   const previewAsset = "/src/share/dna-atlas.jpg";
   assert.equal(await page.title(), "DNA Atlas | Compare DNA in 3D");
@@ -596,6 +604,7 @@ try {
     );
     await audit();
     await page.locator(".strand-object").first().press("Escape");
+    await page.locator("#strand-open").press("Enter");
     await page
       .getByRole("button", { name: "Next difference", exact: true })
       .press("Enter");
@@ -668,7 +677,6 @@ try {
       await page.locator("#strand-summary").innerText(),
       "100.0% match · 121/121",
     );
-    assert.ok(await page.locator("#strand-next-difference").isHidden());
     assert.ok(await page.locator("#strand-picker-difference").isHidden());
     assert.ok(await page.locator("#difference-track").isHidden());
     await page.locator("#strand-left").press("Enter");
@@ -797,7 +805,7 @@ try {
     await page.click("#strand-done");
     await active.nth(1).press("ArrowDown");
     assert.deepEqual(await readouts.allTextContents(), addresses(1));
-    await page.click("#strand-next-difference");
+    await jumpToDifference();
     const next = same.findIndex((match, i) => i > 1 && !match);
     assert.deepEqual(await readouts.allTextContents(), addresses(next));
     assert.deepEqual(
@@ -893,7 +901,7 @@ try {
     await page.mouse.move(x, y + twoBases, { steps: 4 });
     await page.mouse.up();
     assert.deepEqual(await readouts.allTextContents(), addresses(3));
-    await page.click("#strand-next-difference");
+    await jumpToDifference();
     const column = differenceColumns.find((i) => i > 3) ?? differenceColumns[0];
     assert.equal(await range.inputValue(), String(column));
     const assertProbe = async () => {
@@ -1020,7 +1028,7 @@ try {
   assert.ok(await strip.isHidden());
   assert.equal(await alignmentButton.getAttribute("aria-expanded"), "false");
   assert.ok(await alignmentButton.evaluate((node) => node === document.activeElement));
-  await page.click("#strand-next-difference");
+  await jumpToDifference();
   assert.ok(await strip.isVisible());
   assert.equal(await stripSelection().getAttribute("data-column"), "28");
   assert.match(await stripSelection().getAttribute("aria-label"), /46,900,004.*80,937,731.*reverse strand/);

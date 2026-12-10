@@ -8,15 +8,15 @@ Compare a short stretch of DNA in two to four species and see where the letters 
 
 ## Compare up to four species
 
-Open the species picker and choose **2**, **3**, or **4**. Drag up or down on any strand to move them all through the same published alignment. Drag sideways to rotate. Hover or tap a base to see the aligned letters and chromosome addresses together. **≠** jumps to a position where at least one of the selected species differs. [See four species side by side](outputs/Linked-strands-four.png)
+Open the species picker and choose **2**, **3**, or **4**. Drag up or down on any strand to move them all through the same published alignment. Drag sideways to rotate. Hover or tap a base to see the aligned letters and chromosome addresses together. [See four species side by side](outputs/Linked-strands-four.png)
 
-Open **Alignment** beside the species menu to see the letters side by side. Select a column to move the helices there, or drag a helix and watch the strip follow. **≠** jumps to the next difference. **PAX6 gaps** shows a separate example for your chosen species while the helices stay on the current window. A dash marks a position with no aligned base for that species. Use **Copy link** to share the species and position. [Compare the human and frog rows](https://dna-atlas.vercel.app/?alignment=gap&species=human%2Cfrog&column=15)
+Open **Alignment** beside the species menu to see the letters side by side. Select a column to move the helices there, or drag a helix and watch the strip follow. **PAX6 gaps** shows a separate example for your chosen species while the helices stay on the current window. A dash marks a position with no aligned base for that species. Use **Copy link** to share the species and position. [Compare the human and frog rows](https://dna-atlas.vercel.app/?alignment=gap&species=human%2Cfrog&column=15)
 
 Choose any two to four of the nine species in the 121-position **PAX6 (vertebrates)** and **SOX2 (vertebrates)** windows. Try human, zebrafish, chicken and common frog on human chromosome 3. All four share the same letter at **87 of 121 positions** in that SOX2 stretch. The two-species view also offers 293 human–ape windows. [Windows, assemblies and sources](docs/SPECIES.md)
 
 In the original mammal windows, cat and dog share **119 of 121 letters (98.3%)** in **PAX6** and **121 of 121 (100%)** in **SOX2**. Each percentage describes the selected stretch.
 
-In the opening window, **120 of 121 letters match**. Choose the **≠** button beside the picker. At human chromosome 4 position **46,900,004**, the letter is **T**. The aligned bonobo letter is **C**, read on the reverse strand of chromosome 3 at **80,937,731**.
+In the opening window, **120 of 121 letters match**. Open the species menu and choose **≠** to jump to the difference. At human chromosome 4 position **46,900,004**, the letter is **T**. The aligned bonobo letter is **C**, read on the reverse strand of chromosome 3 at **80,937,731**.
 
 [![Four aligned strands rotate in Atoms, switch to Spiral, move together and highlight a position where their letters differ.](outputs/DNA-Atlas-preview.webp)](https://dna-atlas.vercel.app/outputs/DNA-Atlas-preview.mp4)
 
