@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.3 · PAX6 view and panel switching
+
+- The helices stay visible while the PAX6 gap example is open.
+- Opening the species picker closes the alignment strip. Opening the strip from the picker closes the picker first.
+
 ## 2.15.2 · Smoother species comparisons
 
 - Strands slide in and out when the comparison changes between two, three, and four species. Atoms reuses geometry for strands already on screen.

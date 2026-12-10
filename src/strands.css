@@ -563,6 +563,10 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   #strand-picker[open]::backdrop {
     opacity: 1;
   }
+  #strand-alignment:not([hidden]) + #strand-picker:not([open]),
+  #strand-alignment:not([hidden]) + #strand-picker:not([open])::backdrop {
+    transition: none;
+  }
   @starting-style {
     #strand-picker[open] {
       opacity: 0;
@@ -1166,13 +1170,6 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   box-shadow: 0 8px 36px rgb(15 23 42 / 10%);
   overflow: auto;
   --alignment-cell: 28px;
-}
-.strand-room[data-alignment="gap"] .strand-stage {
-  visibility: hidden;
-}
-.strand-room[data-alignment="gap"] .strand-alignment {
-  inset-block-end: 50%;
-  transform: translateY(50%);
 }
 .strand-alignment[hidden],
 #alignment-manual[hidden],

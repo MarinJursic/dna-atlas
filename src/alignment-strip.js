@@ -190,7 +190,7 @@ export function mountAlignmentStrip(panel, { example, seek, close, changeMode, s
         const columns = Array.from({ length: exampleWidth }, (_, i) => i)
           .filter((i) => chosen.some((row) => row.bases[i] !== "-"));
         exampleWindow = {
-          label: `${example.name} · GRCh38 · Alignment only`,
+          label: `${example.name} · GRCh38 · Separate from helices`,
           columns,
           rows: chosen.map((row) => ({
             ...row,

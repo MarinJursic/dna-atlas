@@ -996,6 +996,9 @@ try {
     assert.ok(compact[0][2] > 390 && compact[0][3] > 390);
     assert.ok(compact.at(-1).every((x) => x > 0 && x < 390));
     assert.ok(compact.some((frame) => frame[2] < 390 && frame[2] > compact.at(-1)[2] + 8));
+    await motionPage.locator("#strand-picker-difference").click();
+    assert.ok(await motionPage.locator("#strand-alignment").isVisible());
+    assert.ok(await motionPage.locator("#strand-picker").isHidden());
   } finally {
     await moving.close();
   }
@@ -1004,6 +1007,8 @@ try {
   const strip = page.locator("#strand-alignment");
   const stripColumns = page.getByRole("listbox", { name: "Aligned positions" });
   const stripOffset = page.locator("#strand-offset");
+  const speciesMenu = page.locator("#strand-picker");
+  const strandStage = page.locator(".strand-stage");
   const stripSelection = () => stripColumns.locator('[aria-selected="true"]');
   const alignmentButton = page.getByRole("button", { name: "Alignment", exact: true });
   assert.equal(await alignmentButton.getAttribute("aria-expanded"), "false");
@@ -1029,15 +1034,26 @@ try {
   assert.equal(await stripSelection().getAttribute("data-column"), "30");
   await stripColumns.locator('[data-column="31"]').click();
   assert.equal(await stripOffset.inputValue(), "31");
+  assert.ok(await page.locator("#strand-info").isVisible());
   await page.click("#alignment-example");
-  assert.ok(await page.locator(".strand-stage").isHidden());
+  assert.ok(await strandStage.isVisible());
+  assert.ok(await page.locator("#strand-info").isHidden());
+  assert.equal(await stripOffset.inputValue(), "31");
+  assert.match(await strip.locator("#alignment-locus").textContent(), /Separate from helices/);
   const gapRowNames = () => page.locator("#alignment-rows strong").allTextContents();
   assert.deepEqual(await gapRowNames(), ["Human", "Bonobo"]);
   assert.equal(await stripColumns.getByRole("option").count(), 39);
   assert.match(await stripSelection().getAttribute("aria-label"), /31,801,792.*Bonobo/);
+  await stripColumns.press("ArrowRight");
+  assert.equal(await stripOffset.inputValue(), "31");
+  const gapColumn = await stripSelection().getAttribute("data-column");
+  await page.locator(".strand-object").first().press("ArrowUp");
+  assert.equal(await stripOffset.inputValue(), "32");
+  assert.equal(await stripSelection().getAttribute("data-column"), gapColumn);
   await page.click("#alignment-example");
-  assert.ok(await page.locator(".strand-stage").isVisible());
-  assert.equal(await stripSelection().getAttribute("data-column"), "31");
+  assert.ok(await strandStage.isVisible());
+  assert.equal(await stripSelection().getAttribute("data-column"), "32");
+  await stripColumns.locator('[data-column="31"]').click();
   await ctx.grantPermissions(["clipboard-read", "clipboard-write"], {origin: url});
   await page.click("#alignment-copy");
   await page.getByRole("button", {name: "Copied"}).waitFor();
@@ -1051,9 +1067,22 @@ try {
   assert.equal(await stripOffset.inputValue(), "31");
   assert.equal(await stripSelection().getAttribute("data-column"), "31");
   await page.click("#strand-open");
+  assert.ok(await speciesMenu.isVisible());
+  assert.ok(await strip.isHidden());
+  assert.equal(await alignmentButton.getAttribute("aria-expanded"), "false");
   await page.click("#strand-species");
   await page.click('[data-animal="frog"]');
   await page.click("#strand-done");
+  assert.ok(await strip.isHidden());
+  await alignmentButton.click();
+  await page.click("#alignment-example");
+  await page.click("#strand-open");
+  assert.ok(await speciesMenu.isVisible());
+  assert.ok(await strip.isHidden());
+  await page.locator("#strand-picker-difference").click();
+  assert.ok(await speciesMenu.isHidden());
+  assert.ok(await strip.isVisible());
+  assert.ok(await stripColumns.evaluate((node) => node === document.activeElement));
   await page.click("#alignment-example");
   assert.deepEqual(await gapRowNames(), ["Human", "Common frog"]);
   assert.match(await stripSelection().getAttribute("aria-label"), /31,801,792.*Common frog, gap/);
@@ -1063,6 +1092,7 @@ try {
   await stripColumns.press("ArrowRight");
   await page.setViewportSize({width: 390, height: 844});
   assert.ok(await strip.evaluate(node => node.getBoundingClientRect().right <= innerWidth));
+  assert.ok(await strandStage.isVisible());
   await audit();
   if (captureStrip)
     await page.screenshot({path: path.join(root, "outputs/Linked-strands-alignment-mobile.png")});
@@ -1073,6 +1103,7 @@ try {
   assert.equal(gapLink.searchParams.get("column"), "15");
   await page.goto(url + gapLink.search);
   await stripColumns.waitFor();
+  assert.ok(await strandStage.isVisible());
   assert.deepEqual(await gapRowNames(), ["Human", "Common frog"]);
   assert.match(await stripSelection().getAttribute("aria-label"), /31,801,792.*Common frog, gap/);
   await page.goto(url + "?alignment=gap&species=dog,cat,chimp&column=15");
@@ -1391,6 +1422,7 @@ try {
   await checkVertebrates();
   await page.goto(pathToFileURL(path.join(root, "outputs/Linked-DNA-strands.html")).href + "?alignment=gap&column=15");
   await stripColumns.waitFor();
+  assert.ok(await strandStage.isVisible());
   assert.equal(await stripColumns.getByRole("option").count(), 41);
   assert.deepEqual(await gapRowNames(), ["Human", "Zebrafish", "Chicken", "Common frog"]);
   assert.match(await stripSelection().getAttribute("aria-label"), /Common frog, gap/);

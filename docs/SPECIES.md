@@ -58,6 +58,8 @@ Run `python3 scripts/species_windows.py` from the repository root. The script re
 
 Each stored start is zero-based. On-screen positions are one-based. The first helix supplies the reading direction. The viewer reverse-complements each other reference whose orientation differs and shows its original assembly address. Changing the first species within the same window keeps the displayed alignment column. Counts use columns where all selected references have a called A, C, G, or T. Groups of three or four use the shared windows that cover all their selected species.
 
+The current catalogs contain the four standard DNA letters plus dashes in the gap example. Reference files can also use ambiguity letters such as N (any base) or R (A or G). The viewer treats such letters as unresolved for the match count. A gap has no genomic address in that row. [IUPAC nucleotide symbols](https://iubmb.qmul.ac.uk/misc/naseq.html)
+
 ## Illustration and color credits
 
 The species picker uses nine PhyloPic silhouettes. The images retain their original shapes and are scaled to fit. Attribution is also embedded in the SVGs.
