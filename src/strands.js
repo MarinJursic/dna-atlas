@@ -39,6 +39,8 @@ const menuIcon =
 
 const differenceIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 9h14M5 15h14M15.5 5.5l-7 13"/></svg>';
+const alignmentIcon =
+  '<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 5.5h8m3 0h3m-14 4.5h3m3 0h8M3 14.5h8m3 0h3"/></svg>';
 const chevronIcon =
   '<svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 7 4 4 4-4"/></svg>';
 
@@ -106,6 +108,7 @@ export function mountStrands(
     </div>
    </div>
    <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
+    <button type="button" id="strand-alignment-toggle" aria-controls="strand-alignment" aria-expanded="false">${alignmentIcon}<span>Alignment</span></button>
     <button type="button" class="difference-button" id="strand-next-difference" aria-label="Next difference" aria-controls="strand-alignment" aria-expanded="false" title="Next difference">${differenceIcon}</button></div>
    </div>
    <section id="strand-alignment" class="strand-alignment" aria-labelledby="alignment-heading" hidden></section>
@@ -129,7 +132,7 @@ export function mountStrands(
       return `<div><span${key ? ` id="${key}-name"` : ""}></span><output${key ? ` id="${key}-bp"` : ""}></output></div>`;
     })}</div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div></details></div>
-    <div class="strand-menu-foot"><button type="button" id="strand-picker-alignment">Alignment strip</button><button type="button" id="strand-done">View strands</button></div>
+    <div class="strand-menu-foot"><button type="button" id="strand-done">View strands</button></div>
    </dialog></section>`;
   const el = (s) => view.querySelector(s),
     stage = el(".strand-stage"),
@@ -147,7 +150,8 @@ export function mountStrands(
   const room = el(".strand-room");
   const panel = el("#strand-alignment");
   const difference = el("#strand-next-difference");
-  let stripTrigger = el("#strand-open");
+  const alignmentToggle = el("#strand-alignment-toggle");
+  let stripTrigger = alignmentToggle;
   const alignment = mountAlignmentStrip(panel, {
     example,
     seek(index) {
@@ -158,12 +162,13 @@ export function mountStrands(
     },
     close() {
       alignment.close();
-      (stripTrigger.hidden ? el("#strand-open") : stripTrigger).focus({ preventScroll: true });
+      (stripTrigger.hidden ? alignmentToggle : stripTrigger).focus({ preventScroll: true });
       paint();
     },
     changeMode(mode) {
       room.dataset.alignment = mode;
       difference.setAttribute("aria-expanded", String(mode === "linked"));
+      alignmentToggle.setAttribute("aria-expanded", String(Boolean(mode)));
     },
     share(mode, index) {
       const url = new URL("https://dna-atlas.vercel.app/");
@@ -176,6 +181,8 @@ export function mountStrands(
     },
   });
   let rows, aligned, reverse, differences;
+  const reflowDuration = 420;
+  let reflow = null, layout = null, labelMotion = [];
   const letterNames = {
     A: "Adenine",
     C: "Cytosine",
@@ -276,7 +283,7 @@ export function mountStrands(
     }
     const w = stage.clientWidth,
       h = stage.clientHeight;
-    const scale = scene.dimensions().scale;
+    const scale = (layout ?? scene.dimensions()).scale;
     const complementary =
       probe.half != null && probe.half !== Number(reverse[probe.side]);
     points.forEach(([x, y], side) => {
@@ -330,7 +337,7 @@ export function mountStrands(
     lastCardY = py;
   }
   function draw() {
-    points = scene.render(offset, reverse, angle, getInfo());
+    points = scene.render(offset, reverse, angle, getInfo(), layout);
   }
   function inspect(next) {
     if (pin) return;
@@ -348,16 +355,23 @@ export function mountStrands(
     draw();
     showInfo();
   }
-  function paint() {
-    const coords = coordinates(),
-      d = scene.dimensions();
-    d.centers.forEach((center, side) => {
+  function placeStrands(updateLabels = false) {
+    const settled = scene.dimensions();
+    const d = layout ?? settled;
+    settled.centers.forEach((center, side) => {
       const button = targets[side];
-      button.style.left = center - d.scale + "px";
+      button.style.left = d.centers[side] - d.scale + "px";
       button.style.width = 2 * d.scale + "px";
-      identities[side].style.setProperty("--strand-center", center + "px");
+      if (updateLabels)
+        identities[side].style.setProperty("--strand-center", center + "px");
+    });
+  }
+  function paint() {
+    const coords = coordinates();
+    placeStrands(true);
+    coords.forEach((position, side) => {
       readouts[side].lastElementChild.textContent =
-        printBp.format(coords[side]) + " bp";
+        printBp.format(position) + " bp";
     });
     slider.value = Math.round(offset);
     el("#difference-cursor").setAttribute("cx", Number(slider.value) + 0.5);
@@ -372,6 +386,60 @@ export function mountStrands(
     );
     draw();
     showInfo();
+  }
+  function finishReflow() {
+    if (!reflow) return;
+    reflow = layout = null;
+    labelMotion.forEach((animation) => animation.cancel());
+    labelMotion = [];
+  }
+  function advanceReflow(time) {
+    if (!reflow) return false;
+    reflow.start ??= time;
+    const t = bounded((time - reflow.start) / reflowDuration, 0, 1);
+    if (t === 1) {
+      finishReflow();
+    } else {
+      const { from, to, leaving, lastCenters, firstCenters } = reflow;
+      const weight = 1 - (1 - t) ** 3;
+      const blend = (a, b) => a + (b - a) * weight;
+      layout = {
+        ...to,
+        scale: blend(from.scale, to.scale),
+        spacing: blend(from.spacing, to.spacing),
+        lean: blend(from.lean, to.lean),
+        centers: lastCenters.map((center, i) => blend(firstCenters[i], center)),
+        leaving,
+      };
+    }
+    placeStrands();
+    return true;
+  }
+  function startReflow(previous) {
+    const { from, oldRows, labels } = previous;
+    const to = scene.dimensions();
+    const tiltReach = to.mid * Math.tan(Math.max(from.lean, to.lean));
+    const edge = (i) =>
+      stage.clientWidth + tiltReach + Math.max(from.scale, to.scale) * (2.1 + 1.7 * i);
+    const leaving = oldRows.slice(selected.length);
+    const lastCenters = [...to.centers, ...leaving.map((_, i) => edge(i))];
+    const firstCenters = lastCenters.map((_, i) => from.centers[i] ?? edge(i - from.centers.length));
+    labelMotion.forEach((animation) => animation.cancel());
+    reflow = { from, to, firstCenters, lastCenters, leaving };
+    // Apply the starting layout immediately. The first animation frame sets the clock.
+    layout = { ...from, centers: firstCenters, leaving };
+    placeStrands(true);
+    labelMotion = selected.map((_, i) => {
+      const delta = (labels[i] ?? firstCenters[i]) - centerOf(identities[i]);
+      return identities[i].animate(
+        [{ translate: `${delta}px`, opacity: labels[i] === null ? 0 : 1 }, { translate: "0px", opacity: 1 }],
+        { duration: reflowDuration, easing: "cubic-bezier(.22,.85,.32,1)" },
+      );
+    });
+  }
+  function centerOf(node) {
+    const { left, width } = node.getBoundingClientRect();
+    return left + width / 2;
   }
   let turnFrame = 0,
     turnGoal = null,
@@ -402,10 +470,13 @@ export function mountStrands(
     turnFrame = requestAnimationFrame(step);
   }
   function rotateFrame(time) {
-    if (lastTime && !drag && turnGoal === null) {
+    const moved = advanceReflow(time);
+    const rotating = lastTime && !drag && turnGoal === null;
+    if (rotating)
       angle = (angle + Math.min(time - lastTime, 50) * 0.00029) % (2 * Math.PI);
+    if (moved || rotating) {
       draw();
-      if (pointer && !pin) {
+      if (rotating && pointer && !pin) {
         const next = scene.pick(pointer[0], pointer[1]);
         if (
           next?.index !== hover?.index ||
@@ -424,6 +495,10 @@ export function mountStrands(
   function syncMotion() {
     cancelAnimationFrame(animation);
     lastTime = 0;
+    if ((motion.matches || document.hidden) && reflow) {
+      finishReflow();
+      paint();
+    }
     if (motion.matches && turnGoal !== null) {
       angle = turnGoal;
       cancelTurn();
@@ -483,6 +558,21 @@ export function mountStrands(
         extra.every((key) => byID.has(`${item.locus}-${left}-${key}`)),
     );
   function choose(b, position = limit / 2, keys = selected, update = true) {
+    const changingCount = keys.length !== selected.length;
+    let previous;
+    if (changingCount && update && rows && !motion.matches && !document.hidden) {
+      const from = layout ?? scene.dimensions();
+      previous = {
+        from,
+        labels: identities.map((label) => label.hidden ? null : centerOf(label)),
+        oldRows: [
+          ...rows.map((row) => ({ bases: row.bases, reverse: row.reverse, offset, scale: from.scale })),
+          ...(layout?.leaving ?? []),
+        ],
+      };
+    } else {
+      finishReflow();
+    }
     cancelTurn();
     pointer = null;
     record = b;
@@ -613,8 +703,9 @@ export function mountStrands(
       rows: rows.map((row, i) => ({ ...row, name: nameAt(i), bases: aligned[i] })),
     });
     if (update) onSelect?.(records[b.source], b.id, keys);
+    if (previous) startReflow(previous);
     paint();
-    if (update && !motion.matches) {
+    if (update && !changingCount && !motion.matches) {
       stage.animate([{ opacity: 0.6 }, { opacity: 1 }], {
         duration: 200,
         easing: "ease-out",
@@ -739,11 +830,14 @@ export function mountStrands(
   };
   for (const name of [".strand-close", "#strand-done"])
     el(name).onclick = () => dialog.close();
-  el("#strand-picker-alignment").onclick = () => {
-    dialog.close();
-    stripTrigger = el("#strand-open");
-    alignment.open();
-    alignment.focus();
+  alignmentToggle.onclick = () => {
+    if (panel.hidden) {
+      stripTrigger = alignmentToggle;
+      alignment.open();
+      alignment.focus();
+    } else {
+      alignment.close();
+    }
     paint();
   };
   dialog.onclick = (e) => {
@@ -767,7 +861,7 @@ export function mountStrands(
       pointer = hover = null;
       if (dialog.open) dialog.close();
       if (panel.hidden || room.dataset.alignment === "gap") {
-        stripTrigger = button === difference ? difference : el("#strand-open");
+        stripTrigger = button === difference ? difference : alignmentToggle;
         alignment.open();
       }
       paint();
@@ -924,12 +1018,16 @@ export function mountStrands(
     alignment.open("gap", linkedPosition);
   }
   syncMotion();
-  const observe = new ResizeObserver(paint);
+  const observe = new ResizeObserver(() => {
+    finishReflow();
+    paint();
+  });
   observe.observe(stage);
   return () => {
     cancelTurn();
     cancelAnimationFrame(dragFrame);
     cancelAnimationFrame(animation);
+    finishReflow();
     motion.removeEventListener("change", syncMotion);
     document.removeEventListener("visibilitychange", syncMotion);
     observe.disconnect();

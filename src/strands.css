@@ -158,7 +158,7 @@ body[data-page="strands"],
   bottom: max(24px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(324px, calc(100% - 32px));
+  width: min(414px, calc(100% - 24px));
   border: 0;
   border-radius: 40px;
   overflow: hidden;
@@ -215,6 +215,36 @@ body[data-page="strands"],
 .strand-dock-copy {
   display: grid;
   gap: 4px;
+  min-width: 0;
+}
+.strand-dock-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#strand-alignment-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  min-height: 44px;
+  margin-right: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 24px;
+  background: #f0f3f6;
+  color: #34445a;
+  font: 700 11px/1 var(--sans);
+}
+#strand-alignment-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+#strand-alignment-toggle:hover,
+#strand-alignment-toggle[aria-expanded="true"] {
+  background: #e2e8ef;
+  color: var(--strand-strong);
 }
 .strand-dock-copy strong {
   font: 550 16px/1.2 var(--serif);
@@ -251,8 +281,7 @@ body[data-page="strands"],
   margin: 0 auto;
 }
 #strand-picker::backdrop {
-  background: rgb(226 232 240 / 56%);
-  backdrop-filter: blur(3px);
+  background: rgb(226 232 240 / 40%);
 }
 .strand-dialog-head,
 .strand-controls {
@@ -367,8 +396,18 @@ body[data-page="strands"],
     bottom: max(16px, env(safe-area-inset-bottom));
   }
   .strand-menu-icon {
-    width: 30px;
+    width: 23px;
     height: 42px;
+  }
+  #strand-open {
+    gap: 7px;
+    padding-inline: 12px 4px;
+  }
+  .strand-mark {
+    width: 22px;
+  }
+  #strand-alignment-toggle {
+    padding-inline: 8px;
   }
 }
 @media print {
@@ -536,6 +575,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-menu-icon svg,
   .strand-close,
   #strand-done,
+  #strand-alignment-toggle,
   .difference-button {
     transition:
       transform 150ms var(--settle),
@@ -543,6 +583,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   }
   #strand-done:active,
   .strand-close:active,
+  #strand-alignment-toggle:active,
   .difference-button:active {
     transform: scale(0.97);
   }
@@ -1004,14 +1045,23 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   inset-inline: 0;
   z-index: 1;
 }
-.strand-multi .strand-stage::after {
+.strand-stage::after {
   content: "";
   position: absolute;
   z-index: 0;
   inset: 0 0 auto;
   height: 118px;
+  opacity: 0;
   pointer-events: none;
   background: linear-gradient(#fff 0%, rgb(255 255 255 / 95%) 52%, transparent);
+}
+.strand-multi .strand-stage::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strand-stage::after {
+    transition: opacity 240ms ease-out;
+  }
 }
 .strand-multi .strand-identity {
   position: absolute;
@@ -1080,7 +1130,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-multi .species-slot svg {
     width: 13px;
   }
-  .strand-multi .strand-stage::after {
+  .strand-stage::after {
     height: 88px;
   }
   .strand-multi .strand-identity {
@@ -1152,8 +1202,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   color: var(--strand-muted);
   font: 600 11px/1.4 var(--sans);
 }
-.strand-alignment button,
-#strand-picker-alignment {
+.strand-alignment button {
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -1172,22 +1221,15 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 .alignment-actions button:hover,
 .alignment-step button:enabled:hover,
-#strand-picker-alignment:hover,
 #alignment-example[aria-pressed="true"] {
   background: #f0f3f6;
 }
 .alignment-step button:disabled {
   opacity: .35;
 }
-.strand-alignment :is(button, input, [tabindex]):focus-visible,
-#strand-picker-alignment:focus-visible {
+.strand-alignment :is(button, input, [tabindex]):focus-visible {
   outline: 2px solid #486180;
   outline-offset: -2px;
-}
-.strand-menu-foot #strand-picker-alignment {
-  min-height: 44px;
-  margin-right: auto;
-  padding-inline: 8px;
 }
 #alignment-manual {
   display: flex;

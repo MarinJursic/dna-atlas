@@ -1457,7 +1457,7 @@ body[data-page="strands"],
   bottom: max(24px, env(safe-area-inset-bottom));
   left: 50%;
   transform: translateX(-50%);
-  width: min(324px, calc(100% - 32px));
+  width: min(414px, calc(100% - 24px));
   border: 0;
   border-radius: 40px;
   overflow: hidden;
@@ -1514,6 +1514,36 @@ body[data-page="strands"],
 .strand-dock-copy {
   display: grid;
   gap: 4px;
+  min-width: 0;
+}
+.strand-dock-copy > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#strand-alignment-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  gap: 5px;
+  min-height: 44px;
+  margin-right: 6px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 24px;
+  background: #f0f3f6;
+  color: #34445a;
+  font: 700 11px/1 var(--sans);
+}
+#strand-alignment-toggle svg {
+  width: 16px;
+  height: 16px;
+}
+#strand-alignment-toggle:hover,
+#strand-alignment-toggle[aria-expanded="true"] {
+  background: #e2e8ef;
+  color: var(--strand-strong);
 }
 .strand-dock-copy strong {
   font: 550 16px/1.2 var(--serif);
@@ -1550,8 +1580,7 @@ body[data-page="strands"],
   margin: 0 auto;
 }
 #strand-picker::backdrop {
-  background: rgb(226 232 240 / 56%);
-  backdrop-filter: blur(3px);
+  background: rgb(226 232 240 / 40%);
 }
 .strand-dialog-head,
 .strand-controls {
@@ -1666,8 +1695,18 @@ body[data-page="strands"],
     bottom: max(16px, env(safe-area-inset-bottom));
   }
   .strand-menu-icon {
-    width: 30px;
+    width: 23px;
     height: 42px;
+  }
+  #strand-open {
+    gap: 7px;
+    padding-inline: 12px 4px;
+  }
+  .strand-mark {
+    width: 22px;
+  }
+  #strand-alignment-toggle {
+    padding-inline: 8px;
   }
 }
 @media print {
@@ -1835,6 +1874,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-menu-icon svg,
   .strand-close,
   #strand-done,
+  #strand-alignment-toggle,
   .difference-button {
     transition:
       transform 150ms var(--settle),
@@ -1842,6 +1882,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   }
   #strand-done:active,
   .strand-close:active,
+  #strand-alignment-toggle:active,
   .difference-button:active {
     transform: scale(0.97);
   }
@@ -2303,14 +2344,23 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   inset-inline: 0;
   z-index: 1;
 }
-.strand-multi .strand-stage::after {
+.strand-stage::after {
   content: "";
   position: absolute;
   z-index: 0;
   inset: 0 0 auto;
   height: 118px;
+  opacity: 0;
   pointer-events: none;
   background: linear-gradient(#fff 0%, rgb(255 255 255 / 95%) 52%, transparent);
+}
+.strand-multi .strand-stage::after {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .strand-stage::after {
+    transition: opacity 240ms ease-out;
+  }
 }
 .strand-multi .strand-identity {
   position: absolute;
@@ -2379,7 +2429,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   .strand-multi .species-slot svg {
     width: 13px;
   }
-  .strand-multi .strand-stage::after {
+  .strand-stage::after {
     height: 88px;
   }
   .strand-multi .strand-identity {
@@ -2451,8 +2501,7 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
   color: var(--strand-muted);
   font: 600 11px/1.4 var(--sans);
 }
-.strand-alignment button,
-#strand-picker-alignment {
+.strand-alignment button {
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -2471,22 +2520,15 @@ body:has(#atlas-loader:not(.load-leaving)) > :is(main, header, footer, .skip) {
 }
 .alignment-actions button:hover,
 .alignment-step button:enabled:hover,
-#strand-picker-alignment:hover,
 #alignment-example[aria-pressed="true"] {
   background: #f0f3f6;
 }
 .alignment-step button:disabled {
   opacity: .35;
 }
-.strand-alignment :is(button, input, [tabindex]):focus-visible,
-#strand-picker-alignment:focus-visible {
+.strand-alignment :is(button, input, [tabindex]):focus-visible {
   outline: 2px solid #486180;
   outline-offset: -2px;
-}
-.strand-menu-foot #strand-picker-alignment {
-  min-height: 44px;
-  margin-right: auto;
-  padding-inline: 8px;
 }
 #alignment-manual {
   display: flex;
@@ -3758,11 +3800,11 @@ function spiralGL(gl, mesh, model, camera, pigments, ribbonRGB) {
       gl.uniform1i(u.finishMap, 1);
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform2f(u.view, w, h);
-      gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
     draw(d, side, offset, selected, yaw, lo, hi, letters, feature) {
       gl.uniform2f(u.center, d.centers[side], d.mid);
+      gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.yaw, yaw);
       gl.uniform1f(u.offsetHeight, offset * model.rise);
       gl.uniform1f(
@@ -3889,12 +3931,16 @@ function dnaDimensions(w, h, size) {
     spacing: scale * pitch * Math.cos(tilt),
   };
 }
-function molecularGeometry(letters) {
-  const count = letters[0].length;
+function molecularGeometry(letters, pack) {
+  const count = letters.length;
   const groups = [],
     centers = [],
-    ranges = [0],
-    packed = [];
+    ranges = [0];
+  const maxShapes = Math.max(...dnaModel.motifs.map(
+    (motif) => motif.atoms.length + 2 * (motif.bonds.length + motif.next.length),
+  ));
+  const packed = pack ? new Float32Array(count * maxShapes * 6 * 15) : null;
+  let written = 0;
   // Each analytic capsule has a screen-facing rectangle; ends coincide for atoms.
   const quad = [
     [0, 0],
@@ -3904,8 +3950,7 @@ function molecularGeometry(letters) {
     [1, 0],
     [1, 1],
   ];
-  const steps = Array.from(letters.join(""), (letter, globalIndex) => {
-    const i = globalIndex % count;
+  const steps = Array.from(letters, (letter, i) => {
     const code = "ACGT".indexOf(letter);
     const m = dnaModel.motifs[Math.max(0, code)],
       c = Math.cos(i * dnaModel.turn),
@@ -3921,8 +3966,7 @@ function molecularGeometry(letters) {
     };
   });
   const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
-  steps.forEach(({ m, code, points }, globalIndex) => {
-    const i = globalIndex % count;
+  steps.forEach(({ m, code, points }, i) => {
     const shapes = [];
     const adj = points.map(() => [0, 0, 0]);
     const partAt = (atom) => {
@@ -3956,8 +4000,15 @@ function molecularGeometry(letters) {
         bondKey,
         feature,
       });
-      for (const q of quad)
-        packed.push(...a, ...b, r, material, i, ...q, ...occlusion, feature);
+      if (packed) {
+        const vertex = [...a, ...b, r, material, i, 0, 0, ...occlusion, feature];
+        for (const [u, v] of quad) {
+          vertex[9] = u;
+          vertex[10] = v;
+          packed.set(vertex, written);
+          written += vertex.length;
+        }
+      }
     }
     const halfOf = (j) => Number(j >= m.next[1]);
     function bond(a, b, ma, mb, pa, pb, r, half, names = []) {
@@ -4042,7 +4093,7 @@ function molecularGeometry(letters) {
           contactCenters.length,
       ),
     );
-    const next = steps[globalIndex + 1];
+    const next = steps[i + 1];
     if (i < count - 1)
       for (const [side, j] of m.next.entries()) {
         const k = next.m.previous[side],
@@ -4060,9 +4111,9 @@ function molecularGeometry(letters) {
         );
       }
     groups.push(shapes);
-    ranges.push(packed.length / 15);
+    ranges.push(written / 15);
   });
-  return { count, groups, centers, ranges, vertices: new Float32Array(packed) };
+  return { groups, centers, ranges, vertices: packed?.subarray(0, written) };
 }
 const cameraShader = `
 vec3 camera(vec3 p){
@@ -4113,7 +4164,7 @@ void main(){
  if(inspection>.5 && marked<.5) color=vec3(mix(dot(color,vec3(.2126,.7152,.0722)),.94,.39));
  gl_FragColor=vec4(color,1.);gl_FragDepthEXT=.5-z*.032;
 }`;
-function molecularGL(gl, model) {
+function molecularGL(gl) {
   if (!gl || !gl.getExtension("EXT_frag_depth")) return null;
   const program = gl.createProgram();
   for (const [type, src] of [
@@ -4132,9 +4183,8 @@ function molecularGL(gl, model) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
     throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, model.vertices, gl.STATIC_DRAW);
+  const buffers = new Map();
+  let bound = null;
   const attrs = [
     ["p", 3, 0],
     ["q", 3, 3],
@@ -4162,19 +4212,31 @@ function molecularGL(gl, model) {
   return {
     clear(w, h, d) {
       gl.useProgram(program);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      for (const [a, size, start] of attrs) {
-        gl.enableVertexAttribArray(a);
-        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 60, start * 4);
-      }
+      bound = null;
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform2f(u.viewport, w, h);
-      gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
-    draw(d, side, offset, selected, yaw, lo, hi, letters, feature) {
+    draw(d, side, offset, selected, yaw, lo, hi, letters, feature, model) {
+      if (bound !== model) {
+        let buffer = buffers.get(model);
+        if (!buffer) {
+          buffer = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, model.vertices, gl.STATIC_DRAW);
+          buffers.set(model, buffer);
+        } else {
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        }
+        for (const [a, size, start] of attrs) {
+          gl.enableVertexAttribArray(a);
+          gl.vertexAttribPointer(a, size, gl.FLOAT, false, 60, start * 4);
+        }
+        bound = model;
+      }
       gl.uniform2f(u.center, d.centers[side], d.mid);
+      gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.offset, offset);
       gl.uniform1f(u.selected, feature === null ? -1 : selected);
       gl.uniform1f(u.element, feature ?? -1);
@@ -4182,13 +4244,16 @@ function molecularGL(gl, model) {
       gl.uniform1f(u.yaw, yaw);
       gl.drawArrays(
         gl.TRIANGLES,
-        model.ranges[side * model.count + lo],
-        model.ranges[side * model.count + hi + 1] -
-          model.ranges[side * model.count + lo],
+        model.ranges[lo],
+        model.ranges[hi + 1] - model.ranges[lo],
       );
     },
+    forget(model) {
+      if (buffers.has(model)) gl.deleteBuffer(buffers.get(model));
+      buffers.delete(model);
+    },
     dispose() {
-      gl.deleteBuffer(buffer);
+      for (const buffer of buffers.values()) gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     },
   };
@@ -4209,6 +4274,7 @@ function makeStrandScene(stage, count, letters) {
     : [8192, 8192];
   const bufferLimit = gl ? gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) : 8192;
   const modes = new Map();
+  const atomCache = new Map();
   let model, gpu, mode;
   function setMode(name) {
     if (mode === name) return;
@@ -4217,7 +4283,7 @@ function makeStrandScene(stage, count, letters) {
       const geometry =
         name === "spiral"
           ? makeSpiral(dnaModel, count, !gl)
-          : molecularGeometry(letters);
+          : null;
       let renderer;
       try {
         renderer =
@@ -4230,7 +4296,7 @@ function makeStrandScene(stage, count, letters) {
                 spiralPigments,
                 ribbonRGB,
               )
-            : molecularGL(gl, geometry);
+            : molecularGL(gl);
       } catch (e) {
         console.warn("Using the 2D strand renderer", e);
       }
@@ -4245,14 +4311,12 @@ function makeStrandScene(stage, count, letters) {
     stage.dataset.representation = name;
   }
   function setLetters(pair) {
-    if (letters === pair) return;
     letters = pair;
-    modes.get("atoms")?.renderer?.dispose();
-    modes.delete("atoms");
-    if (mode === "atoms") {
-      mode = null;
-      setMode("atoms");
-    }
+  }
+  function atomGeometry(sequence) {
+    if (!atomCache.has(sequence))
+      atomCache.set(sequence, molecularGeometry(sequence, Boolean(gpu)));
+    return atomCache.get(sequence);
   }
   setMode("spiral");
   const dimensions = () =>
@@ -4281,7 +4345,7 @@ function makeStrandScene(stage, count, letters) {
     return sheet;
   }
   const copper = [0.69, 0.42, 0.29];
-  function camera(side, offset, yaw) {
+  function camera(side, offset, yaw, scale) {
     const c = Math.cos(yaw),
       s = Math.sin(yaw),
       ct = Math.cos(tilt),
@@ -4294,27 +4358,27 @@ function makeStrandScene(stage, count, letters) {
         y = p[1] - offset * pitch,
         v = y * ct - z * st;
       return [
-        d.centers[side] + d.scale * (x * cl - v * sl),
-        d.mid + d.scale * (x * sl + v * cl),
-        d.scale * (y * st + z * ct),
+        d.centers[side] + scale * (x * cl - v * sl),
+        d.mid + scale * (x * sl + v * cl),
+        scale * (y * st + z * ct),
       ];
     };
   }
-  function software(side, selected, project, lo, hi, feature) {
+  function software(geometry, scale, selected, project, lo, hi, feature) {
     const items = [];
     for (let i = lo; i <= hi; i++)
-      for (const g of model.groups[side * count + i]) {
+      for (const g of geometry.groups[i]) {
         const a = project(g.a),
           b = g.a === g.b ? a : project(g.b),
           atom = a === b;
         items.push({
           a,
           b,
-          r: g.r * d.scale,
+          r: g.r * scale,
           material: g.material,
           quiet: feature !== null && (i !== selected || feature !== g.feature),
           atom,
-          z: (a[2] + b[2]) / 2 + (atom ? g.r * d.scale * 0.35 : 0),
+          z: (a[2] + b[2]) / 2 + (atom ? g.r * scale * 0.35 : 0),
         });
       }
     ctx.lineCap = "round";
@@ -4344,10 +4408,10 @@ function makeStrandScene(stage, count, letters) {
       }
     }
   }
-  function drawSpiral2D(side, selected, project, lo, hi, feature) {
+  function drawSpiral2D(sequence, selected, project, lo, hi, feature) {
     const tiles = [];
     for (let i = lo; i <= hi; i++) {
-      const shape = model.forBase(letters[side][i]);
+      const shape = model.forBase(sequence[i]);
       const points = model.projectStep(shape, i, project);
       for (const f of shape.facesAt(i)) {
         const poly = f.map((j) => points[j]),
@@ -4366,7 +4430,7 @@ function makeStrandScene(stage, count, letters) {
           0,
           (sign * (-0.5 * n[0] - 0.62 * n[1] + 0.6 * n[2])) / len,
         );
-        const code = "ACGT".indexOf(letters[side][i]);
+        const code = "ACGT".indexOf(sequence[i]);
         const part = shape.parts[f[0]];
         const isBase = part === 1 || part === 2;
         const active = i === selected && feature === part;
@@ -4427,7 +4491,7 @@ function makeStrandScene(stage, count, letters) {
       ctx.stroke();
     }
   }
-  function alignedFeatures(probe, indices, reverse) {
+  function alignedFeatures(probe, indices, reverse, atoms) {
     const own = probe.side;
     if (mode === "spiral") {
       const picked = probe.feature ?? (reverse[own] ? 2 : 1);
@@ -4441,11 +4505,11 @@ function makeStrandScene(stage, count, letters) {
         return shape.anchors[linked] ? linked : linked === 2 ? 3 : 0;
       });
     }
-    const picked = model.groups[own * count + indices[own]][probe.feature];
+    const picked = atoms[own].groups[indices[own]][probe.feature];
     const half = picked?.half ?? Number(reverse[own]);
     return indices.map((index, side) => {
       if (side === own && picked) return picked.feature;
-      const group = model.groups[side * count + index];
+      const group = atoms[side].groups[index];
       const linkedHalf = reverse[side] === reverse[own] ? half : 1 - half;
       const atom = (name) =>
         group.find((g) => g.half === linkedHalf && g.atomName === name);
@@ -4460,11 +4524,23 @@ function makeStrandScene(stage, count, letters) {
       return (matching || atom(landmark) || atom("C4'")).feature;
     });
   }
-  function render(offset, reverse, angle, inspection = null) {
+  function render(offset, reverse, angle, inspection = null, layout = null) {
     w = stage.clientWidth;
     h = stage.clientHeight;
     if (!w || !h) return;
-    d = dimensions();
+    d = layout ?? dimensions();
+    const leaving = layout?.leaving ?? [];
+    const sequences = [...letters, ...leaving.map((row) => row.bases)];
+    const atoms = mode === "atoms" ? sequences.map(atomGeometry) : [];
+    if (atomCache.size > 8) {
+      for (const [sequence, geometry] of atomCache) {
+        if (atomCache.size <= 8) break;
+        if (!sequences.includes(sequence)) {
+          modes.get("atoms")?.renderer?.forget(geometry);
+          atomCache.delete(sequence);
+        }
+      }
+    }
     const screenDensity = devicePixelRatio || 1;
     const maxDensity = Math.min(
       Math.sqrt((3840 * 2160) / (w * h)),
@@ -4486,20 +4562,21 @@ function makeStrandScene(stage, count, letters) {
       }
     }
     const n = inspection?.index ?? Math.round(offset);
-    const offsets = reverse.map((flipped) =>
-      referenceIndex(offset, count, flipped),
-    );
+    const offsets = [
+      ...reverse.map((flipped) => referenceIndex(offset, count, flipped)),
+      ...leaving.map((row) => referenceIndex(row.offset, count, row.reverse)),
+    ];
     const selected = reverse.map((flipped) =>
       referenceIndex(n, count, flipped),
     );
-    const yaws = reverse.map((_, side) => angle + 0.55 * side);
-    const cameras = offsets.map((o, i) => camera(i, o, yaws[i]));
+    const yaws = offsets.map((_, side) => angle + 0.55 * side);
+    const scaleAt = (side) => leaving[side - letters.length]?.scale ?? d.scale;
+    const cameras = offsets.map((o, i) => camera(i, o, yaws[i], scaleAt(i)));
     const features = inspection
-      ? alignedFeatures(inspection, selected, reverse)
+      ? alignedFeatures(inspection, selected, reverse, atoms)
       : selected.map(() => null);
     const points = selected.map((index, side) => {
-      const group = side * count + index;
-      let point = model.centers[mode === "atoms" ? group : index];
+      let point = mode === "atoms" ? atoms[side].centers[index] : model.centers[index];
       if (inspection) {
         if (mode === "spiral") {
           const anchor = model.forBase(letters[side][index]).anchors[
@@ -4507,7 +4584,7 @@ function makeStrandScene(stage, count, letters) {
           ];
           if (anchor) point = model.pointAt(anchor, index);
         } else {
-          const shape = model.groups[group][features[side]];
+          const shape = atoms[side].groups[index][features[side]];
           if (shape) point = shape.a.map((v, k) => (v + shape.b[k]) / 2);
         }
         if (side === inspection.side && inspection.point)
@@ -4515,7 +4592,7 @@ function makeStrandScene(stage, count, letters) {
       }
       return cameras[side](point);
     });
-    frame = { offset, reverse, angle, inspection, offsets, cameras };
+    frame = { offset, reverse, angle, inspection, layout, offsets, cameras, atoms };
     ctx.setTransform(guide.width / w, 0, 0, guide.height / h, 0, 0);
     ctx.clearRect(0, 0, w, h);
     if (inspection) {
@@ -4530,26 +4607,32 @@ function makeStrandScene(stage, count, letters) {
     }
     const active = gpu && !canvas.classList.contains("lost");
     if (active) gpu.clear(w, h, d);
+    const tiltReach = d.mid * Math.tan(d.lean);
     offsets.forEach((v, side) => {
-      const reach = Math.ceil(h / (2 * d.spacing * Math.cos(d.lean))) + 4;
+      const scale = scaleAt(side);
+      if (d.centers[side] - 2 * scale - tiltReach > w) return;
+      const spacing = d.spacing * scale / d.scale;
+      const reach = Math.ceil(h / (2 * spacing * Math.cos(d.lean))) + 4;
       const lo = Math.max(0, Math.floor(v - reach)),
         hi = Math.min(count - 1, Math.ceil(v + reach));
       const mark = selected[side];
+      const feature = features[side] ?? null;
       if (active)
         gpu.draw(
-          d,
+          scale === d.scale ? d : { ...d, scale },
           side,
           v,
           mark,
           yaws[side],
           lo,
           hi,
-          letters[side],
-          features[side],
+          sequences[side],
+          feature,
+          atoms[side],
         );
       else if (mode === "spiral")
-        drawSpiral2D(side, mark, cameras[side], lo, hi, features[side]);
-      else software(side, mark, cameras[side], lo, hi, features[side]);
+        drawSpiral2D(sequences[side], mark, cameras[side], lo, hi, feature);
+      else software(atoms[side], scale, mark, cameras[side], lo, hi, feature);
     });
     return points;
   }
@@ -4558,7 +4641,7 @@ function makeStrandScene(stage, count, letters) {
     let nearest = Infinity,
       front = -Infinity,
       best = null;
-    for (const [side, offset] of frame.offsets.entries()) {
+    for (const [side, offset] of frame.offsets.slice(0, letters.length).entries()) {
       if (
         Math.abs(x - d.centers[side] + (y - d.mid) * Math.tan(d.lean)) >
         d.scale * 1.35 + 10
@@ -4622,7 +4705,7 @@ function makeStrandScene(stage, count, letters) {
         continue;
       }
       for (let i = lo; i <= hi; i++)
-        for (const g of model.groups[side * count + i]) {
+        for (const g of frame.atoms[side].groups[i]) {
           const a = project(g.a),
             b = g.a === g.b ? a : project(g.b),
             r = g.r * d.scale;
@@ -4677,7 +4760,7 @@ function makeStrandScene(stage, count, letters) {
     e.preventDefault();
     canvas.classList.add("lost");
     if (frame)
-      render(frame.offset, frame.reverse, frame.angle, frame.inspection);
+      render(frame.offset, frame.reverse, frame.angle, frame.inspection, frame.layout);
   }
   canvas.addEventListener("webglcontextlost", lost);
   return {
@@ -5028,6 +5111,8 @@ const menuIcon =
 
 const differenceIcon =
   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M5 9h14M5 15h14M15.5 5.5l-7 13"/></svg>';
+const alignmentIcon =
+  '<svg aria-hidden="true" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><path d="M3 5.5h8m3 0h3m-14 4.5h3m3 0h8M3 14.5h8m3 0h3"/></svg>';
 const chevronIcon =
   '<svg aria-hidden="true" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 7 4 4 4-4"/></svg>';
 
@@ -5095,6 +5180,7 @@ function mountStrands(
     </div>
    </div>
    <div class="strand-dock"><div class="strand-dock-main"><button id="strand-open" aria-haspopup="dialog" aria-controls="strand-picker"><span class="strand-mark">${strandIcon}</span><span class="strand-dock-copy"><strong id="strand-pair"></strong><span id="strand-pair-chr"></span></span><span class="strand-menu-icon">${menuIcon}</span></button>
+    <button type="button" id="strand-alignment-toggle" aria-controls="strand-alignment" aria-expanded="false">${alignmentIcon}<span>Alignment</span></button>
     <button type="button" class="difference-button" id="strand-next-difference" aria-label="Next difference" aria-controls="strand-alignment" aria-expanded="false" title="Next difference">${differenceIcon}</button></div>
    </div>
    <section id="strand-alignment" class="strand-alignment" aria-labelledby="alignment-heading" hidden></section>
@@ -5118,7 +5204,7 @@ function mountStrands(
       return `<div><span${key ? ` id="${key}-name"` : ""}></span><output${key ? ` id="${key}-bp"` : ""}></output></div>`;
     })}</div>
     <div class="strand-controls"><label for="strand-offset">Position</label><input id="strand-offset" type="range" min="0" max="${limit}" step="1"><span id="strand-count"></span></div></details></div>
-    <div class="strand-menu-foot"><button type="button" id="strand-picker-alignment">Alignment strip</button><button type="button" id="strand-done">View strands</button></div>
+    <div class="strand-menu-foot"><button type="button" id="strand-done">View strands</button></div>
    </dialog></section>`;
   const el = (s) => view.querySelector(s),
     stage = el(".strand-stage"),
@@ -5136,7 +5222,8 @@ function mountStrands(
   const room = el(".strand-room");
   const panel = el("#strand-alignment");
   const difference = el("#strand-next-difference");
-  let stripTrigger = el("#strand-open");
+  const alignmentToggle = el("#strand-alignment-toggle");
+  let stripTrigger = alignmentToggle;
   const alignment = mountAlignmentStrip(panel, {
     example,
     seek(index) {
@@ -5147,12 +5234,13 @@ function mountStrands(
     },
     close() {
       alignment.close();
-      (stripTrigger.hidden ? el("#strand-open") : stripTrigger).focus({ preventScroll: true });
+      (stripTrigger.hidden ? alignmentToggle : stripTrigger).focus({ preventScroll: true });
       paint();
     },
     changeMode(mode) {
       room.dataset.alignment = mode;
       difference.setAttribute("aria-expanded", String(mode === "linked"));
+      alignmentToggle.setAttribute("aria-expanded", String(Boolean(mode)));
     },
     share(mode, index) {
       const url = new URL("https://dna-atlas.vercel.app/");
@@ -5165,6 +5253,8 @@ function mountStrands(
     },
   });
   let rows, aligned, reverse, differences;
+  const reflowDuration = 420;
+  let reflow = null, layout = null, labelMotion = [];
   const letterNames = {
     A: "Adenine",
     C: "Cytosine",
@@ -5265,7 +5355,7 @@ function mountStrands(
     }
     const w = stage.clientWidth,
       h = stage.clientHeight;
-    const scale = scene.dimensions().scale;
+    const scale = (layout ?? scene.dimensions()).scale;
     const complementary =
       probe.half != null && probe.half !== Number(reverse[probe.side]);
     points.forEach(([x, y], side) => {
@@ -5319,7 +5409,7 @@ function mountStrands(
     lastCardY = py;
   }
   function draw() {
-    points = scene.render(offset, reverse, angle, getInfo());
+    points = scene.render(offset, reverse, angle, getInfo(), layout);
   }
   function inspect(next) {
     if (pin) return;
@@ -5337,16 +5427,23 @@ function mountStrands(
     draw();
     showInfo();
   }
-  function paint() {
-    const coords = coordinates(),
-      d = scene.dimensions();
-    d.centers.forEach((center, side) => {
+  function placeStrands(updateLabels = false) {
+    const settled = scene.dimensions();
+    const d = layout ?? settled;
+    settled.centers.forEach((center, side) => {
       const button = targets[side];
-      button.style.left = center - d.scale + "px";
+      button.style.left = d.centers[side] - d.scale + "px";
       button.style.width = 2 * d.scale + "px";
-      identities[side].style.setProperty("--strand-center", center + "px");
+      if (updateLabels)
+        identities[side].style.setProperty("--strand-center", center + "px");
+    });
+  }
+  function paint() {
+    const coords = coordinates();
+    placeStrands(true);
+    coords.forEach((position, side) => {
       readouts[side].lastElementChild.textContent =
-        printBp.format(coords[side]) + " bp";
+        printBp.format(position) + " bp";
     });
     slider.value = Math.round(offset);
     el("#difference-cursor").setAttribute("cx", Number(slider.value) + 0.5);
@@ -5361,6 +5458,60 @@ function mountStrands(
     );
     draw();
     showInfo();
+  }
+  function finishReflow() {
+    if (!reflow) return;
+    reflow = layout = null;
+    labelMotion.forEach((animation) => animation.cancel());
+    labelMotion = [];
+  }
+  function advanceReflow(time) {
+    if (!reflow) return false;
+    reflow.start ??= time;
+    const t = bounded((time - reflow.start) / reflowDuration, 0, 1);
+    if (t === 1) {
+      finishReflow();
+    } else {
+      const { from, to, leaving, lastCenters, firstCenters } = reflow;
+      const weight = 1 - (1 - t) ** 3;
+      const blend = (a, b) => a + (b - a) * weight;
+      layout = {
+        ...to,
+        scale: blend(from.scale, to.scale),
+        spacing: blend(from.spacing, to.spacing),
+        lean: blend(from.lean, to.lean),
+        centers: lastCenters.map((center, i) => blend(firstCenters[i], center)),
+        leaving,
+      };
+    }
+    placeStrands();
+    return true;
+  }
+  function startReflow(previous) {
+    const { from, oldRows, labels } = previous;
+    const to = scene.dimensions();
+    const tiltReach = to.mid * Math.tan(Math.max(from.lean, to.lean));
+    const edge = (i) =>
+      stage.clientWidth + tiltReach + Math.max(from.scale, to.scale) * (2.1 + 1.7 * i);
+    const leaving = oldRows.slice(selected.length);
+    const lastCenters = [...to.centers, ...leaving.map((_, i) => edge(i))];
+    const firstCenters = lastCenters.map((_, i) => from.centers[i] ?? edge(i - from.centers.length));
+    labelMotion.forEach((animation) => animation.cancel());
+    reflow = { from, to, firstCenters, lastCenters, leaving };
+    // Apply the starting layout immediately. The first animation frame sets the clock.
+    layout = { ...from, centers: firstCenters, leaving };
+    placeStrands(true);
+    labelMotion = selected.map((_, i) => {
+      const delta = (labels[i] ?? firstCenters[i]) - centerOf(identities[i]);
+      return identities[i].animate(
+        [{ translate: `${delta}px`, opacity: labels[i] === null ? 0 : 1 }, { translate: "0px", opacity: 1 }],
+        { duration: reflowDuration, easing: "cubic-bezier(.22,.85,.32,1)" },
+      );
+    });
+  }
+  function centerOf(node) {
+    const { left, width } = node.getBoundingClientRect();
+    return left + width / 2;
   }
   let turnFrame = 0,
     turnGoal = null,
@@ -5391,10 +5542,13 @@ function mountStrands(
     turnFrame = requestAnimationFrame(step);
   }
   function rotateFrame(time) {
-    if (lastTime && !drag && turnGoal === null) {
+    const moved = advanceReflow(time);
+    const rotating = lastTime && !drag && turnGoal === null;
+    if (rotating)
       angle = (angle + Math.min(time - lastTime, 50) * 0.00029) % (2 * Math.PI);
+    if (moved || rotating) {
       draw();
-      if (pointer && !pin) {
+      if (rotating && pointer && !pin) {
         const next = scene.pick(pointer[0], pointer[1]);
         if (
           next?.index !== hover?.index ||
@@ -5413,6 +5567,10 @@ function mountStrands(
   function syncMotion() {
     cancelAnimationFrame(animation);
     lastTime = 0;
+    if ((motion.matches || document.hidden) && reflow) {
+      finishReflow();
+      paint();
+    }
     if (motion.matches && turnGoal !== null) {
       angle = turnGoal;
       cancelTurn();
@@ -5472,6 +5630,21 @@ function mountStrands(
         extra.every((key) => byID.has(`${item.locus}-${left}-${key}`)),
     );
   function choose(b, position = limit / 2, keys = selected, update = true) {
+    const changingCount = keys.length !== selected.length;
+    let previous;
+    if (changingCount && update && rows && !motion.matches && !document.hidden) {
+      const from = layout ?? scene.dimensions();
+      previous = {
+        from,
+        labels: identities.map((label) => label.hidden ? null : centerOf(label)),
+        oldRows: [
+          ...rows.map((row) => ({ bases: row.bases, reverse: row.reverse, offset, scale: from.scale })),
+          ...(layout?.leaving ?? []),
+        ],
+      };
+    } else {
+      finishReflow();
+    }
     cancelTurn();
     pointer = null;
     record = b;
@@ -5602,8 +5775,9 @@ function mountStrands(
       rows: rows.map((row, i) => ({ ...row, name: nameAt(i), bases: aligned[i] })),
     });
     if (update) onSelect?.(records[b.source], b.id, keys);
+    if (previous) startReflow(previous);
     paint();
-    if (update && !motion.matches) {
+    if (update && !changingCount && !motion.matches) {
       stage.animate([{ opacity: 0.6 }, { opacity: 1 }], {
         duration: 200,
         easing: "ease-out",
@@ -5728,11 +5902,14 @@ function mountStrands(
   };
   for (const name of [".strand-close", "#strand-done"])
     el(name).onclick = () => dialog.close();
-  el("#strand-picker-alignment").onclick = () => {
-    dialog.close();
-    stripTrigger = el("#strand-open");
-    alignment.open();
-    alignment.focus();
+  alignmentToggle.onclick = () => {
+    if (panel.hidden) {
+      stripTrigger = alignmentToggle;
+      alignment.open();
+      alignment.focus();
+    } else {
+      alignment.close();
+    }
     paint();
   };
   dialog.onclick = (e) => {
@@ -5756,7 +5933,7 @@ function mountStrands(
       pointer = hover = null;
       if (dialog.open) dialog.close();
       if (panel.hidden || room.dataset.alignment === "gap") {
-        stripTrigger = button === difference ? difference : el("#strand-open");
+        stripTrigger = button === difference ? difference : alignmentToggle;
         alignment.open();
       }
       paint();
@@ -5913,12 +6090,16 @@ function mountStrands(
     alignment.open("gap", linkedPosition);
   }
   syncMotion();
-  const observe = new ResizeObserver(paint);
+  const observe = new ResizeObserver(() => {
+    finishReflow();
+    paint();
+  });
   observe.observe(stage);
   return () => {
     cancelTurn();
     cancelAnimationFrame(dragFrame);
     cancelAnimationFrame(animation);
+    finishReflow();
     motion.removeEventListener("change", syncMotion);
     document.removeEventListener("visibilitychange", syncMotion);
     observe.disconnect();

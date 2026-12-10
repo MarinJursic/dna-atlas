@@ -934,12 +934,88 @@ try {
   }
   await checkMultiSpecies(true);
   await checkVertebrates();
+
+  const moving = await browser.newContext({
+    viewport: { width: 1440, height: 900 },
+    reducedMotion: "no-preference",
+  });
+  try {
+    const motionPage = await moving.newPage();
+    motionPage.on("pageerror", (err) => errors.push(String(err)));
+    await motionPage.goto(url);
+    await motionPage.click("#strand-open");
+    const centers = (nodes) => nodes.map((node) => {
+      const { left, width } = node.getBoundingClientRect();
+      return left + width / 2;
+    });
+    const tracks = motionPage.locator(".strand-object:not([hidden])");
+    const compare = (n) => motionPage.getByRole("radio", { name: `Compare ${n} species` });
+    const before = await tracks.evaluateAll(centers);
+    async function animateCount(count) {
+      await motionPage.evaluate(() => {
+        window.comparisonFrames = new Promise((resolve) => {
+          document.querySelector("#strand-size").addEventListener("change", () => {
+            const start = performance.now();
+            const frames = [];
+            const stage = document.querySelector(".strand-stage");
+            function sample(time) {
+              const centers = Array.from(stage.querySelectorAll(".strand-object:not([hidden])"), (node) => {
+                const { left, width } = node.getBoundingClientRect();
+                return left + width / 2;
+              });
+              frames.push({ centers, opacity: getComputedStyle(stage).opacity });
+              if (time - start < 600) requestAnimationFrame(sample);
+              else resolve(frames);
+            }
+            sample(start);
+          }, { once: true });
+        });
+      });
+      await compare(count).check();
+      const frames = await motionPage.evaluate(() => window.comparisonFrames);
+      assert.ok(frames.every(({ opacity }) => opacity === "1"));
+      return frames.map(({ centers }) => centers);
+    }
+
+    const three = await animateCount(3);
+    assert.deepEqual(three[0].slice(0, 2), before);
+    assert.ok(three[0][2] > 1440);
+    assert.ok(three.at(-1)[2] < 1440);
+    assert.ok(three.some((frame) => frame[2] < 1440 && frame[2] > three.at(-1)[2] + 8));
+    const four = await animateCount(4);
+    assert.deepEqual(four[0].slice(0, 3), three.at(-1));
+    assert.ok(four[0][3] > 1440 && four.at(-1)[3] < 1440);
+    const two = await animateCount(2);
+    assert.deepEqual(two[0], four.at(-1).slice(0, 2));
+    assert.ok(two.some((frame) => frame[0] > two[0][0] && frame[0] < before[0]));
+    assert.deepEqual(two.at(-1), before);
+
+    await motionPage.setViewportSize({ width: 390, height: 844 });
+    await motionPage.getByRole("radio", { name: "Atoms" }).check();
+    const compact = await animateCount(4);
+    assert.ok(compact[0][2] > 390 && compact[0][3] > 390);
+    assert.ok(compact.at(-1).every((x) => x > 0 && x < 390));
+    assert.ok(compact.some((frame) => frame[2] < 390 && frame[2] > compact.at(-1)[2] + 8));
+  } finally {
+    await moving.close();
+  }
+
   await page.goto(url);
-  await page.click("#strand-next-difference");
   const strip = page.locator("#strand-alignment");
   const stripColumns = page.getByRole("listbox", { name: "Aligned positions" });
   const stripOffset = page.locator("#strand-offset");
   const stripSelection = () => stripColumns.locator('[aria-selected="true"]');
+  const alignmentButton = page.getByRole("button", { name: "Alignment", exact: true });
+  assert.equal(await alignmentButton.getAttribute("aria-expanded"), "false");
+  await alignmentButton.press("Enter");
+  assert.ok(await strip.isVisible());
+  assert.equal(await alignmentButton.getAttribute("aria-expanded"), "true");
+  assert.ok(await stripColumns.evaluate((node) => node === document.activeElement));
+  await stripColumns.press("Escape");
+  assert.ok(await strip.isHidden());
+  assert.equal(await alignmentButton.getAttribute("aria-expanded"), "false");
+  assert.ok(await alignmentButton.evaluate((node) => node === document.activeElement));
+  await page.click("#strand-next-difference");
   assert.ok(await strip.isVisible());
   assert.equal(await stripSelection().getAttribute("data-column"), "28");
   assert.match(await stripSelection().getAttribute("aria-label"), /46,900,004.*80,937,731.*reverse strand/);
@@ -977,7 +1053,7 @@ try {
   await page.click("#strand-open");
   await page.click("#strand-species");
   await page.click('[data-animal="frog"]');
-  await page.click("#strand-picker-alignment");
+  await page.click("#strand-done");
   await page.click("#alignment-example");
   assert.deepEqual(await gapRowNames(), ["Human", "Common frog"]);
   assert.match(await stripSelection().getAttribute("aria-label"), /31,801,792.*Common frog, gap/);

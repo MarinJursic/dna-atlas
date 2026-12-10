@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.15.2 · Smoother species comparisons
+
+- Strands slide in and out when the comparison changes between two, three, and four species. Atoms reuses geometry for strands already on screen.
+- The main controls now include an Alignment button.
+
 ## 2.15.1 · PAX6 species selection
 
 - PAX6 gaps uses the same species and order as the main viewer. Shared links restore that selection and its alignment column.

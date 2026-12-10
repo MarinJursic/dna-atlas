@@ -42,12 +42,16 @@ function dnaDimensions(w, h, size) {
     spacing: scale * pitch * Math.cos(tilt),
   };
 }
-function molecularGeometry(letters) {
-  const count = letters[0].length;
+function molecularGeometry(letters, pack) {
+  const count = letters.length;
   const groups = [],
     centers = [],
-    ranges = [0],
-    packed = [];
+    ranges = [0];
+  const maxShapes = Math.max(...dnaModel.motifs.map(
+    (motif) => motif.atoms.length + 2 * (motif.bonds.length + motif.next.length),
+  ));
+  const packed = pack ? new Float32Array(count * maxShapes * 6 * 15) : null;
+  let written = 0;
   // Each analytic capsule has a screen-facing rectangle; ends coincide for atoms.
   const quad = [
     [0, 0],
@@ -57,8 +61,7 @@ function molecularGeometry(letters) {
     [1, 0],
     [1, 1],
   ];
-  const steps = Array.from(letters.join(""), (letter, globalIndex) => {
-    const i = globalIndex % count;
+  const steps = Array.from(letters, (letter, i) => {
     const code = "ACGT".indexOf(letter);
     const m = dnaModel.motifs[Math.max(0, code)],
       c = Math.cos(i * dnaModel.turn),
@@ -74,8 +77,7 @@ function molecularGeometry(letters) {
     };
   });
   const mix = (a, b, t) => a.map((v, k) => v + (b[k] - v) * t);
-  steps.forEach(({ m, code, points }, globalIndex) => {
-    const i = globalIndex % count;
+  steps.forEach(({ m, code, points }, i) => {
     const shapes = [];
     const adj = points.map(() => [0, 0, 0]);
     const partAt = (atom) => {
@@ -109,8 +111,15 @@ function molecularGeometry(letters) {
         bondKey,
         feature,
       });
-      for (const q of quad)
-        packed.push(...a, ...b, r, material, i, ...q, ...occlusion, feature);
+      if (packed) {
+        const vertex = [...a, ...b, r, material, i, 0, 0, ...occlusion, feature];
+        for (const [u, v] of quad) {
+          vertex[9] = u;
+          vertex[10] = v;
+          packed.set(vertex, written);
+          written += vertex.length;
+        }
+      }
     }
     const halfOf = (j) => Number(j >= m.next[1]);
     function bond(a, b, ma, mb, pa, pb, r, half, names = []) {
@@ -195,7 +204,7 @@ function molecularGeometry(letters) {
           contactCenters.length,
       ),
     );
-    const next = steps[globalIndex + 1];
+    const next = steps[i + 1];
     if (i < count - 1)
       for (const [side, j] of m.next.entries()) {
         const k = next.m.previous[side],
@@ -213,9 +222,9 @@ function molecularGeometry(letters) {
         );
       }
     groups.push(shapes);
-    ranges.push(packed.length / 15);
+    ranges.push(written / 15);
   });
-  return { count, groups, centers, ranges, vertices: new Float32Array(packed) };
+  return { groups, centers, ranges, vertices: packed?.subarray(0, written) };
 }
 const cameraShader = `
 vec3 camera(vec3 p){
@@ -266,7 +275,7 @@ void main(){
  if(inspection>.5 && marked<.5) color=vec3(mix(dot(color,vec3(.2126,.7152,.0722)),.94,.39));
  gl_FragColor=vec4(color,1.);gl_FragDepthEXT=.5-z*.032;
 }`;
-function molecularGL(gl, model) {
+function molecularGL(gl) {
   if (!gl || !gl.getExtension("EXT_frag_depth")) return null;
   const program = gl.createProgram();
   for (const [type, src] of [
@@ -285,9 +294,8 @@ function molecularGL(gl, model) {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS))
     throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
-  const buffer = gl.createBuffer();
-  gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-  gl.bufferData(gl.ARRAY_BUFFER, model.vertices, gl.STATIC_DRAW);
+  const buffers = new Map();
+  let bound = null;
   const attrs = [
     ["p", 3, 0],
     ["q", 3, 3],
@@ -315,19 +323,31 @@ function molecularGL(gl, model) {
   return {
     clear(w, h, d) {
       gl.useProgram(program);
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
-      for (const [a, size, start] of attrs) {
-        gl.enableVertexAttribArray(a);
-        gl.vertexAttribPointer(a, size, gl.FLOAT, false, 60, start * 4);
-      }
+      bound = null;
       gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
       gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
       gl.uniform2f(u.viewport, w, h);
-      gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
-    draw(d, side, offset, selected, yaw, lo, hi, letters, feature) {
+    draw(d, side, offset, selected, yaw, lo, hi, letters, feature, model) {
+      if (bound !== model) {
+        let buffer = buffers.get(model);
+        if (!buffer) {
+          buffer = gl.createBuffer();
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+          gl.bufferData(gl.ARRAY_BUFFER, model.vertices, gl.STATIC_DRAW);
+          buffers.set(model, buffer);
+        } else {
+          gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        }
+        for (const [a, size, start] of attrs) {
+          gl.enableVertexAttribArray(a);
+          gl.vertexAttribPointer(a, size, gl.FLOAT, false, 60, start * 4);
+        }
+        bound = model;
+      }
       gl.uniform2f(u.center, d.centers[side], d.mid);
+      gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.offset, offset);
       gl.uniform1f(u.selected, feature === null ? -1 : selected);
       gl.uniform1f(u.element, feature ?? -1);
@@ -335,13 +355,16 @@ function molecularGL(gl, model) {
       gl.uniform1f(u.yaw, yaw);
       gl.drawArrays(
         gl.TRIANGLES,
-        model.ranges[side * model.count + lo],
-        model.ranges[side * model.count + hi + 1] -
-          model.ranges[side * model.count + lo],
+        model.ranges[lo],
+        model.ranges[hi + 1] - model.ranges[lo],
       );
     },
+    forget(model) {
+      if (buffers.has(model)) gl.deleteBuffer(buffers.get(model));
+      buffers.delete(model);
+    },
     dispose() {
-      gl.deleteBuffer(buffer);
+      for (const buffer of buffers.values()) gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
     },
   };
@@ -362,6 +385,7 @@ export function makeStrandScene(stage, count, letters) {
     : [8192, 8192];
   const bufferLimit = gl ? gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) : 8192;
   const modes = new Map();
+  const atomCache = new Map();
   let model, gpu, mode;
   function setMode(name) {
     if (mode === name) return;
@@ -370,7 +394,7 @@ export function makeStrandScene(stage, count, letters) {
       const geometry =
         name === "spiral"
           ? makeSpiral(dnaModel, count, !gl)
-          : molecularGeometry(letters);
+          : null;
       let renderer;
       try {
         renderer =
@@ -383,7 +407,7 @@ export function makeStrandScene(stage, count, letters) {
                 spiralPigments,
                 ribbonRGB,
               )
-            : molecularGL(gl, geometry);
+            : molecularGL(gl);
       } catch (e) {
         console.warn("Using the 2D strand renderer", e);
       }
@@ -398,14 +422,12 @@ export function makeStrandScene(stage, count, letters) {
     stage.dataset.representation = name;
   }
   function setLetters(pair) {
-    if (letters === pair) return;
     letters = pair;
-    modes.get("atoms")?.renderer?.dispose();
-    modes.delete("atoms");
-    if (mode === "atoms") {
-      mode = null;
-      setMode("atoms");
-    }
+  }
+  function atomGeometry(sequence) {
+    if (!atomCache.has(sequence))
+      atomCache.set(sequence, molecularGeometry(sequence, Boolean(gpu)));
+    return atomCache.get(sequence);
   }
   setMode("spiral");
   const dimensions = () =>
@@ -434,7 +456,7 @@ export function makeStrandScene(stage, count, letters) {
     return sheet;
   }
   const copper = [0.69, 0.42, 0.29];
-  function camera(side, offset, yaw) {
+  function camera(side, offset, yaw, scale) {
     const c = Math.cos(yaw),
       s = Math.sin(yaw),
       ct = Math.cos(tilt),
@@ -447,27 +469,27 @@ export function makeStrandScene(stage, count, letters) {
         y = p[1] - offset * pitch,
         v = y * ct - z * st;
       return [
-        d.centers[side] + d.scale * (x * cl - v * sl),
-        d.mid + d.scale * (x * sl + v * cl),
-        d.scale * (y * st + z * ct),
+        d.centers[side] + scale * (x * cl - v * sl),
+        d.mid + scale * (x * sl + v * cl),
+        scale * (y * st + z * ct),
       ];
     };
   }
-  function software(side, selected, project, lo, hi, feature) {
+  function software(geometry, scale, selected, project, lo, hi, feature) {
     const items = [];
     for (let i = lo; i <= hi; i++)
-      for (const g of model.groups[side * count + i]) {
+      for (const g of geometry.groups[i]) {
         const a = project(g.a),
           b = g.a === g.b ? a : project(g.b),
           atom = a === b;
         items.push({
           a,
           b,
-          r: g.r * d.scale,
+          r: g.r * scale,
           material: g.material,
           quiet: feature !== null && (i !== selected || feature !== g.feature),
           atom,
-          z: (a[2] + b[2]) / 2 + (atom ? g.r * d.scale * 0.35 : 0),
+          z: (a[2] + b[2]) / 2 + (atom ? g.r * scale * 0.35 : 0),
         });
       }
     ctx.lineCap = "round";
@@ -497,10 +519,10 @@ export function makeStrandScene(stage, count, letters) {
       }
     }
   }
-  function drawSpiral2D(side, selected, project, lo, hi, feature) {
+  function drawSpiral2D(sequence, selected, project, lo, hi, feature) {
     const tiles = [];
     for (let i = lo; i <= hi; i++) {
-      const shape = model.forBase(letters[side][i]);
+      const shape = model.forBase(sequence[i]);
       const points = model.projectStep(shape, i, project);
       for (const f of shape.facesAt(i)) {
         const poly = f.map((j) => points[j]),
@@ -519,7 +541,7 @@ export function makeStrandScene(stage, count, letters) {
           0,
           (sign * (-0.5 * n[0] - 0.62 * n[1] + 0.6 * n[2])) / len,
         );
-        const code = "ACGT".indexOf(letters[side][i]);
+        const code = "ACGT".indexOf(sequence[i]);
         const part = shape.parts[f[0]];
         const isBase = part === 1 || part === 2;
         const active = i === selected && feature === part;
@@ -580,7 +602,7 @@ export function makeStrandScene(stage, count, letters) {
       ctx.stroke();
     }
   }
-  function alignedFeatures(probe, indices, reverse) {
+  function alignedFeatures(probe, indices, reverse, atoms) {
     const own = probe.side;
     if (mode === "spiral") {
       const picked = probe.feature ?? (reverse[own] ? 2 : 1);
@@ -594,11 +616,11 @@ export function makeStrandScene(stage, count, letters) {
         return shape.anchors[linked] ? linked : linked === 2 ? 3 : 0;
       });
     }
-    const picked = model.groups[own * count + indices[own]][probe.feature];
+    const picked = atoms[own].groups[indices[own]][probe.feature];
     const half = picked?.half ?? Number(reverse[own]);
     return indices.map((index, side) => {
       if (side === own && picked) return picked.feature;
-      const group = model.groups[side * count + index];
+      const group = atoms[side].groups[index];
       const linkedHalf = reverse[side] === reverse[own] ? half : 1 - half;
       const atom = (name) =>
         group.find((g) => g.half === linkedHalf && g.atomName === name);
@@ -613,11 +635,23 @@ export function makeStrandScene(stage, count, letters) {
       return (matching || atom(landmark) || atom("C4'")).feature;
     });
   }
-  function render(offset, reverse, angle, inspection = null) {
+  function render(offset, reverse, angle, inspection = null, layout = null) {
     w = stage.clientWidth;
     h = stage.clientHeight;
     if (!w || !h) return;
-    d = dimensions();
+    d = layout ?? dimensions();
+    const leaving = layout?.leaving ?? [];
+    const sequences = [...letters, ...leaving.map((row) => row.bases)];
+    const atoms = mode === "atoms" ? sequences.map(atomGeometry) : [];
+    if (atomCache.size > 8) {
+      for (const [sequence, geometry] of atomCache) {
+        if (atomCache.size <= 8) break;
+        if (!sequences.includes(sequence)) {
+          modes.get("atoms")?.renderer?.forget(geometry);
+          atomCache.delete(sequence);
+        }
+      }
+    }
     const screenDensity = devicePixelRatio || 1;
     const maxDensity = Math.min(
       Math.sqrt((3840 * 2160) / (w * h)),
@@ -639,20 +673,21 @@ export function makeStrandScene(stage, count, letters) {
       }
     }
     const n = inspection?.index ?? Math.round(offset);
-    const offsets = reverse.map((flipped) =>
-      referenceIndex(offset, count, flipped),
-    );
+    const offsets = [
+      ...reverse.map((flipped) => referenceIndex(offset, count, flipped)),
+      ...leaving.map((row) => referenceIndex(row.offset, count, row.reverse)),
+    ];
     const selected = reverse.map((flipped) =>
       referenceIndex(n, count, flipped),
     );
-    const yaws = reverse.map((_, side) => angle + 0.55 * side);
-    const cameras = offsets.map((o, i) => camera(i, o, yaws[i]));
+    const yaws = offsets.map((_, side) => angle + 0.55 * side);
+    const scaleAt = (side) => leaving[side - letters.length]?.scale ?? d.scale;
+    const cameras = offsets.map((o, i) => camera(i, o, yaws[i], scaleAt(i)));
     const features = inspection
-      ? alignedFeatures(inspection, selected, reverse)
+      ? alignedFeatures(inspection, selected, reverse, atoms)
       : selected.map(() => null);
     const points = selected.map((index, side) => {
-      const group = side * count + index;
-      let point = model.centers[mode === "atoms" ? group : index];
+      let point = mode === "atoms" ? atoms[side].centers[index] : model.centers[index];
       if (inspection) {
         if (mode === "spiral") {
           const anchor = model.forBase(letters[side][index]).anchors[
@@ -660,7 +695,7 @@ export function makeStrandScene(stage, count, letters) {
           ];
           if (anchor) point = model.pointAt(anchor, index);
         } else {
-          const shape = model.groups[group][features[side]];
+          const shape = atoms[side].groups[index][features[side]];
           if (shape) point = shape.a.map((v, k) => (v + shape.b[k]) / 2);
         }
         if (side === inspection.side && inspection.point)
@@ -668,7 +703,7 @@ export function makeStrandScene(stage, count, letters) {
       }
       return cameras[side](point);
     });
-    frame = { offset, reverse, angle, inspection, offsets, cameras };
+    frame = { offset, reverse, angle, inspection, layout, offsets, cameras, atoms };
     ctx.setTransform(guide.width / w, 0, 0, guide.height / h, 0, 0);
     ctx.clearRect(0, 0, w, h);
     if (inspection) {
@@ -683,26 +718,32 @@ export function makeStrandScene(stage, count, letters) {
     }
     const active = gpu && !canvas.classList.contains("lost");
     if (active) gpu.clear(w, h, d);
+    const tiltReach = d.mid * Math.tan(d.lean);
     offsets.forEach((v, side) => {
-      const reach = Math.ceil(h / (2 * d.spacing * Math.cos(d.lean))) + 4;
+      const scale = scaleAt(side);
+      if (d.centers[side] - 2 * scale - tiltReach > w) return;
+      const spacing = d.spacing * scale / d.scale;
+      const reach = Math.ceil(h / (2 * spacing * Math.cos(d.lean))) + 4;
       const lo = Math.max(0, Math.floor(v - reach)),
         hi = Math.min(count - 1, Math.ceil(v + reach));
       const mark = selected[side];
+      const feature = features[side] ?? null;
       if (active)
         gpu.draw(
-          d,
+          scale === d.scale ? d : { ...d, scale },
           side,
           v,
           mark,
           yaws[side],
           lo,
           hi,
-          letters[side],
-          features[side],
+          sequences[side],
+          feature,
+          atoms[side],
         );
       else if (mode === "spiral")
-        drawSpiral2D(side, mark, cameras[side], lo, hi, features[side]);
-      else software(side, mark, cameras[side], lo, hi, features[side]);
+        drawSpiral2D(sequences[side], mark, cameras[side], lo, hi, feature);
+      else software(atoms[side], scale, mark, cameras[side], lo, hi, feature);
     });
     return points;
   }
@@ -711,7 +752,7 @@ export function makeStrandScene(stage, count, letters) {
     let nearest = Infinity,
       front = -Infinity,
       best = null;
-    for (const [side, offset] of frame.offsets.entries()) {
+    for (const [side, offset] of frame.offsets.slice(0, letters.length).entries()) {
       if (
         Math.abs(x - d.centers[side] + (y - d.mid) * Math.tan(d.lean)) >
         d.scale * 1.35 + 10
@@ -775,7 +816,7 @@ export function makeStrandScene(stage, count, letters) {
         continue;
       }
       for (let i = lo; i <= hi; i++)
-        for (const g of model.groups[side * count + i]) {
+        for (const g of frame.atoms[side].groups[i]) {
           const a = project(g.a),
             b = g.a === g.b ? a : project(g.b),
             r = g.r * d.scale;
@@ -830,7 +871,7 @@ export function makeStrandScene(stage, count, letters) {
     e.preventDefault();
     canvas.classList.add("lost");
     if (frame)
-      render(frame.offset, frame.reverse, frame.angle, frame.inspection);
+      render(frame.offset, frame.reverse, frame.angle, frame.inspection, frame.layout);
   }
   canvas.addEventListener("webglcontextlost", lost);
   return {

@@ -648,11 +648,11 @@ export function spiralGL(gl, mesh, model, camera, pigments, ribbonRGB) {
       gl.uniform1i(u.finishMap, 1);
       gl.activeTexture(gl.TEXTURE0);
       gl.uniform2f(u.view, w, h);
-      gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.lean, d.lean);
     },
     draw(d, side, offset, selected, yaw, lo, hi, letters, feature) {
       gl.uniform2f(u.center, d.centers[side], d.mid);
+      gl.uniform1f(u.scale, d.scale);
       gl.uniform1f(u.yaw, yaw);
       gl.uniform1f(u.offsetHeight, offset * model.rise);
       gl.uniform1f(
